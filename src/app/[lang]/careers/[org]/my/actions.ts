@@ -14,6 +14,7 @@ import { endPortalSession, getPortalSession, startPortalSession } from "@/lib/po
 import { allow, clientIp, DAY, HOUR } from "@/lib/rate-limit";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { newToken } from "@/lib/tokens";
+import { notifyUsers } from "@/lib/notify";
 
 export type PortalState =
   | { status: "idle" }
@@ -121,12 +122,11 @@ export async function withdrawApplication(input: { lang: string; orgSlug: string
     db.from("job_assignments").select("user_id").eq("org_id", session.orgId).eq("job_id", moved[0].job_id),
   ]);
   const recipients = [...new Set([...(hr ?? []), ...(assigned ?? [])].map((x) => x.user_id))];
-  if (recipients.length) {
-    await db.from("notifications").insert(recipients.map((user_id) => ({
-      org_id: session.orgId, user_id, kind: "candidate_withdrew",
-      payload: { candidate_id: candidateId, application_id: app.id, candidate_name: cand?.full_name ?? "", job_title: app.jobTitle },
-    })));
-  }
+  await notifyUsers({
+    orgId: session.orgId, userIds: recipients, kind: "candidate_withdrew",
+    payload: { candidate_id: candidateId, application_id: app.id, candidate_name: cand?.full_name ?? "", job_title: app.jobTitle },
+    push: { title: "Application withdrawn", body: `A candidate withdrew from ${app.jobTitle}.` },
+  });
   await db.from("audit_log").insert({ org_id: session.orgId, actor_id: null, action: "application.withdraw",
     entity: "application", entity_id: app.id, metadata: { by: "candidate" } });
   refresh();

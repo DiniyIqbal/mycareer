@@ -5,6 +5,7 @@ import { addDays } from "@/lib/privacy/dates";
 import { RESPONSE_DAYS } from "@/lib/privacy/requests";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { hashToken, isTokenShaped } from "@/lib/tokens";
+import { notifyUsers } from "@/lib/notify";
 
 export type VerifyState =
   | { status: "idle" }
@@ -51,12 +52,11 @@ export async function confirmRequest(_prev: VerifyState, formData: FormData): Pr
   if (candidate) {
     // Tell HR (admins and recruiters) a request needs handling.
     const { data: hr } = await db.from("members").select("user_id").eq("org_id", req.org_id).in("role", ["admin", "recruiter"]);
-    if (hr?.length) {
-      await db.from("notifications").insert(hr.map((m) => ({
-        org_id: req.org_id, user_id: m.user_id, kind: "data_request",
-        payload: { request_id: req.id, kind: req.kind, due_at: dueAt },
-      })));
-    }
+    await notifyUsers({
+      orgId: req.org_id, userIds: (hr ?? []).map((m) => m.user_id), kind: "data_request",
+      payload: { request_id: req.id, kind: req.kind, due_at: dueAt },
+      push: { title: "New data request", body: "A candidate confirmed a data request. Reply within 21 days." },
+    });
   }
   const tz = (req.organisations as unknown as { timezone: string } | null)?.timezone ?? "Asia/Kuala_Lumpur";
   const dueLabel = new Intl.DateTimeFormat(dateLocale(req.locale === "ms" ? "ms" : "en"), { timeZone: tz, day: "numeric", month: "long", year: "numeric" })

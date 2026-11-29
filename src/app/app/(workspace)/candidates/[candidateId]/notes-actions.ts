@@ -4,8 +4,8 @@ import { refresh } from "next/cache";
 import { z } from "zod";
 import { requireMembership, type Membership } from "@/lib/auth/membership";
 import { activeMentions, memberName, NOTE_MAX } from "@/lib/notes/mentions";
-import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
+import { notifyUsers } from "@/lib/notify";
 
 export type NoteResult = { ok: true; warning: string | null } | { ok: false; error: string };
 
@@ -150,12 +150,10 @@ async function notify(m: Membership, team: Team, userIds: string[], payload: Rec
   const allowed = userIds.filter((id) => team.canSee.has(id));
   const blocked = userIds.filter((id) => !team.canSee.has(id));
 
-  if (allowed.length) {
-    const { error } = await createAdminClient()
-      .from("notifications")
-      .insert(allowed.map((user_id) => ({ org_id: m.orgId, user_id, kind: "mention", payload: { ...payload, author_name: author } })));
-    if (error) console.error("[notes] notifications failed:", error);
-  }
+  await notifyUsers({
+    orgId: m.orgId, userIds: allowed, kind: "mention", payload: { ...payload, author_name: author },
+    push: { title: "You were mentioned", body: `${author} mentioned you in a note.` },
+  });
   if (!blocked.length) return null;
   const names = blocked.map((id) => team.members.find((x) => x.id === id)?.name ?? "Someone").join(", ");
   return `${names} cannot see this candidate (not assigned to the job), so they were not notified.`;

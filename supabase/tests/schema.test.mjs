@@ -436,5 +436,15 @@ const sched3 = Object.fromEntries((await as('authenticated', R, () => one(`selec
   .map((x) => [x.candidate_id, new Date(x.delete_after)]));
 ok(sched3[cPool] < new Date(), 'leaving the pool returns them to the standard period');
 
+// Push subscriptions (PWA)
+await as('authenticated', A, () => one(`insert into push_subscriptions(user_id,endpoint,p256dh,auth) values ($1,'https://push.example/a','k','s')`, [A]));
+let foreignSub = false;
+try { await as('authenticated', A, () => one(`insert into push_subscriptions(user_id,endpoint,p256dh,auth) values ($1,'https://push.example/b','k','s')`, [HM])); } catch { foreignSub = true; }
+ok(foreignSub, 'users cannot register push for someone else');
+ok((await as('authenticated', HM, () => one(`select id from push_subscriptions`))).length === 0, "users cannot see others' push subscriptions");
+let httpSub = false;
+try { await one(`insert into push_subscriptions(user_id,endpoint,p256dh,auth) values ($1,'http://insecure.example','k','s')`, [A]); } catch { httpSub = true; }
+ok(httpSub, 'push endpoints must be https');
+
 console.log(failures ? `\n${failures} FAILED` : '\nALL PASSED');
 process.exit(failures ? 1 : 0);

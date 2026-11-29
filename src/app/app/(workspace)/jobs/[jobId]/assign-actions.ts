@@ -7,8 +7,8 @@ import { isHr, requireMembership } from "@/lib/auth/membership";
 import { sendEmail } from "@/lib/email";
 import { publicEnv } from "@/lib/env";
 import { memberName } from "@/lib/notes/mentions";
-import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
+import { notifyUsers } from "@/lib/notify";
 
 export type AssignResult = { ok: true; message: string } | { ok: false; error: string };
 const input = z.object({ jobId: z.uuid(), userId: z.uuid() });
@@ -45,11 +45,10 @@ export async function assignHiringManager(raw: { jobId: string; userId: string }
   const by = me ? memberName(me) : "A colleague";
   await writeAudit({ orgId: m.orgId, actorId: m.userId, action: "job.assign", entity: "job", entityId: jobId,
     metadata: { user_id: userId, email: member.email } });
-  const { error: notifyError } = await createAdminClient().from("notifications").insert({
-    org_id: m.orgId, user_id: userId, kind: "job_assigned",
-    payload: { job_id: jobId, job_title: job.title, author_name: by },
+  await notifyUsers({
+    orgId: m.orgId, userIds: [userId], kind: "job_assigned", payload: { job_id: jobId, job_title: job.title, author_name: by },
+    push: { title: "Added to a hiring team", body: `You can now see candidates for ${job.title}.` },
   });
-  if (notifyError) console.error("[assign] notification failed:", notifyError);
   try {
     await sendEmail({
       to: member.email,

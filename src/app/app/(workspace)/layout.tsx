@@ -1,14 +1,25 @@
+import type { Metadata, Viewport } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { signOut } from "@/app/login/actions";
 import { isHr, requireMembership } from "@/lib/auth/membership";
 import { createClient } from "@/lib/supabase/server";
 import { ROLE_LABEL } from "@/lib/team/roles";
+import { PwaRegister } from "@/components/pwa/register";
+
+/** Installable HR app (PWA): manifest and icons on HR pages only. */
+export const metadata: Metadata = {
+  manifest: "/pwa/manifest.webmanifest",
+  appleWebApp: { capable: true, title: "MyCareer", statusBarStyle: "default" },
+  icons: { apple: "/pwa/apple-touch-icon.png" },
+};
+export const viewport: Viewport = { themeColor: "#18181b" };
 
 
 export default function WorkspaceLayout({ children }: LayoutProps<"/app">) {
   return (
     <div className="flex min-h-full flex-1 flex-col">
+      <PwaRegister />
       <header className="border-b border-zinc-200 dark:border-zinc-800">
         <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-4 px-4 py-3">
           <Suspense fallback={<span className="font-semibold">MyCareer</span>}>

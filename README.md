@@ -82,6 +82,7 @@ supabase/tests                   schema test (PGlite)
 - The seeded privacy notice is marked DRAFT and needs legal review before real candidates apply.
 - Data requests (AP-05): candidates confirm by email before HR sees a request; the public form gives the same reply whether or not an address is on file and allows 3 requests per address per day. Exports leave out internal HR notes and rejection reasons, and **whether those must be disclosed is a question for legal review**. Erasure deletes the candidate's rows by cascade and their resume files, and keeps only the request record.
 - Applicant portal: candidates have no account. A sign-in link (30 min, single use, button press so mail scanners cannot use it) becomes an HttpOnly session cookie; only SHA-256 hashes of tokens are stored, in server-only tables. The portal shows candidate-facing stage names and emails actually sent, never notes, reasons or who moved them; a rejection appears only once its email has gone out (or after 48h).
+- PWA: the service worker never caches pages or API data, so no candidate data is stored on a device; push texts never include candidate names (lock screens). VAPID keys: `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`. Security headers (nosniff, frame DENY, referrer policy) on all routes.
 - Resumes live in a private bucket with no client policies; access goes through the server, which writes `audit_log` and returns a short-lived signed URL.
 - Supabase grants new tables to `anon` by default: every new migration must enable RLS and revoke/grant explicitly.
 
@@ -105,4 +106,5 @@ supabase/tests                   schema test (PGlite)
 - [x] Talent-pool opt-in: optional separate consent (apply form, or join/leave in My applications); members kept `talent_pool_months` (default 24) after the later of last role closing and joining; HR filter, badge and profile status; EN/MS talent-pool notice in Settings → Privacy
 - [x] Careers site, application form, "Your data" pages and candidate emails in English and Bahasa Melayu (HR app stays English)
 - [x] Applicant portal (My applications): passwordless one-time email link, 7-day session cookie per organisation; status, emails, withdraw, replace resume; rejections hidden during HR's undo window
-- [ ] PWA, WCAG pass
+- [x] Installable HR app (PWA): manifest + generated icons on HR pages only, service worker (offline page, push, never caches pages), web push for mentions / assignments / withdrawals / data requests, per-device opt-in on Notifications
+- [ ] WCAG pass

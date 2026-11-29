@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { PushSettings } from "@/components/pwa/push-settings";
 import { requireMembership } from "@/lib/auth/membership";
 import { formatDateTime } from "@/lib/dates";
 import { kindLabel } from "@/lib/privacy/requests";
@@ -17,6 +18,7 @@ export default function NotificationsPage() {
   return (
     <main className="max-w-3xl">
       <h1 className="mb-6 text-2xl font-semibold tracking-tight">Notifications</h1>
+      <PushSettings />
       <Suspense fallback={<p className="text-zinc-500">Loading…</p>}>
         <List />
       </Suspense>
