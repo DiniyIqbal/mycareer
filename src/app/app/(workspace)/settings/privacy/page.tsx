@@ -26,14 +26,15 @@ async function Privacy() {
   const supabase = await createClient();
 
   const [org, notices, schedule] = await Promise.all([
-    supabase.from("organisations").select("retention_months").eq("id", m.orgId).single(),
-    supabase.from("consent_notices").select("locale, version, body, published_at")
-      .eq("org_id", m.orgId).eq("purpose", "application").order("version", { ascending: false }),
+    supabase.from("organisations").select("retention_months, talent_pool_months").eq("id", m.orgId).single(),
+    supabase.from("consent_notices").select("purpose, locale, version, body, published_at")
+      .eq("org_id", m.orgId).order("version", { ascending: false }),
     supabase.rpc("candidate_retention_schedule", { p_org: m.orgId }),
   ]);
   for (const r of [org, notices, schedule]) if (r.error) throw r.error;
 
-  const latest = (locale: string) => notices.data?.find((n) => n.locale === locale) ?? null;
+  const latest = (locale: string, purpose = "application") => notices.data?.find((n) => n.locale === locale && n.purpose === purpose) ?? null;
+  const poolMonths = org.data!.talent_pool_months as number;
   const { upcoming, overdue } = splitSchedule((schedule.data ?? []) as { candidate_id: string; delete_after: string }[]);
   const ids = [...overdue, ...upcoming].map((s) => s.candidate_id);
   const { data: names } = ids.length
@@ -77,6 +78,28 @@ async function Privacy() {
             })}
           </ul>
         )}
+      </section>
+
+      <section aria-labelledby="pool" className="rounded-lg border border-zinc-200 p-5 dark:border-zinc-800">
+        <h2 id="pool" className="font-semibold">Talent pool</h2>
+        <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
+          Candidates can choose to join the talent pool, separately from applying: a box on the application form, or any
+          time in My applications, where they can also leave. Members are kept <strong>{poolMonths} months</strong> after the
+          later of their last role closing and joining. Find them with <Link href="/app/candidates?pool=1" className="underline">Talent pool only</Link> in
+          Candidates.
+        </p>
+        {isAdmin && <RetentionForm months={poolMonths} kind="pool" />}
+        <div className="mt-4 grid gap-6 lg:grid-cols-2">
+          {(["en", "ms"] as const).map((locale) => {
+            const n = latest(locale, "talent_pool");
+            return (
+              <NoticeEditor key={locale} locale={locale} readOnly={!isAdmin} purpose="talent_pool"
+                initial={n?.body ?? ""}
+                meta={n ? `Talent-pool notice v${n.version} · published ${formatDateTime(n.published_at, m.orgTimezone)}` : "Not published"}
+                isDraft={!!n?.body.startsWith("DRAFT") || !!n?.body.startsWith("DRAF ")} />
+            );
+          })}
+        </div>
       </section>
 
       <section aria-labelledby="notice" className="rounded-lg border border-zinc-200 p-5 dark:border-zinc-800">

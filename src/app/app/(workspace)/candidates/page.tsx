@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { requireMembership } from "@/lib/auth/membership";
+import { isHr, requireMembership } from "@/lib/auth/membership";
 import { formatDate } from "@/lib/dates";
 import { createClient } from "@/lib/supabase/server";
 import { sourceLabel, StageBadge } from "./stage-badge";
@@ -40,10 +40,16 @@ async function Candidates({ searchParams }: Pick<Props, "searchParams">) {
   // Keep letters, digits and email punctuation; everything else would need
   // escaping inside a PostgREST filter.
   const q = first(params.q).replace(/[^\p{L}\p{N}@.+\-' ]/gu, " ").replace(/\s+/g, " ").trim().slice(0, 100);
+  const poolOnly = first(params.pool) === "1";
   const page = Math.max(1, Math.min(1000, Number.parseInt(first(params.page), 10) || 1));
 
   const m = await requireMembership();
   const supabase = await createClient();
+
+  // Talent pool: candidates with an active (not withdrawn) talent-pool consent. RLS: HR only.
+  const { data: poolRows } = await supabase.from("consent_records").select("candidate_id")
+    .eq("org_id", m.orgId).eq("purpose", "talent_pool").is("withdrawn_at", null);
+  const inPool = new Set((poolRows ?? []).map((r) => r.candidate_id as string));
 
   let list = supabase
     .from("applications")
@@ -56,6 +62,7 @@ async function Candidates({ searchParams }: Pick<Props, "searchParams">) {
     .range((page - 1) * PAGE_SIZE, page * PAGE_SIZE - 1);
   if (jobId) list = list.eq("job_id", jobId);
   if (stageId) list = list.eq("stage_id", stageId);
+  if (poolOnly) list = list.in("candidate_id", inPool.size ? [...inPool] : ["00000000-0000-0000-0000-000000000000"]);
   if (q) list = list.or(`full_name.ilike."%${q}%",email.ilike."%${q}%"`, { referencedTable: "candidates" });
 
   // Stage counts for the chips follow the job filter (not search or stage).
@@ -78,12 +85,12 @@ async function Candidates({ searchParams }: Pick<Props, "searchParams">) {
 
   const href = (next: Record<string, string>) => {
     const sp = new URLSearchParams();
-    const merged = { job: jobId, stage: stageId, q, ...next };
+    const merged = { job: jobId, stage: stageId, q, pool: poolOnly ? "1" : "", ...next };
     for (const [k, v] of Object.entries(merged)) if (v) sp.set(k, v);
     const s = sp.toString();
     return s ? `/app/candidates?${s}` : "/app/candidates";
   };
-  const filtered = !!(jobId || stageId || q);
+  const filtered = !!(jobId || stageId || q || poolOnly);
 
   return (
     <>
@@ -104,6 +111,12 @@ async function Candidates({ searchParams }: Pick<Props, "searchParams">) {
           </select>
         </label>
         {stageId && <input type="hidden" name="stage" value={stageId} />}
+        {isHr(m) && (
+          <label className="flex items-center gap-2 py-2 text-sm">
+            <input type="checkbox" name="pool" value="1" defaultChecked={poolOnly} className="size-4" />
+            Talent pool only
+          </label>
+        )}
         <button className="rounded-md bg-zinc-900 px-4 py-2 font-medium text-white dark:bg-white dark:text-zinc-900">Filter</button>
         {filtered && <Link href="/app/candidates" className="py-2 text-sm underline">Clear</Link>}
       </form>
@@ -139,6 +152,11 @@ async function Candidates({ searchParams }: Pick<Props, "searchParams">) {
                     <Link href={`/app/candidates/${a.candidate_id}#application-${a.id}`} className="font-medium hover:underline">
                       {a.candidates?.full_name}
                     </Link>
+                    {inPool.has(a.candidate_id) && (
+                      <span className="ml-2 rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-medium text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
+                        Talent pool
+                      </span>
+                    )}
                     <p className="text-zinc-500">{a.candidates?.email}</p>
                   </td>
                   <td className="px-4 py-3">{a.jobs?.title}</td>

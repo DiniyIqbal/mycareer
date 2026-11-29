@@ -3,11 +3,11 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { careersHref, dateLocale, dict, isLang, type Lang } from "@/lib/i18n/careers";
-import { getOrganisationBySlug } from "@/lib/jobs/queries";
+import { getConsentNotice, getOrganisationBySlug } from "@/lib/jobs/queries";
 import { loadPortal } from "@/lib/portal/data";
 import { getPortalSession } from "@/lib/portal/session";
 import { signOutPortal } from "./actions";
-import { ApplicationActions, SignInForm } from "./portal-forms";
+import { ApplicationActions, SignInForm, TalentPool } from "./portal-forms";
 import { LangScope } from "@/app/[lang]/lang-scope";
 
 type Props = PageProps<"/[lang]/careers/[org]/my">;
@@ -50,7 +50,10 @@ async function Portal({ params }: Pick<Props, "params">) {
     );
   }
 
-  const { applications } = await loadPortal(session.orgId, session.email);
+  const [{ applications, poolSince, candidateId }, poolNotice] = await Promise.all([
+    loadPortal(session.orgId, session.email),
+    getConsentNotice(session.orgId, lang, "talent_pool"),
+  ]);
   return (
     <>
       <div className="mb-6 flex flex-wrap items-start justify-between gap-3">
@@ -118,6 +121,10 @@ async function Portal({ params }: Pick<Props, "params">) {
             );
           })}
         </ul>
+      )}
+      {candidateId && (
+        <TalentPool lang={lang} orgSlug={org.slug} inPool={!!poolSince} sinceLabel={poolSince ? date(poolSince) : null}
+          noticeBody={poolNotice?.body ?? null} />
       )}
       <p className="mt-8"><Link href={careersHref(lang, org.slug)} className="underline">{t.portal.viewJobs(org.name)}</Link></p>
     </>

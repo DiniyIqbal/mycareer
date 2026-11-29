@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { publishNotice, saveRetention, type PrivacyResult } from "./actions";
+import { publishNotice, saveRetention, saveTalentPoolMonths, type PrivacyResult } from "./actions";
 
 function Result({ result }: { result: PrivacyResult | null }) {
   if (!result) return null;
@@ -13,7 +13,7 @@ function Result({ result }: { result: PrivacyResult | null }) {
   );
 }
 
-export function RetentionForm({ months }: { months: number }) {
+export function RetentionForm({ months, kind = "standard" }: { months: number; kind?: "standard" | "pool" }) {
   const [value, setValue] = useState(String(months));
   const [result, setResult] = useState<PrivacyResult | null>(null);
   const [pending, start] = useTransition();
@@ -23,15 +23,15 @@ export function RetentionForm({ months }: { months: number }) {
   return (
     <div className="mt-3 space-y-2">
       <div className="flex flex-wrap items-center gap-2 text-sm">
-        <label htmlFor="retention-months">Keep data for</label>
-        <input id="retention-months" type="number" min={1} max={120} value={value} aria-invalid={!valid}
+        <label htmlFor={`retention-${kind}`}>{kind === "pool" ? "Keep talent-pool members for" : "Keep data for"}</label>
+        <input id={`retention-${kind}`} type="number" min={1} max={120} value={value} aria-invalid={!valid}
           onChange={(e) => setValue(e.target.value)}
           className="w-20 rounded-md border border-zinc-300 bg-white px-2 py-1 aria-[invalid=true]:border-red-600 dark:border-zinc-700 dark:bg-zinc-900" />
-        <span>months after the role closes</span>
+        <span>{kind === "pool" ? "months after their last role closed (or they joined)" : "months after the role closes"}</span>
         <button type="button" disabled={pending || !valid || n === months}
           onClick={() => {
             if (n < months && !confirm(`Shortening to ${n} months deletes anyone already past that at the next daily run. Continue?`)) return;
-            start(async () => setResult(await saveRetention({ months: n })));
+            start(async () => setResult(await (kind === "pool" ? saveTalentPoolMonths : saveRetention)({ months: n })));
           }}
           className="rounded-md border border-zinc-300 px-3 py-1 font-medium disabled:opacity-50 dark:border-zinc-700">
           {pending ? "Saving…" : "Save"}
@@ -42,8 +42,8 @@ export function RetentionForm({ months }: { months: number }) {
   );
 }
 
-export function NoticeEditor({ locale, initial, meta, isDraft, readOnly }: {
-  locale: "en" | "ms"; initial: string; meta: string; isDraft: boolean; readOnly: boolean;
+export function NoticeEditor({ locale, initial, meta, isDraft, readOnly, purpose = "application" }: {
+  locale: "en" | "ms"; initial: string; meta: string; isDraft: boolean; readOnly: boolean; purpose?: "application" | "talent_pool";
 }) {
   const [body, setBody] = useState(initial);
   const [result, setResult] = useState<PrivacyResult | null>(null);
@@ -64,7 +64,7 @@ export function NoticeEditor({ locale, initial, meta, isDraft, readOnly }: {
         <div className="flex flex-wrap items-center gap-3">
           <button type="button" disabled={pending || body.trim() === initial.trim() || body.trim().length < 100}
             onClick={() => confirm(`Publish this ${label} notice? New applicants will agree to it.`) &&
-              start(async () => setResult(await publishNotice({ locale, body })))}
+              start(async () => setResult(await publishNotice({ locale, body, purpose })))}
             className="rounded-md bg-zinc-900 px-4 py-2 text-sm font-medium text-white disabled:opacity-50 dark:bg-white dark:text-zinc-900">
             {pending ? "Publishing…" : "Publish new version"}
           </button>

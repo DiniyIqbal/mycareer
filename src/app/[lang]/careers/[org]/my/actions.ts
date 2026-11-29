@@ -8,6 +8,7 @@ import { detectResumeKind, MAX_RESUME_BYTES, RESUME_TYPES, resumeProblem } from 
 import { sendEmail } from "@/lib/email";
 import { publicEnv } from "@/lib/env";
 import { careersHref, dict, isLang, type Lang } from "@/lib/i18n/careers";
+import { getConsentNotice } from "@/lib/jobs/queries";
 import { loadPortal } from "@/lib/portal/data";
 import { endPortalSession, getPortalSession, startPortalSession } from "@/lib/portal/session";
 import { allow, clientIp, DAY, HOUR } from "@/lib/rate-limit";
@@ -181,4 +182,36 @@ export async function replaceResume(_prev: PortalState, formData: FormData): Pro
     entity: "application", entity_id: app.id, metadata: { by: "candidate" } });
   refresh();
   return { status: "done", message: t.portal.replaced };
+}
+
+/** Join or leave the talent pool. Each join is a fresh consent record; leaving withdraws it. */
+export async function setTalentPool(input: { lang: string; orgSlug: string; join: boolean }): Promise<PortalState> {
+  const lang: Lang = isLang(input.lang) ? input.lang : "en";
+  const t = dict(lang).portal;
+  const session = await getPortalSession(input.orgSlug);
+  if (!session) return { status: "error", message: t.errSession };
+  const db = createAdminClient();
+  const { data: candidate } = await db.from("candidates").select("id").eq("org_id", session.orgId).eq("email", session.email).maybeSingle();
+  if (!candidate) return { status: "error", message: t.errNotAllowed };
+
+  if (input.join) {
+    const notice = await getConsentNotice(session.orgId, lang, "talent_pool");
+    if (!notice) return { status: "error", message: t.errNotAllowed };
+    const { count } = await db.from("consent_records").select("id", { count: "exact", head: true })
+      .eq("candidate_id", candidate.id).eq("purpose", "talent_pool").is("withdrawn_at", null);
+    if (!count) {
+      const { error } = await db.from("consent_records").insert({ org_id: session.orgId, candidate_id: candidate.id, notice_id: notice.id, purpose: "talent_pool" });
+      if (error) {
+        console.error("[portal] pool join failed:", error);
+        return { status: "error", message: dict(lang).errors.generic };
+      }
+    }
+  } else {
+    await db.from("consent_records").update({ withdrawn_at: new Date().toISOString() })
+      .eq("candidate_id", candidate.id).eq("purpose", "talent_pool").is("withdrawn_at", null);
+  }
+  await db.from("audit_log").insert({ org_id: session.orgId, actor_id: null, action: input.join ? "talent_pool.join" : "talent_pool.leave",
+    entity: "candidate", entity_id: candidate.id, metadata: { by: "candidate" } });
+  refresh();
+  return { status: "done", message: input.join ? t.poolJoined : t.poolLeft };
 }

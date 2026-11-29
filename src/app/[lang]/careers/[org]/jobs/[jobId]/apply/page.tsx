@@ -14,8 +14,10 @@ async function load(params: Props["params"]) {
   if (!isLang(lang)) return null;
   const org = await getOrganisationBySlug(slug);
   if (!org) return null;
-  const [job, notice] = await Promise.all([getPublishedJob(org.id, jobId), getConsentNotice(org.id, lang)]);
-  return job ? { lang, org, job, notice } : null;
+  const [job, notice, poolNotice] = await Promise.all([
+    getPublishedJob(org.id, jobId), getConsentNotice(org.id, lang), getConsentNotice(org.id, lang, "talent_pool"),
+  ]);
+  return job ? { lang, org, job, notice, poolNotice } : null;
 }
 
 export async function generateMetadata(props: Props): Promise<Metadata> {
@@ -38,7 +40,7 @@ export default function ApplyPage(props: Props) {
 async function Apply({ params }: Pick<Props, "params">) {
   const data = await load(params);
   if (!data) notFound();
-  const { lang, org, job, notice } = data;
+  const { lang, org, job, notice, poolNotice } = data;
   const t = dict(lang);
 
   return (
@@ -57,6 +59,7 @@ async function Apply({ params }: Pick<Props, "params">) {
           jobTitle={job.title}
           questions={job.screening_questions ?? []}
           notice={notice}
+          poolNotice={poolNotice}
         />
       ) : (
         // PDPA: no notice, no collection.

@@ -102,7 +102,7 @@ supabase/tests                   schema test (PGlite)
 - [x] Rate limits on the public application and data-request forms
 - [x] Data access/correction/deletion requests with email verification, 21-day queue, export link and erasure (AP-05)
 - [x] Automatic deletion after the retention period (default 12 months, set in Settings → Privacy) and versioned privacy notice editor
-- [ ] Talent-pool opt-in (candidates agreeing to be kept longer)
+- [x] Talent-pool opt-in: optional separate consent (apply form, or join/leave in My applications); members kept `talent_pool_months` (default 24) after the later of last role closing and joining; HR filter, badge and profile status; EN/MS talent-pool notice in Settings → Privacy
 - [x] Careers site, application form, "Your data" pages and candidate emails in English and Bahasa Melayu (HR app stays English)
 - [x] Applicant portal (My applications): passwordless one-time email link, 7-day session cookie per organisation; status, emails, withdraw, replace resume; rejections hidden during HR's undo window
 - [ ] PWA, WCAG pass

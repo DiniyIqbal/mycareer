@@ -22,10 +22,14 @@ export type PortalApplication = {
  * stage names, emails actually sent to them, their resume's file name. No
  * notes, reasons, history actors or anything HR-internal.
  */
-export async function loadPortal(orgId: string, email: string): Promise<{ candidateId: string | null; applications: PortalApplication[] }> {
+export async function loadPortal(orgId: string, email: string): Promise<{
+  candidateId: string | null;
+  applications: PortalApplication[];
+  poolSince: string | null;
+}> {
   const db = createAdminClient();
   const { data: candidate } = await db.from("candidates").select("id").eq("org_id", orgId).eq("email", email).maybeSingle();
-  if (!candidate) return { candidateId: null, applications: [] };
+  if (!candidate) return { candidateId: null, applications: [], poolSince: null };
 
   const { data: apps, error } = await db
     .from("applications")
@@ -38,11 +42,16 @@ export async function loadPortal(orgId: string, email: string): Promise<{ candid
     .order("submitted_at", { ascending: false });
   if (error) throw error;
 
-  const { data: stages } = await db.from("pipeline_stages").select("kind, public_label").eq("org_id", orgId);
+  const [{ data: stages }, { data: pool }] = await Promise.all([
+    db.from("pipeline_stages").select("kind, public_label").eq("org_id", orgId),
+    db.from("consent_records").select("given_at").eq("candidate_id", candidate.id).eq("purpose", "talent_pool")
+      .is("withdrawn_at", null).order("given_at", { ascending: false }).limit(1),
+  ]);
   const underReview = stages?.find((s) => s.kind === "under_review")?.public_label ?? "Under review";
 
   return {
     candidateId: candidate.id,
+    poolSince: pool?.[0]?.given_at ?? null,
     applications: (apps ?? []).map((a) => {
       const stage = a.pipeline_stages as unknown as { kind: string; public_label: string; is_terminal: boolean };
       const msgs = (a.messages ?? []) as { subject: string | null; status: string; sent_at: string | null; template_key: string | null }[];

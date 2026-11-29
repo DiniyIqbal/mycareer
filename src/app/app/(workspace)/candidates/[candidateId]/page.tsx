@@ -138,6 +138,9 @@ async function Candidate({ params }: Pick<Props, "params">) {
           <Detail label="Time zone">{candidate.timezone ?? "Unknown"}</Detail>
           <Detail label="First applied">{formatDate(candidate.created_at, tz)}</Detail>
           {isHr(m) && (
+            <Detail label="Talent pool">{talentPool(consentRes.data, tz)}</Detail>
+          )}
+          {isHr(m) && (
             <Detail label="Data deleted">
               {deleteAfter ? (
                 <Link href="/app/settings/privacy" className="hover:underline">{formatDate(deleteAfter, tz)} (retention policy)</Link>
@@ -238,7 +241,7 @@ async function Candidate({ params }: Pick<Props, "params">) {
                           const notice = c.consent_notices as unknown as { version: number; locale: string } | null;
                           return (
                             <li key={c.id}>
-                              Agreed to privacy notice v{notice?.version} ({notice?.locale?.toUpperCase()}) on {formatDate(c.given_at, tz)}
+                              {c.purpose === "talent_pool" ? "Joined the talent pool" : "Agreed to privacy notice"} (notice v{notice?.version}, {notice?.locale?.toUpperCase()}) on {formatDate(c.given_at, tz)}
                               {c.withdrawn_at && <span className="text-red-700 dark:text-red-400"> · withdrawn {formatDate(c.withdrawn_at, tz)}</span>}
                             </li>
                           );
@@ -326,4 +329,13 @@ function messageStatus(
     default:
       return "Failed to send";
   }
+}
+
+/** "Yes, since …" from the candidate's consent records (HR only). */
+function talentPool(records: { purpose: string; given_at: string; withdrawn_at: string | null }[] | null, tz: string) {
+  const all = (records ?? []).filter((r) => r.purpose === "talent_pool");
+  const active = all.find((r) => !r.withdrawn_at);
+  if (active) return <span className="text-emerald-700 dark:text-emerald-400">Yes, since {formatDate(active.given_at, tz)}</span>;
+  const left = all.filter((r) => r.withdrawn_at).sort((a, b) => Date.parse(b.withdrawn_at!) - Date.parse(a.withdrawn_at!))[0];
+  return <span className="text-zinc-500">{left ? `No (left ${formatDate(left.withdrawn_at!, tz)})` : "No"}</span>;
 }

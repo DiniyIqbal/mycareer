@@ -402,5 +402,39 @@ ok(await errCode(() => as('authenticated', A, () => one(`select * from applicant
 await one(`delete from candidates where org_id=$1 and email='siti@mail.test'`, [orgA]);
 ok((await one(`select 1 from applicant_sessions where email='siti@mail.test'`)).length === 0, 'deleting a candidate ends their sessions');
 
+// Talent pool
+const poolNotices = await one(`select locale from consent_notices where org_id=$1 and purpose='talent_pool' order by locale`, [orgR]);
+ok(poolNotices.map((x) => x.locale).join() === 'en,ms', 'organisations get talent-pool notices in English and Malay');
+const [{ id: poolNoticeA }] = await one(`select id from consent_notices where org_id=$1 and purpose='talent_pool' and locale='en'`, [orgA]);
+const [{ id: poolNoticeB }] = await one(`select id from consent_notices where org_id=$1 and purpose='talent_pool' and locale='en'`, [orgB]);
+const submitPool = (email, pool, path) => as('service_role', null, () => one(
+  `select public.submit_application($1,$2,'Pool Person','','Asia/Kuala_Lumpur','en','careers_page','{}'::jsonb,$3,$4,'cv.pdf','application/pdf',10,$5) as r`,
+  [job2, email, noticeA, path, pool]));
+await submitPool('pool@mail.test', poolNoticeA, `${orgA}/pool/1.pdf`);
+const poolRec = await one(`select r.purpose from consent_records r join candidates c on c.id=r.candidate_id where c.email='pool@mail.test' order by r.purpose`);
+ok(poolRec.map((x) => x.purpose).join() === 'application,talent_pool', 'opting in at apply time records a separate talent-pool consent');
+await submitPool('nopool@mail.test', null, `${orgA}/pool/2.pdf`);
+ok((await one(`select 1 from consent_records r join candidates c on c.id=r.candidate_id where c.email='nopool@mail.test' and r.purpose='talent_pool'`)).length === 0,
+  'not ticking the box records no talent-pool consent');
+ok(await errCode(() => submitPool('x-pool@mail.test', poolNoticeB, `${orgA}/pool/3.pdf`)) === '22023', "another organisation's talent-pool notice is refused");
+
+const [{ id: jPool }] = await one(`insert into jobs(org_id,title,status,published_at) values ($1,'Pool role','published',now()) returning id`, [orgR]);
+const [{ id: cPool }] = await one(`insert into candidates(org_id,email,full_name) values ($1,'inpool@r.test','In Pool') returning id`, [orgR]);
+const [{ id: cPlain }] = await one(`insert into candidates(org_id,email,full_name) values ($1,'plain@r.test','Plain') returning id`, [orgR]);
+for (const c of [cPool, cPlain]) await one(`insert into applications(org_id,job_id,candidate_id,stage_id) values ($1,$2,$3,$4)`, [orgR, jPool, c, newR]);
+await one(`update organisations set retention_months=12, talent_pool_months=24 where id=$1`, [orgR]);
+await one(`update jobs set status='closed' where id=$1`, [jPool]);
+await one(`update jobs set closed_at = now() - interval '13 months' where id=$1`, [jPool]);
+const [{ id: poolNoticeR }] = await one(`select id from consent_notices where org_id=$1 and purpose='talent_pool' and locale='en'`, [orgR]);
+await one(`insert into consent_records(org_id,candidate_id,notice_id,purpose,given_at) values ($1,$2,$3,'talent_pool',now() - interval '13 months')`, [orgR, cPool, poolNoticeR]);
+const sched2 = Object.fromEntries((await as('authenticated', R, () => one(`select candidate_id, delete_after from public.candidate_retention_schedule($1)`, [orgR])))
+  .map((x) => [x.candidate_id, new Date(x.delete_after)]));
+ok(sched2[cPlain] < new Date(), 'without the pool: due 12 months after the role closed');
+ok(sched2[cPool] > new Date() && Math.round((sched2[cPool] - Date.now()) / 86_400_000 / 30) === 11, 'in the pool: kept 24 months (about 11 months left)');
+await one(`update consent_records set withdrawn_at = now() where candidate_id=$1 and purpose='talent_pool'`, [cPool]);
+const sched3 = Object.fromEntries((await as('authenticated', R, () => one(`select candidate_id, delete_after from public.candidate_retention_schedule($1)`, [orgR])))
+  .map((x) => [x.candidate_id, new Date(x.delete_after)]));
+ok(sched3[cPool] < new Date(), 'leaving the pool returns them to the standard period');
+
 console.log(failures ? `\n${failures} FAILED` : '\nALL PASSED');
 process.exit(failures ? 1 : 0);

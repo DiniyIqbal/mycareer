@@ -144,6 +144,8 @@ export async function applyForJob(_prev: ApplyState, formData: FormData): Promis
     p_file_name: resume!.name,
     p_file_mime: RESUME_TYPES[kind],
     p_file_size: bytes.byteLength,
+    // Only when the optional box was ticked; the database checks it is this organisation's talent-pool notice.
+    p_pool_notice_id: z.uuid().safeParse(formData.get("talent_pool")).data ?? null,
   });
 
   if (error) {

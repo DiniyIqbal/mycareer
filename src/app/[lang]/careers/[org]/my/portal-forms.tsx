@@ -3,7 +3,7 @@
 import { useActionState, useRef, useState, useTransition } from "react";
 import { RESUME_ACCEPT, resumeProblem } from "@/lib/applications/validate";
 import { dict, type Lang } from "@/lib/i18n/careers";
-import { redeemLogin, replaceResume, requestPortalLink, withdrawApplication, type PortalState } from "./actions";
+import { redeemLogin, replaceResume, requestPortalLink, setTalentPool, withdrawApplication, type PortalState } from "./actions";
 
 const field = "block w-full rounded-md border border-zinc-300 bg-white px-3 py-2.5 text-base dark:border-zinc-700 dark:bg-zinc-900";
 const primary = "rounded-md bg-zinc-900 px-5 py-3 font-medium text-white disabled:opacity-60 dark:bg-white dark:text-zinc-900";
@@ -100,5 +100,35 @@ export function ApplicationActions({ lang, orgSlug, applicationId, jobTitle }: {
         <Message state={withdrawState} />
       </div>
     </div>
+  );
+}
+
+export function TalentPool({ lang, orgSlug, inPool, sinceLabel, noticeBody }: {
+  lang: Lang; orgSlug: string; inPool: boolean; sinceLabel: string | null; noticeBody: string | null;
+}) {
+  const t = dict(lang).portal;
+  const [state, setState] = useState<PortalState>({ status: "idle" });
+  const [pending, start] = useTransition();
+  const run = (join: boolean) => start(async () => setState(await setTalentPool({ lang, orgSlug, join })));
+  return (
+    <section aria-labelledby="pool" className="mt-8 rounded-lg border border-zinc-200 p-5 dark:border-zinc-800">
+      <h2 id="pool" className="text-lg font-semibold">{t.poolHeading}</h2>
+      <p className="mt-1 text-sm text-zinc-700 dark:text-zinc-300">{inPool && sinceLabel ? t.poolIn(sinceLabel) : t.poolOut}</p>
+      {!inPool && noticeBody && <p className="mt-2 whitespace-pre-line text-sm leading-6 text-zinc-600 dark:text-zinc-400">{noticeBody}</p>}
+      <div className="mt-3 flex flex-wrap items-center gap-3">
+        {inPool ? (
+          <button type="button" disabled={pending} onClick={() => confirm(t.poolLeaveConfirm) && run(false)}
+            className="rounded-md border border-zinc-300 px-4 py-2 text-sm font-medium disabled:opacity-60 dark:border-zinc-700">
+            {pending ? t.poolSaving : t.poolLeave}
+          </button>
+        ) : (
+          <button type="button" disabled={pending || !noticeBody} onClick={() => run(true)}
+            className="rounded-md bg-zinc-900 px-4 py-2 text-sm font-medium text-white disabled:opacity-60 dark:bg-white dark:text-zinc-900">
+            {pending ? t.poolSaving : t.poolJoin}
+          </button>
+        )}
+        <Message state={state} />
+      </div>
+    </section>
   );
 }

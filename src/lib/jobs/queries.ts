@@ -64,8 +64,16 @@ export async function getPublishedJob(orgId: string, jobId: string) {
   return data as PublicJob | null;
 }
 
-/** Latest published privacy notice for job applications (PDPA). */
-export async function getConsentNotice(orgId: string, locale: "en" | "ms" = "en") {
+/**
+ * Latest published notice for a purpose (PDPA): 'application' (required to
+ * apply) or 'talent_pool' (optional). Prefers the requested language and
+ * falls back to English.
+ */
+export async function getConsentNotice(
+  orgId: string,
+  locale: "en" | "ms" = "en",
+  purpose: "application" | "talent_pool" = "application",
+) {
   "use cache";
   cacheLife("minutes");
   cacheTag(`consent:${orgId}`);
@@ -74,13 +82,13 @@ export async function getConsentNotice(orgId: string, locale: "en" | "ms" = "en"
     .from("consent_notices")
     .select("id, version, locale, body")
     .eq("org_id", orgId)
-    .eq("purpose", "application")
+    .eq("purpose", purpose)
     .in("locale", locale === "en" ? ["en"] : [locale, "en"])
     .order("version", { ascending: false })
-    .limit(2);
+    .limit(50);
   if (error) throw error;
-  // Prefer the requested language, fall back to English.
-  return ((data ?? []).find((n) => n.locale === locale) ?? data?.[0] ?? null) as ConsentNotice | null;
+  // Rows are newest first, so the first match per language is its latest version.
+  return ((data ?? []).find((n) => n.locale === locale) ?? (data ?? []).find((n) => n.locale === "en") ?? null) as ConsentNotice | null;
 }
 
 function escapeLike(value: string) {

@@ -17,12 +17,13 @@ type Props = {
   jobTitle: string;
   questions: ScreeningQuestion[];
   notice: ConsentNotice;
+  poolNotice: ConsentNotice | null;
 };
 
 const input =
   "block w-full rounded-md border border-zinc-300 bg-white px-3 py-2.5 text-base aria-[invalid=true]:border-red-600 dark:border-zinc-700 dark:bg-zinc-900";
 
-export function ApplyForm({ lang, orgSlug, orgName, jobId, jobTitle, questions, notice }: Props) {
+export function ApplyForm({ lang, orgSlug, orgName, jobId, jobTitle, questions, notice, poolNotice }: Props) {
   const t = dict(lang);
   const [state, formAction, pending] = useActionState<ApplyState, FormData>(applyForJob, { status: "idle" });
   const [fileError, setFileError] = useState<string | null>(null);
@@ -140,6 +141,19 @@ export function ApplyForm({ lang, orgSlug, orgName, jobId, jobTitle, questions, 
           <Link href={careersHref(lang, orgSlug, "/privacy")} className="underline">{t.apply.rightsLink}</Link>
           {t.apply.rightsAfter}
         </p>
+        {poolNotice && (
+          // Optional and separate from the application consent (PDPA: consent must be freely given).
+          <div className="mt-4 rounded-md border border-zinc-200 p-3 dark:border-zinc-800">
+            <label className="flex items-start gap-3">
+              <input type="checkbox" name="talent_pool" value={poolNotice.id} className="mt-1 size-5 shrink-0" />
+              <span>{t.apply.poolLabel}</span>
+            </label>
+            <details className="mt-2 text-sm">
+              <summary className="cursor-pointer text-zinc-600 underline dark:text-zinc-400">{t.apply.poolNotice}</summary>
+              <p className="mt-2 whitespace-pre-line leading-6">{poolNotice.body}</p>
+            </details>
+          </div>
+        )}
       </div>
 
       <button type="submit" disabled={pending}
