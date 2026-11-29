@@ -10,7 +10,7 @@ export default function ResetPasswordPage(props: PageProps<"/reset-password">) {
   return (
     <main className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center px-4 py-16">
       <h1 className="mb-6 text-2xl font-semibold tracking-tight">Choose a new password</h1>
-      <Suspense fallback={<p className="text-zinc-500">Loading…</p>}>
+      <Suspense fallback={<p className="text-zinc-500 dark:text-zinc-400">Loading…</p>}>
         <Reset searchParams={props.searchParams} />
       </Suspense>
     </main>

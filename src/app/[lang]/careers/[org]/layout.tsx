@@ -13,7 +13,7 @@ export default function CareersLayout({ children, params }: LayoutProps<"/[lang]
       <Suspense fallback={<HeaderShell />}>
         <CareersHeader params={params} />
       </Suspense>
-      <div className="flex-1">{children}</div>
+      <div id="content" tabIndex={-1} className="flex-1 outline-none">{children}</div>
       <Suspense fallback={<FooterShell />}>
         <CareersFooter params={params} />
       </Suspense>

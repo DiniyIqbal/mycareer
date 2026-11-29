@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { careersHref, dict, isLang } from "@/lib/i18n/careers";
 import { getOrganisationBySlug } from "@/lib/jobs/queries";
+import { SkipLink } from "@/components/skip-link";
 import { CareersNav } from "./careers-nav";
 
 /**
@@ -16,6 +17,7 @@ export async function CareersHeader({ params }: { params: Promise<{ org: string;
   const t = dict(lang);
   return (
     <HeaderShell lang={lang}>
+      <SkipLink label={t.nav.skip} />
       <Link href={careersHref(lang, org.slug)} className="flex min-w-0 items-center gap-3">
         <span aria-hidden className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-brand text-lg font-bold text-white">
           {org.name.trim().charAt(0).toUpperCase()}

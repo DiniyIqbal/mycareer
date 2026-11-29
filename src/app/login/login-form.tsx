@@ -41,8 +41,8 @@ export function LoginForm({ next, initialMode = "signin", email }: {
           <Link href="/forgot-password" className="text-zinc-600 underline dark:text-zinc-400">Forgot password?</Link>
         </p>
       )}
-      {state.error && <p role="alert" className="text-sm text-red-600">{state.error}</p>}
-      {state.message && <p role="status" className="text-sm text-green-700">{state.message}</p>}
+      {state.error && <p role="alert" className="text-sm text-red-700 dark:text-red-400">{state.error}</p>}
+      {state.message && <p role="status" className="text-sm text-green-700 dark:text-green-500">{state.message}</p>}
 
       <button disabled={pending}
         className="w-full rounded-md bg-zinc-900 px-4 py-2 font-medium text-white disabled:opacity-60 dark:bg-white dark:text-zinc-900">

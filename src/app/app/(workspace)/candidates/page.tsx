@@ -24,7 +24,7 @@ export default function CandidatesPage(props: Props) {
   return (
     <main>
       <h1 className="mb-6 text-2xl font-semibold tracking-tight">Candidates</h1>
-      <Suspense fallback={<p className="text-zinc-500">Loading candidates…</p>}>
+      <Suspense fallback={<p className="text-zinc-500 dark:text-zinc-400">Loading candidates…</p>}>
         <Candidates searchParams={props.searchParams} />
       </Suspense>
     </main>
@@ -157,7 +157,7 @@ async function Candidates({ searchParams }: Pick<Props, "searchParams">) {
                         Talent pool
                       </span>
                     )}
-                    <p className="text-zinc-500">{a.candidates?.email}</p>
+                    <p className="text-zinc-500 dark:text-zinc-400">{a.candidates?.email}</p>
                   </td>
                   <td className="px-4 py-3">{a.jobs?.title}</td>
                   <td className="px-4 py-3">

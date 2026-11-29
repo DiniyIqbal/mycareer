@@ -22,7 +22,7 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
 export default function PortalPage(props: Props) {
   return (
     <main className="mx-auto my-6 w-full max-w-2xl bg-white px-5 py-8 shadow-sm ring-1 ring-zinc-200 sm:my-10 sm:rounded-2xl sm:px-8 dark:bg-zinc-900 dark:ring-zinc-800">
-      <Suspense fallback={<p className="text-zinc-500">…</p>}>
+      <Suspense fallback={<p className="text-zinc-500 dark:text-zinc-400">…</p>}>
         <LangScope params={props.params}><Portal params={props.params} /></LangScope>
       </Suspense>
     </main>
@@ -81,7 +81,7 @@ async function Portal({ params }: Pick<Props, "params">) {
                     <h2 className="text-lg font-semibold">
                       <Link href={careersHref(lang, org.slug, `/jobs/${a.jobId}`)} className="hover:underline">{a.jobTitle}</Link>
                     </h2>
-                    <p className="text-sm text-zinc-500">{t.portal.applied(date(a.submittedAt))}</p>
+                    <p className="text-sm text-zinc-500 dark:text-zinc-400">{t.portal.applied(date(a.submittedAt))}</p>
                   </div>
                   <p className="text-right">
                     <span className="sr-only">{t.portal.status}: </span>
@@ -89,7 +89,7 @@ async function Portal({ params }: Pick<Props, "params">) {
                       a.closed ? "bg-zinc-200 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300" : "bg-sky-100 text-sky-900 dark:bg-sky-950 dark:text-sky-200"}`}>
                       {label}
                     </span>
-                    <span className="mt-1 block text-xs text-zinc-500">{t.portal.updated(date(a.shownSince))}</span>
+                    <span className="mt-1 block text-xs text-zinc-500 dark:text-zinc-400">{t.portal.updated(date(a.shownSince))}</span>
                   </p>
                 </div>
 
@@ -97,11 +97,11 @@ async function Portal({ params }: Pick<Props, "params">) {
                   <div>
                     <h3 className="mb-1 font-medium">{t.portal.emailsHeading}</h3>
                     {a.emails.length === 0 ? (
-                      <p className="text-zinc-500">{t.portal.noEmails}</p>
+                      <p className="text-zinc-500 dark:text-zinc-400">{t.portal.noEmails}</p>
                     ) : (
                       <ul className="space-y-1">
                         {a.emails.map((e, i) => (
-                          <li key={i}>{e.subject} <span className="text-zinc-500">· {date(e.sentAt)}</span></li>
+                          <li key={i}>{e.subject} <span className="text-zinc-500 dark:text-zinc-400">· {date(e.sentAt)}</span></li>
                         ))}
                       </ul>
                     )}
@@ -113,7 +113,7 @@ async function Portal({ params }: Pick<Props, "params">) {
                 </div>
 
                 {a.closed ? (
-                  <p className="mt-4 text-sm text-zinc-500">{t.portal.closedNote}</p>
+                  <p className="mt-4 text-sm text-zinc-500 dark:text-zinc-400">{t.portal.closedNote}</p>
                 ) : (
                   <ApplicationActions lang={lang} orgSlug={org.slug} applicationId={a.id} jobTitle={a.jobTitle} />
                 )}

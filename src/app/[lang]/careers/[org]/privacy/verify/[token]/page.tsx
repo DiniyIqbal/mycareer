@@ -16,7 +16,7 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
 export default function VerifyPage(props: Props) {
   return (
     <main className="mx-auto my-6 w-full max-w-xl bg-white px-5 py-10 shadow-sm ring-1 ring-zinc-200 sm:my-16 sm:rounded-2xl sm:px-8 dark:bg-zinc-900 dark:ring-zinc-800">
-      <Suspense fallback={<p className="text-zinc-500">…</p>}>
+      <Suspense fallback={<p className="text-zinc-500 dark:text-zinc-400">…</p>}>
         <LangScope params={props.params}><Verify params={props.params} /></LangScope>
       </Suspense>
     </main>

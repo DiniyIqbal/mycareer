@@ -24,11 +24,11 @@ export function Notes({ applicationId, notes, members }: {
 
   return (
     <div className="space-y-4">
-      {notes.length === 0 && <p className="text-sm text-zinc-500">No notes yet.</p>}
+      {notes.length === 0 && <p className="text-sm text-zinc-500 dark:text-zinc-400">No notes yet.</p>}
       <ul className="space-y-3">
         {notes.map((n) => (
           <li key={n.id} className="rounded-md border border-zinc-200 p-3 text-sm dark:border-zinc-800">
-            <p className="mb-1 text-xs text-zinc-500">
+            <p className="mb-1 text-xs text-zinc-500 dark:text-zinc-400">
               <span className="font-medium text-zinc-700 dark:text-zinc-300">{n.authorName}</span> · {n.createdLabel}
               {n.edited && " · edited"}
             </p>
@@ -157,7 +157,7 @@ function NoteEditor({ members, initialBody, initialMentions, submitLabel, onSubm
       <label htmlFor={id} className="sr-only">{submitLabel === "Save" ? "Edit note" : "New note"}</label>
       <textarea ref={ref} id={id} value={body} rows={3} maxLength={NOTE_MAX}
         placeholder="Add a note. Type @ to mention a colleague."
-        role="combobox" aria-expanded={open} aria-controls={`${id}-list`} aria-autocomplete="list"
+        aria-controls={open ? `${id}-list` : undefined} aria-autocomplete="list"
         aria-activedescendant={open ? `${id}-opt-${active}` : undefined}
         onChange={(e) => { setBody(e.target.value); detect(e.target.value, e.target.selectionStart); }}
         onKeyDown={onKeyDown}

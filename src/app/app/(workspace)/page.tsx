@@ -7,7 +7,7 @@ import { createClient } from "@/lib/supabase/server";
 // RLS (hiring managers only see their assigned jobs and candidates).
 export default function DashboardPage() {
   return (
-    <Suspense fallback={<p className="text-zinc-500">Loading dashboard…</p>}>
+    <Suspense fallback={<p className="text-zinc-500 dark:text-zinc-400">Loading dashboard…</p>}>
       <Dashboard />
     </Suspense>
   );
@@ -39,13 +39,13 @@ async function Dashboard() {
       <h1 className="mb-6 text-2xl font-semibold tracking-tight">Dashboard</h1>
       <dl className="mb-10 grid gap-4 sm:grid-cols-2">
         <div className="rounded-lg border border-zinc-200 p-4 dark:border-zinc-800">
-          <dt className="text-sm text-zinc-500">Total candidates</dt>
+          <dt className="text-sm text-zinc-500 dark:text-zinc-400">Total candidates</dt>
           <dd className="text-3xl font-semibold tabular-nums">
             <Link href="/app/candidates" className="hover:underline">{candidates.count ?? 0}</Link>
           </dd>
         </div>
         <div className="rounded-lg border border-zinc-200 p-4 dark:border-zinc-800">
-          <dt className="text-sm text-zinc-500">Active jobs</dt>
+          <dt className="text-sm text-zinc-500 dark:text-zinc-400">Active jobs</dt>
           <dd className="text-3xl font-semibold tabular-nums">{activeJobs.length}</dd>
         </div>
       </dl>
@@ -61,7 +61,7 @@ async function Dashboard() {
                 className="flex items-center justify-between px-4 py-3 hover:bg-zinc-50 dark:hover:bg-zinc-900">
                 <div>
                   <p className="font-medium">{job.title}</p>
-                  <p className="text-sm text-zinc-500">{job.location}</p>
+                  <p className="text-sm text-zinc-500 dark:text-zinc-400">{job.location}</p>
                 </div>
                 <span className="text-sm tabular-nums">{job.applicants} applicants</span>
               </Link>

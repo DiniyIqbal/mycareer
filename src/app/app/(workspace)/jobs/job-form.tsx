@@ -65,8 +65,8 @@ function Field({
     <div className="space-y-1">
       <label htmlFor={name} className={label}>{labelText}</label>
       {children}
-      {hint && !error && <p className="text-xs text-zinc-500">{hint}</p>}
-      {error && <p id={`${name}-error`} className="text-sm text-red-600">{error}</p>}
+      {hint && !error && <p className="text-xs text-zinc-500 dark:text-zinc-400">{hint}</p>}
+      {error && <p id={`${name}-error`} className="text-sm text-red-700 dark:text-red-400">{error}</p>}
     </div>
   );
 }
@@ -173,7 +173,7 @@ export function JobForm({
 
         <section className="space-y-4">
           <h2 className="font-medium">Salary (optional)</h2>
-          <p className="text-sm text-zinc-500">Jobs that show a salary get more applicants and rank better on Google Jobs.</p>
+          <p className="text-sm text-zinc-500 dark:text-zinc-400">Jobs that show a salary get more applicants and rank better on Google Jobs.</p>
           <div className="grid gap-4 sm:grid-cols-4">
             <Field name="salary_min" labelText="From" errors={errors}>
               <input id="salary_min" name="salary_min" type="number" min={0} step="any" inputMode="decimal"
@@ -211,10 +211,10 @@ export function JobForm({
           <div className="space-y-3">
             <div>
               <h3 className="text-sm font-medium">Screening questions (optional)</h3>
-              <p className="text-xs text-zinc-500">Asked on the application form. Keep them few — every question lowers completion on mobile.</p>
+              <p className="text-xs text-zinc-500 dark:text-zinc-400">Asked on the application form. Keep them few — every question lowers completion on mobile.</p>
             </div>
             {errors?.screening_questions && (
-              <p className="text-sm text-red-600">{errors.screening_questions[0]}</p>
+              <p className="text-sm text-red-700 dark:text-red-400">{errors.screening_questions[0]}</p>
             )}
             <ol className="space-y-3">
               {questions.map((q, i) => (
@@ -243,7 +243,7 @@ export function JobForm({
                             onChange={(e) => updateQuestion(i, {
                               options: q.options!.map((o, n) => (n === k ? e.target.value : o)),
                             })} />
-                          <button type="button" className="text-sm text-zinc-500 underline disabled:opacity-40"
+                          <button type="button" className="text-sm text-zinc-500 dark:text-zinc-400 underline disabled:opacity-40"
                             disabled={(q.options?.length ?? 0) <= 2}
                             onClick={() => updateQuestion(i, { options: q.options!.filter((_, n) => n !== k) })}>
                             Remove
@@ -266,7 +266,7 @@ export function JobForm({
                       onClick={() => moveQuestion(i, -1)}>Move up</button>
                     <button type="button" className="underline disabled:opacity-40" disabled={i === questions.length - 1}
                       onClick={() => moveQuestion(i, 1)}>Move down</button>
-                    <button type="button" className="text-red-600 underline"
+                    <button type="button" className="text-red-700 dark:text-red-400 underline"
                       onClick={() => setQuestions((qs) => qs.filter((_, j) => j !== i))}>Delete</button>
                   </div>
                 </li>
@@ -290,7 +290,7 @@ export function JobForm({
             {pending ? "Saving…" : initial.id ? "Save changes" : "Save as draft"}
           </button>
           <p aria-live="polite" className="text-sm">
-            {state.error && <span className="text-red-600">{state.error}</span>}
+            {state.error && <span className="text-red-700 dark:text-red-400">{state.error}</span>}
             {state.message && <span className="text-green-700 dark:text-green-500">{state.message}</span>}
           </p>
         </div>

@@ -29,7 +29,7 @@ const en = {
   langName: "English",
   otherLangName: "Bahasa Melayu",
   footer: { privacy: "Your data and privacy", poweredBy: "Powered by MyCareer", switchTo: "Baca dalam Bahasa Melayu", myApplications: "My applications", employers: "For employers" },
-  nav: { careers: "Careers", jobs: "Jobs", myApplications: "My applications", yourData: "Your data", switchShort: "BM", menu: "Menu" },
+  nav: { careers: "Careers", jobs: "Jobs", myApplications: "My applications", yourData: "Your data", switchShort: "BM", menu: "Menu", skip: "Skip to content" },
   home: {
     heading: (org: string) => `Join our team at ${org}`,
     sub: "Find a role that fits you and apply in a few minutes. You can follow your application in My applications.",
@@ -253,7 +253,7 @@ const ms: CareersDict = {
   langName: "Bahasa Melayu",
   otherLangName: "English",
   footer: { privacy: "Data anda dan privasi", poweredBy: "Dikuasakan oleh MyCareer", switchTo: "Read in English", myApplications: "Permohonan saya", employers: "Untuk majikan" },
-  nav: { careers: "Kerjaya", jobs: "Jawatan", myApplications: "Permohonan saya", yourData: "Data anda", switchShort: "EN", menu: "Menu" },
+  nav: { careers: "Kerjaya", jobs: "Jawatan", myApplications: "Permohonan saya", yourData: "Data anda", switchShort: "EN", menu: "Menu", skip: "Langkau ke kandungan" },
   home: {
     heading: (org) => `Sertai pasukan kami di ${org}`,
     sub: "Cari jawatan yang sesuai dengan anda dan mohon dalam beberapa minit. Anda boleh menjejaki permohonan anda di Permohonan saya.",

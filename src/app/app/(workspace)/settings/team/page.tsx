@@ -11,7 +11,7 @@ export default function TeamPage() {
   return (
     <main className="max-w-4xl">
       <h1 className="text-2xl font-semibold tracking-tight">Team</h1>
-      <Suspense fallback={<p className="mt-4 text-zinc-500">Loading team…</p>}>
+      <Suspense fallback={<p className="mt-4 text-zinc-500 dark:text-zinc-400">Loading team…</p>}>
         <Team />
       </Suspense>
     </main>
@@ -64,9 +64,9 @@ async function Team() {
           <li key={x.user_id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
             <div className="min-w-0">
               <p className="font-medium">
-                {memberName(x)} {x.user_id === m.userId && <span className="text-sm font-normal text-zinc-500">(you)</span>}
+                {memberName(x)} {x.user_id === m.userId && <span className="text-sm font-normal text-zinc-500 dark:text-zinc-400">(you)</span>}
               </p>
-              <p className="truncate text-sm text-zinc-500">
+              <p className="truncate text-sm text-zinc-500 dark:text-zinc-400">
                 {x.email} · joined {formatDate(x.created_at, m.orgTimezone)}
                 {x.role === "hiring_manager" && ` · ${jobCount.get(x.user_id) ?? 0} assigned job${jobCount.get(x.user_id) === 1 ? "" : "s"}`}
               </p>
@@ -91,7 +91,7 @@ async function Team() {
                   <li key={inv.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
                     <div className="min-w-0">
                       <p className="truncate font-medium">{inv.email}</p>
-                      <p className={`text-sm ${expired ? "text-red-700 dark:text-red-400" : "text-zinc-500"}`}>
+                      <p className={`text-sm ${expired ? "text-red-700 dark:text-red-400" : "text-zinc-500 dark:text-zinc-400"}`}>
                         {ROLE_LABEL[inv.role as keyof typeof ROLE_LABEL]} · {expired ? "expired" : "expires"} {formatDate(inv.expires_at, m.orgTimezone)}
                       </p>
                     </div>

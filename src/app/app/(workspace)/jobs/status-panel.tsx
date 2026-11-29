@@ -62,9 +62,9 @@ export function StatusPanel({
       </div>
       <div aria-live="polite" className="text-sm">
         {state.message && <p className="text-green-700 dark:text-green-500">{state.message}</p>}
-        {state.error && <p className="text-red-600">{state.error}</p>}
+        {state.error && <p className="text-red-700 dark:text-red-400">{state.error}</p>}
         {state.problems && (
-          <ul className="mt-1 list-disc pl-5 text-red-600">
+          <ul className="mt-1 list-disc pl-5 text-red-700 dark:text-red-400">
             {state.problems.map((p) => <li key={p}>{p}</li>)}
           </ul>
         )}

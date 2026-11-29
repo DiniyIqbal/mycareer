@@ -36,7 +36,7 @@ const field = "w-full rounded-lg border border-zinc-300 bg-white px-3 py-2.5 dar
 export default function CareersPage(props: Props) {
   return (
     <main>
-      <Suspense fallback={<p className="mx-auto max-w-5xl px-4 py-16 text-zinc-500">…</p>}>
+      <Suspense fallback={<p className="mx-auto max-w-5xl px-4 py-16 text-zinc-500 dark:text-zinc-400">…</p>}>
         <LangScope params={props.params}><Careers {...props} /></LangScope>
       </Suspense>
     </main>
@@ -103,7 +103,7 @@ async function Careers(props: Props) {
                     </ul>
                     {salary && <p className="mt-3 font-medium text-zinc-900 dark:text-zinc-100">{salary}</p>}
                     <div className="mt-auto flex items-end justify-between gap-3 pt-4 text-sm">
-                      <span className="text-zinc-500">{job.closes_at ? t.home.applyBy(formatCareersDate(lang, job.closes_at)) : ""}</span>
+                      <span className="text-zinc-500 dark:text-zinc-400">{job.closes_at ? t.home.applyBy(formatCareersDate(lang, job.closes_at)) : ""}</span>
                       <span className="font-medium text-brand dark:text-teal-400">{t.home.view} →</span>
                     </div>
                   </Link>

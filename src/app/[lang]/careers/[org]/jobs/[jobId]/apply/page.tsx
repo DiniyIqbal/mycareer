@@ -30,7 +30,7 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
 export default function ApplyPage(props: Props) {
   return (
     <main className="mx-auto my-6 w-full max-w-2xl bg-white px-5 py-8 shadow-sm ring-1 ring-zinc-200 sm:my-10 sm:rounded-2xl sm:px-8 dark:bg-zinc-900 dark:ring-zinc-800">
-      <Suspense fallback={<p className="text-zinc-500">…</p>}>
+      <Suspense fallback={<p className="text-zinc-500 dark:text-zinc-400">…</p>}>
         <LangScope params={props.params}><Apply params={props.params} /></LangScope>
       </Suspense>
     </main>
@@ -45,7 +45,7 @@ async function Apply({ params }: Pick<Props, "params">) {
 
   return (
     <>
-      <Link href={careersHref(lang, org.slug, `/jobs/${job.id}`)} className="text-sm text-zinc-500 hover:underline">
+      <Link href={careersHref(lang, org.slug, `/jobs/${job.id}`)} className="text-sm text-zinc-500 dark:text-zinc-400 hover:underline">
         {t.apply.back}
       </Link>
       <h1 className="mt-4 text-2xl font-semibold tracking-tight sm:text-3xl">{t.apply.heading(job.title)}</h1>

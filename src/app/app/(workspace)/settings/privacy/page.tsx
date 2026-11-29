@@ -12,7 +12,7 @@ export default function PrivacySettingsPage() {
   return (
     <main className="max-w-4xl">
       <h1 className="text-2xl font-semibold tracking-tight">Privacy</h1>
-      <Suspense fallback={<p className="mt-4 text-zinc-500">Loading…</p>}>
+      <Suspense fallback={<p className="mt-4 text-zinc-500 dark:text-zinc-400">Loading…</p>}>
         <Privacy />
       </Suspense>
     </main>
@@ -57,7 +57,7 @@ async function Privacy() {
         </p>
         {isAdmin && <RetentionForm months={months} />}
 
-        <h3 className="mb-2 mt-5 text-sm font-semibold uppercase tracking-wide text-zinc-500">
+        <h3 className="mb-2 mt-5 text-sm font-semibold uppercase tracking-wide text-zinc-500 dark:text-zinc-400">
           Due for deletion in the next {UPCOMING_DAYS} days
         </h3>
         {overdue.length + upcoming.length === 0 ? (
@@ -69,7 +69,7 @@ async function Privacy() {
               return (
                 <li key={s.candidate_id} className="flex flex-wrap justify-between gap-2 px-3 py-2">
                   <Link href={`/app/candidates/${s.candidate_id}`} className="underline">{c?.full_name ?? "Candidate"}</Link>
-                  <span className="text-zinc-500">{c?.email}</span>
+                  <span className="text-zinc-500 dark:text-zinc-400">{c?.email}</span>
                   <span className={overdue.includes(s) ? "text-red-700 dark:text-red-400" : ""}>
                     {overdue.includes(s) ? "At the next daily run" : formatDate(s.delete_after, m.orgTimezone)}
                   </span>

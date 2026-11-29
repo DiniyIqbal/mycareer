@@ -13,7 +13,7 @@ const TABS = [
 
 export default function JobsPage(props: PageProps<"/app/jobs">) {
   return (
-    <Suspense fallback={<p className="text-zinc-500">Loading jobs…</p>}>
+    <Suspense fallback={<p className="text-zinc-500 dark:text-zinc-400">Loading jobs…</p>}>
       <Jobs searchParams={props.searchParams} />
     </Suspense>
   );
@@ -72,7 +72,7 @@ async function Jobs(props: Pick<PageProps<"/app/jobs">, "searchParams">) {
                   className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 hover:bg-zinc-50 dark:hover:bg-zinc-900">
                   <div className="min-w-0">
                     <p className="truncate font-medium">{job.title}</p>
-                    <p className="text-sm text-zinc-500">
+                    <p className="text-sm text-zinc-500 dark:text-zinc-400">
                       {[department, job.location, job.closes_at && `Closes ${formatDate(job.closes_at, m.orgTimezone)}`]
                         .filter(Boolean).join(" · ") || "—"}
                     </p>

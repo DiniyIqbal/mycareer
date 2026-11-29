@@ -43,7 +43,7 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
 export default function JobPage(props: Props) {
   return (
     <main>
-      <Suspense fallback={<p className="mx-auto max-w-5xl px-4 py-16 text-zinc-500">…</p>}>
+      <Suspense fallback={<p className="mx-auto max-w-5xl px-4 py-16 text-zinc-500 dark:text-zinc-400">…</p>}>
         <LangScope params={props.params}><JobDetails params={props.params} /></LangScope>
       </Suspense>
     </main>
@@ -81,7 +81,7 @@ async function JobDetails({ params }: Pick<Props, "params">) {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(jobPostingJsonLd(job, org, url)) }} />
       <section className="border-b border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-950">
         <div className="mx-auto w-full max-w-5xl px-4 py-8 sm:py-10">
-          <Link href={careersHref(lang, org.slug)} className="text-sm text-zinc-500 hover:text-brand hover:underline">{t.job.allJobs(org.name)}</Link>
+          <Link href={careersHref(lang, org.slug)} className="text-sm text-zinc-500 dark:text-zinc-400 hover:text-brand hover:underline">{t.job.allJobs(org.name)}</Link>
           <h1 className="mt-3 text-3xl font-bold tracking-tight sm:text-4xl">{job.title}</h1>
           <p className="mt-2 text-zinc-600 dark:text-zinc-400">{org.name} · {job.location}</p>
           <ul className="mt-4 flex flex-wrap gap-2 text-sm">
@@ -103,7 +103,7 @@ async function JobDetails({ params }: Pick<Props, "params">) {
             <dl className="mt-4 space-y-3 text-sm">
               {facts.filter(([, v]) => v).map(([k, v]) => (
                 <div key={k}>
-                  <dt className="text-zinc-500">{k}</dt>
+                  <dt className="text-zinc-500 dark:text-zinc-400">{k}</dt>
                   <dd className="font-medium">{v}</dd>
                 </div>
               ))}

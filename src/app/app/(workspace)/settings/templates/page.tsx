@@ -12,7 +12,7 @@ export default function TemplatesPage() {
       <p className="mb-6 mt-1 text-zinc-600 dark:text-zinc-400">
         The emails candidates receive. Changes apply to emails sent from now on, including ones already scheduled.
       </p>
-      <Suspense fallback={<p className="text-zinc-500">Loading templates…</p>}>
+      <Suspense fallback={<p className="text-zinc-500 dark:text-zinc-400">Loading templates…</p>}>
         <Templates />
       </Suspense>
     </main>

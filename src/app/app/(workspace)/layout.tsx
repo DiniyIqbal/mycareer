@@ -6,6 +6,7 @@ import { isHr, requireMembership } from "@/lib/auth/membership";
 import { createClient } from "@/lib/supabase/server";
 import { ROLE_LABEL } from "@/lib/team/roles";
 import { PwaRegister } from "@/components/pwa/register";
+import { SkipLink } from "@/components/skip-link";
 
 /** Installable HR app (PWA): manifest and icons on HR pages only. */
 export const metadata: Metadata = {
@@ -20,6 +21,7 @@ export default function WorkspaceLayout({ children }: LayoutProps<"/app">) {
   return (
     <div className="flex min-h-full flex-1 flex-col">
       <PwaRegister />
+      <SkipLink />
       <header className="border-b border-zinc-200 dark:border-zinc-800">
         <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-4 px-4 py-3">
           <Suspense fallback={<span className="font-semibold">MyCareer</span>}>
@@ -27,8 +29,8 @@ export default function WorkspaceLayout({ children }: LayoutProps<"/app">) {
           </Suspense>
         </div>
       </header>
-      <div className="mx-auto w-full max-w-6xl flex-1 px-4 py-8">
-        <Suspense fallback={<p className="text-zinc-500">Loading…</p>}>{children}</Suspense>
+      <div id="content" tabIndex={-1} className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 outline-none">
+        <Suspense fallback={<p className="text-zinc-500 dark:text-zinc-400">Loading…</p>}>{children}</Suspense>
       </div>
     </div>
   );
@@ -72,7 +74,7 @@ async function WorkspaceNav() {
         <Link href={`/careers/${m.orgSlug}`} className="text-zinc-600 hover:underline dark:text-zinc-400">
           Careers page
         </Link>
-        <span className="text-zinc-500">{ROLE_LABEL[m.role]}</span>
+        <span className="text-zinc-500 dark:text-zinc-400">{ROLE_LABEL[m.role]}</span>
         <form action={signOut}><button className="underline">Sign out</button></form>
       </div>
     </>

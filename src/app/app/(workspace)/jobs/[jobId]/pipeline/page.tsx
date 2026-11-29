@@ -39,7 +39,7 @@ function toCards(rows: Row[], timeZone: string): BoardCard[] {
 
 export default function PipelinePage(props: Props) {
   return (
-    <Suspense fallback={<p className="text-zinc-500">Loading pipeline…</p>}>
+    <Suspense fallback={<p className="text-zinc-500 dark:text-zinc-400">Loading pipeline…</p>}>
       <Pipeline params={props.params} />
     </Suspense>
   );
@@ -70,7 +70,7 @@ async function Pipeline({ params }: Pick<Props, "params">) {
 
   return (
     <main>
-      <Link href={`/app/jobs/${job.id}`} className="text-sm text-zinc-500 hover:underline">← Job details</Link>
+      <Link href={`/app/jobs/${job.id}`} className="text-sm text-zinc-500 dark:text-zinc-400 hover:underline">← Job details</Link>
       <div className="mb-6 mt-2 flex flex-wrap items-baseline justify-between gap-3">
         <h1 className="text-2xl font-semibold tracking-tight">{job.title}: pipeline</h1>
         <Link href={`/app/candidates?job=${job.id}`} className="text-sm underline">List view</Link>

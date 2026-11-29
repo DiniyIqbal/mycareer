@@ -14,7 +14,7 @@ export default function RequestsPage() {
       <p className="mb-6 mt-1 text-zinc-600 dark:text-zinc-400">
         Candidates asking to see, correct or delete their data (PDPA). Reply within 21 days of them confirming.
       </p>
-      <Suspense fallback={<p className="text-zinc-500">Loading…</p>}>
+      <Suspense fallback={<p className="text-zinc-500 dark:text-zinc-400">Loading…</p>}>
         <Requests />
       </Suspense>
     </main>
@@ -41,7 +41,7 @@ async function Requests() {
         <Link href={`/app/requests/${r.id}`} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 hover:bg-zinc-50 dark:hover:bg-zinc-900">
           <div className="min-w-0">
             <p className="font-medium">{kindLabel(r.kind)} · {name ?? r.email}</p>
-            <p className="truncate text-sm text-zinc-500">
+            <p className="truncate text-sm text-zinc-500 dark:text-zinc-400">
               {r.email} · confirmed {r.verified_at ? formatDate(r.verified_at, m.orgTimezone) : "—"}
               {r.handled_at && ` · handled ${formatDate(r.handled_at, m.orgTimezone)}`}
             </p>

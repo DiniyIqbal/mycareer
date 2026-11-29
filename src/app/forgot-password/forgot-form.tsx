@@ -21,7 +21,7 @@ export function ForgotForm() {
         <label htmlFor="email" className="text-sm font-medium">Work email</label>
         <input id="email" name="email" type="email" autoComplete="email" required className={input} />
       </div>
-      {state.status === "error" && <p role="alert" className="text-sm text-red-600">{state.message}</p>}
+      {state.status === "error" && <p role="alert" className="text-sm text-red-700 dark:text-red-400">{state.message}</p>}
       <button disabled={pending}
         className="w-full rounded-md bg-zinc-900 px-4 py-2 font-medium text-white disabled:opacity-60 dark:bg-white dark:text-zinc-900">
         {pending ? "Sending…" : "Email me a reset link"}

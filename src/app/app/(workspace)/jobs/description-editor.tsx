@@ -89,11 +89,11 @@ export function DescriptionEditor({ defaultValue, readOnly, invalid, className }
         className={`${className} font-mono text-[13px] leading-6`} />
       {preview && (
         <div className="min-h-40 rounded-md border border-zinc-200 p-4 dark:border-zinc-800">
-          {previewText.trim() ? <JobDescription text={previewText} /> : <p className="text-sm text-zinc-500">Nothing to preview yet.</p>}
+          {previewText.trim() ? <JobDescription text={previewText} /> : <p className="text-sm text-zinc-500 dark:text-zinc-400">Nothing to preview yet.</p>}
         </div>
       )}
       {!readOnly && (
-        <p className="mt-1 text-xs text-zinc-500">
+        <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
           <code>## Heading</code> · <code>- bullet</code> · <code>1. numbered</code> · <code>**bold**</code>. Candidates see clean headings and lists.
         </p>
       )}

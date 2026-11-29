@@ -15,8 +15,8 @@ type Props = PageProps<"/app/requests/[requestId]">;
 export default function RequestPage(props: Props) {
   return (
     <main className="max-w-3xl">
-      <Link href="/app/requests" className="text-sm text-zinc-500 hover:underline">← Data requests</Link>
-      <Suspense fallback={<p className="mt-4 text-zinc-500">Loading…</p>}>
+      <Link href="/app/requests" className="text-sm text-zinc-500 dark:text-zinc-400 hover:underline">← Data requests</Link>
+      <Suspense fallback={<p className="mt-4 text-zinc-500 dark:text-zinc-400">Loading…</p>}>
         <Request params={props.params} />
       </Suspense>
     </main>
@@ -69,7 +69,7 @@ async function Request({ params }: Pick<Props, "params">) {
 
       {r.details && (
         <section className="mb-6">
-          <h2 className="mb-1 text-sm font-semibold uppercase tracking-wide text-zinc-500">Candidate&apos;s message</h2>
+          <h2 className="mb-1 text-sm font-semibold uppercase tracking-wide text-zinc-500 dark:text-zinc-400">Candidate&apos;s message</h2>
           <p className="whitespace-pre-line rounded-md bg-zinc-50 p-3 text-sm dark:bg-zinc-900">{r.details}</p>
         </section>
       )}
@@ -80,7 +80,7 @@ async function Request({ params }: Pick<Props, "params">) {
       ) : (
         r.resolution && (
           <section>
-            <h2 className="mb-1 text-sm font-semibold uppercase tracking-wide text-zinc-500">What the candidate was told</h2>
+            <h2 className="mb-1 text-sm font-semibold uppercase tracking-wide text-zinc-500 dark:text-zinc-400">What the candidate was told</h2>
             <p className="whitespace-pre-line text-sm">{r.resolution}</p>
           </section>
         )
@@ -92,7 +92,7 @@ async function Request({ params }: Pick<Props, "params">) {
 function Item({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div className="flex gap-2">
-      <dt className="w-36 shrink-0 text-zinc-500">{label}</dt>
+      <dt className="w-36 shrink-0 text-zinc-500 dark:text-zinc-400">{label}</dt>
       <dd className="min-w-0 break-words">{children}</dd>
     </div>
   );

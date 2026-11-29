@@ -35,8 +35,8 @@ type Application = {
 export default function CandidatePage(props: Props) {
   return (
     <main className="max-w-4xl">
-      <Link href="/app/candidates" className="text-sm text-zinc-500 hover:underline">← Candidates</Link>
-      <Suspense fallback={<p className="mt-4 text-zinc-500">Loading candidate…</p>}>
+      <Link href="/app/candidates" className="text-sm text-zinc-500 dark:text-zinc-400 hover:underline">← Candidates</Link>
+      <Suspense fallback={<p className="mt-4 text-zinc-500 dark:text-zinc-400">Loading candidate…</p>}>
         <Candidate params={props.params} />
       </Suspense>
     </main>
@@ -145,7 +145,7 @@ async function Candidate({ params }: Pick<Props, "params">) {
               {deleteAfter ? (
                 <Link href="/app/settings/privacy" className="hover:underline">{formatDate(deleteAfter, tz)} (retention policy)</Link>
               ) : (
-                <span className="text-zinc-500">Not scheduled while a job they applied to is open</span>
+                <span className="text-zinc-500 dark:text-zinc-400">Not scheduled while a job they applied to is open</span>
               )}
             </Detail>
           )}
@@ -168,7 +168,7 @@ async function Candidate({ params }: Pick<Props, "params">) {
                   <h2 id={`title-${a.id}`} className="font-semibold">
                     <Link href={`/app/jobs/${a.job_id}`} className="hover:underline">{a.jobs?.title}</Link>
                   </h2>
-                  <p className="text-sm text-zinc-500">
+                  <p className="text-sm text-zinc-500 dark:text-zinc-400">
                     Applied {formatDate(a.submitted_at, tz)} via {sourceLabel(a.source)}
                   </p>
                 </div>
@@ -183,12 +183,12 @@ async function Candidate({ params }: Pick<Props, "params">) {
 
                   <Block title="Screening answers">
                     {answers.length === 0 ? (
-                      <p className="text-sm text-zinc-500">No screening questions for this job.</p>
+                      <p className="text-sm text-zinc-500 dark:text-zinc-400">No screening questions for this job.</p>
                     ) : (
                       <dl className="space-y-3 text-sm">
                         {answers.map((ans, i) => (
                           <div key={i}>
-                            <dt className="text-zinc-500">{ans.question}</dt>
+                            <dt className="text-zinc-500 dark:text-zinc-400">{ans.question}</dt>
                             <dd className="mt-0.5 whitespace-pre-line">{ans.answer === "yes" ? "Yes" : ans.answer === "no" ? "No" : ans.answer}</dd>
                           </div>
                         ))}
@@ -209,7 +209,7 @@ async function Candidate({ params }: Pick<Props, "params">) {
                           <span className="font-medium">
                             {h.from_stage_id ? `${stageName.get(h.from_stage_id)} → ${stageName.get(h.to_stage_id)}` : `Applied (${stageName.get(h.to_stage_id)})`}
                           </span>
-                          <span className="text-zinc-500">
+                          <span className="text-zinc-500 dark:text-zinc-400">
                             {" · "}{formatDate(h.changed_at, tz)}
                             {h.changed_by ? ` · ${memberName.get(h.changed_by) ?? "Former member"}` : ""}
                           </span>
@@ -221,13 +221,13 @@ async function Candidate({ params }: Pick<Props, "params">) {
 
                   <Block title="Emails">
                     {messages.length === 0 ? (
-                      <p className="text-sm text-zinc-500">None yet.</p>
+                      <p className="text-sm text-zinc-500 dark:text-zinc-400">None yet.</p>
                     ) : (
                       <ul className="space-y-2 text-sm">
                         {messages.map((msg) => (
                           <li key={msg.id} className="flex flex-wrap justify-between gap-2">
                             <span>{msg.subject ?? templateLabel(msg.template_key)}</span>
-                            <span className="text-zinc-500">{messageStatus(msg, tz)}</span>
+                            <span className="text-zinc-500 dark:text-zinc-400">{messageStatus(msg, tz)}</span>
                           </li>
                         ))}
                       </ul>
@@ -262,7 +262,7 @@ async function Candidate({ params }: Pick<Props, "params">) {
 function Detail({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div className="flex gap-2">
-      <dt className="w-28 shrink-0 text-zinc-500">{label}</dt>
+      <dt className="w-28 shrink-0 text-zinc-500 dark:text-zinc-400">{label}</dt>
       <dd className="min-w-0 break-words">{children}</dd>
     </div>
   );
@@ -271,14 +271,14 @@ function Detail({ label, children }: { label: string; children: React.ReactNode 
 function Block({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <div>
-      <h3 className="mb-2 text-sm font-semibold uppercase tracking-wide text-zinc-500">{title}</h3>
+      <h3 className="mb-2 text-sm font-semibold uppercase tracking-wide text-zinc-500 dark:text-zinc-400">{title}</h3>
       {children}
     </div>
   );
 }
 
 function Resume({ file }: { file: Application["candidate_files"] }) {
-  if (!file) return <p className="text-sm text-zinc-500">No resume attached.</p>;
+  if (!file) return <p className="text-sm text-zinc-500 dark:text-zinc-400">No resume attached.</p>;
   const size = `${(file.size_bytes / 1024 / 1024).toFixed(1)} MB`;
   const isPdf = file.mime_type === "application/pdf";
 
@@ -295,9 +295,9 @@ function Resume({ file }: { file: Application["candidate_files"] }) {
       <a href={`/app/files/${file.id}`} target="_blank" rel="noopener noreferrer"
         className="inline-flex items-center gap-2 rounded-md border border-zinc-300 px-3 py-2 font-medium hover:bg-zinc-50 dark:border-zinc-700 dark:hover:bg-zinc-900">
         {isPdf ? "Open resume" : "Download resume"}
-        <span className="font-normal text-zinc-500">({isPdf ? "PDF" : "Word"}, {size})</span>
+        <span className="font-normal text-zinc-500 dark:text-zinc-400">({isPdf ? "PDF" : "Word"}, {size})</span>
       </a>
-      <p className="mt-1 break-all text-zinc-500">{file.original_name}</p>
+      <p className="mt-1 break-all text-zinc-500 dark:text-zinc-400">{file.original_name}</p>
       {file.scan_status !== "clean" && (
         <p className="mt-1 text-amber-700 dark:text-amber-400">Not virus-scanned yet. Open only if you trust the source.</p>
       )}
@@ -337,5 +337,5 @@ function talentPool(records: { purpose: string; given_at: string; withdrawn_at: 
   const active = all.find((r) => !r.withdrawn_at);
   if (active) return <span className="text-emerald-700 dark:text-emerald-400">Yes, since {formatDate(active.given_at, tz)}</span>;
   const left = all.filter((r) => r.withdrawn_at).sort((a, b) => Date.parse(b.withdrawn_at!) - Date.parse(a.withdrawn_at!))[0];
-  return <span className="text-zinc-500">{left ? `No (left ${formatDate(left.withdrawn_at!, tz)})` : "No"}</span>;
+  return <span className="text-zinc-500 dark:text-zinc-400">{left ? `No (left ${formatDate(left.withdrawn_at!, tz)})` : "No"}</span>;
 }

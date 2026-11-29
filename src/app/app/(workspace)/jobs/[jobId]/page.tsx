@@ -17,7 +17,7 @@ type Props = PageProps<"/app/jobs/[jobId]">;
 
 export default function JobPage(props: Props) {
   return (
-    <Suspense fallback={<p className="text-zinc-500">Loading job…</p>}>
+    <Suspense fallback={<p className="text-zinc-500 dark:text-zinc-400">Loading job…</p>}>
       <Job params={props.params} searchParams={props.searchParams} />
     </Suspense>
   );
@@ -67,7 +67,7 @@ async function Job(props: Pick<Props, "params" | "searchParams">) {
   return (
     <main className="max-w-3xl space-y-6">
       <div>
-        <Link href="/app/jobs" className="text-sm text-zinc-500 hover:underline">← Jobs</Link>
+        <Link href="/app/jobs" className="text-sm text-zinc-500 dark:text-zinc-400 hover:underline">← Jobs</Link>
         <div className="mt-2 flex flex-wrap items-baseline justify-between gap-3">
           <h1 className="text-2xl font-semibold tracking-tight">{job.title}</h1>
           <span className="flex gap-4 text-sm font-medium">

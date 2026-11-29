@@ -25,12 +25,12 @@ export function HiringTeam({ jobId, assigned, available, canManage, isAdmin }: {
         Assigned hiring managers can see this job&apos;s candidates and add notes. Recruiters and admins see every job.
       </p>
       {assigned.length === 0 ? (
-        <p className="text-sm text-zinc-500">No one assigned yet.</p>
+        <p className="text-sm text-zinc-500 dark:text-zinc-400">No one assigned yet.</p>
       ) : (
         <ul className="mb-3 space-y-1 text-sm">
           {assigned.map((p) => (
             <li key={p.id} className="flex items-center justify-between gap-3">
-              <span>{p.name} <span className="text-zinc-500">· {p.email}</span></span>
+              <span>{p.name} <span className="text-zinc-500 dark:text-zinc-400">· {p.email}</span></span>
               {canManage && (
                 <button type="button" disabled={pending} className="text-red-700 underline dark:text-red-400"
                   onClick={() => run(() => unassignHiringManager({ jobId, userId: p.id }))}>
@@ -61,7 +61,7 @@ export function HiringTeam({ jobId, assigned, available, canManage, isAdmin }: {
             </button>
           </div>
         ) : (
-          <p className="mt-2 text-sm text-zinc-500">
+          <p className="mt-2 text-sm text-zinc-500 dark:text-zinc-400">
             {assigned.length ? "All hiring managers are assigned." : "There are no hiring managers in your team yet."}{" "}
             {isAdmin && <Link href="/app/settings/team" className="underline">Invite one</Link>}
           </p>

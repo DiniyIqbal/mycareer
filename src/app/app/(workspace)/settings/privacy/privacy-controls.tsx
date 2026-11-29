@@ -53,7 +53,7 @@ export function NoticeEditor({ locale, initial, meta, isDraft, readOnly, purpose
   return (
     <div className="space-y-2">
       <label className="block text-sm">
-        <span className="font-medium">{label}</span> <span className="text-zinc-500">· {meta}</span>
+        <span className="font-medium">{label}</span> <span className="text-zinc-500 dark:text-zinc-400">· {meta}</span>
         <textarea value={body} onChange={(e) => setBody(e.target.value)} rows={10} readOnly={readOnly} maxLength={10000}
           className="mt-1 block w-full rounded-md border border-zinc-300 bg-white px-3 py-2 text-sm leading-6 read-only:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900 dark:read-only:bg-zinc-900/50" />
       </label>

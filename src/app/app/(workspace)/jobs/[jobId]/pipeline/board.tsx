@@ -129,7 +129,7 @@ export function Board({ jobId, stages, cards, canMove }: {
               } : undefined}>
               <h2 id={`stage-${stage.id}`} className="flex items-center justify-between px-3 py-2 text-sm font-semibold">
                 <StageBadge name={stage.name} kind={stage.kind} />
-                <span className="tabular-nums text-zinc-500">{column.length}</span>
+                <span className="tabular-nums text-zinc-500 dark:text-zinc-400">{column.length}</span>
               </h2>
               <ul className="flex min-h-24 flex-1 flex-col gap-2 px-2 pb-2">
                 {column.map((card) => (
@@ -141,8 +141,8 @@ export function Board({ jobId, stages, cards, canMove }: {
                     <Link href={`/app/candidates/${card.candidateId}#application-${card.id}`} className="font-medium hover:underline">
                       {card.name}
                     </Link>
-                    <p className="truncate text-xs text-zinc-500">{card.email}</p>
-                    <p className="mt-1 text-xs text-zinc-500">
+                    <p className="truncate text-xs text-zinc-500 dark:text-zinc-400">{card.email}</p>
+                    <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
                       Applied {card.applied} · {card.daysInStage === 0 ? "today" : `${card.daysInStage}d`} in stage
                     </p>
                     {canMove && (

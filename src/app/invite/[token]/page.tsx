@@ -14,7 +14,7 @@ export const metadata: Metadata = { title: "Team invitation · MyCareer", robots
 export default function InvitePage(props: PageProps<"/invite/[token]">) {
   return (
     <main className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center px-4 py-16">
-      <Suspense fallback={<p className="text-zinc-500">Loading invitation…</p>}>
+      <Suspense fallback={<p className="text-zinc-500 dark:text-zinc-400">Loading invitation…</p>}>
         <Invite params={props.params} />
       </Suspense>
     </main>

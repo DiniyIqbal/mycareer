@@ -97,7 +97,7 @@ export function PushSettings() {
       )}
 
       <div className="mt-3">
-        {status === "checking" && <p className="text-zinc-500">Checking this device…</p>}
+        {status === "checking" && <p className="text-zinc-500 dark:text-zinc-400">Checking this device…</p>}
         {status === "unsupported" && <p className="text-zinc-600 dark:text-zinc-400">This browser does not support push notifications. You will still see them here.</p>}
         {status === "ios-install" && (
           <p className="text-zinc-600 dark:text-zinc-400">On iPhone and iPad, push notifications work once MyCareer is installed (Share → Add to Home Screen). Open it from your home screen and come back here.</p>
@@ -127,7 +127,7 @@ export function PushSettings() {
             )}
           </div>
         )}
-        <p className="mt-2 text-xs text-zinc-500">
+        <p className="mt-2 text-xs text-zinc-500 dark:text-zinc-400">
           You get a notification for @mentions, being added to a hiring team, candidates withdrawing and new data
           requests. Notifications never show candidate names, so they are safe on a locked screen.
         </p>

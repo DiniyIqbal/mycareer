@@ -111,4 +111,4 @@ supabase/tests                   schema test (PGlite)
 - [x] Job descriptions: recruiter template, formatting toolbar (## headings, - bullets, 1. numbers, **bold**) with preview; old plain text structured automatically; formatted HTML for Google Jobs
 - [x] Forgot password for HR: reset link via our email provider (admin-generated recovery token), scanner-safe button, same reply for unknown emails, rate-limited
 - [x] Main address opens the careers site of `DEFAULT_CAREERS_ORG` (`/` English, `/ms` Malay); HR's product page is `/for-employers`, sign-in stays at `/login`
-- [ ] WCAG pass
+- [x] WCAG 2.2 AA pass (automated): axe-core on 26 candidate and HR pages in light, dark and phone views — 0 violations; dark-mode text contrast fixed throughout; "Skip to content" link (EN/MS) on the careers site and HR app; no sideways scrolling at 390px; keyboard alternative to drag-and-drop on the pipeline board. A screen-reader walk-through (NVDA / VoiceOver) by a person is still recommended before launch.

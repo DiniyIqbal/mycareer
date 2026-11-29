@@ -23,13 +23,13 @@ export function OnboardingForm() {
       </div>
       <div className="space-y-1">
         <label htmlFor="slug" className="text-sm font-medium">Careers page address</label>
-        <div className="flex items-center gap-1 text-sm text-zinc-500">
+        <div className="flex items-center gap-1 text-sm text-zinc-500 dark:text-zinc-400">
           <span>/careers/</span>
           <input id="slug" name="slug" required value={slug} className={input}
             onChange={(e) => { setSlugEdited(true); setSlug(e.target.value); }} />
         </div>
       </div>
-      {state.error && <p role="alert" className="text-sm text-red-600">{state.error}</p>}
+      {state.error && <p role="alert" className="text-sm text-red-700 dark:text-red-400">{state.error}</p>}
       <button disabled={pending}
         className="w-full rounded-md bg-zinc-900 px-4 py-2 font-medium text-white disabled:opacity-60 dark:bg-white dark:text-zinc-900">
         Create organisation

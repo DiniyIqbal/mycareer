@@ -19,7 +19,7 @@ export default function NotificationsPage() {
     <main className="max-w-3xl">
       <h1 className="mb-6 text-2xl font-semibold tracking-tight">Notifications</h1>
       <PushSettings />
-      <Suspense fallback={<p className="text-zinc-500">Loading…</p>}>
+      <Suspense fallback={<p className="text-zinc-500 dark:text-zinc-400">Loading…</p>}>
         <List />
       </Suspense>
     </main>
@@ -77,7 +77,7 @@ async function List() {
                     )}
                   </span>
                   {p.excerpt && <span className="mt-0.5 block truncate text-sm text-zinc-600 dark:text-zinc-400">{p.excerpt}</span>}
-                  <span className="mt-0.5 block text-xs text-zinc-500">{formatDateTime(n.created_at, m.orgTimezone)}</span>
+                  <span className="mt-0.5 block text-xs text-zinc-500 dark:text-zinc-400">{formatDateTime(n.created_at, m.orgTimezone)}</span>
                 </span>
               </a>
             </li>

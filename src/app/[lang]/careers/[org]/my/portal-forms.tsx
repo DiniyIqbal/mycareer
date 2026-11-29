@@ -84,7 +84,7 @@ export function ApplicationActions({ lang, orgSlug, applicationId, jobTitle }: {
             }}
             className="block w-full text-sm file:mr-3 file:rounded-md file:border-0 file:bg-zinc-200 file:px-3 file:py-2 dark:file:bg-zinc-800" />
         </label>
-        {uploading && <p className="text-sm text-zinc-500">{t.portal.uploading}</p>}
+        {uploading && <p className="text-sm text-zinc-500 dark:text-zinc-400">{t.portal.uploading}</p>}
         {fileError ? <p role="alert" className="text-sm text-red-700 dark:text-red-400">{fileError}</p> : <Message state={replaceState} />}
       </form>
 
