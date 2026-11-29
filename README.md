@@ -60,7 +60,8 @@ Stage moves queue emails in `messages` (interview invite and offer at once, reje
 ## Layout
 
 ```
-src/app/careers/[org]            public careers page + job detail (JSON-LD)
+src/app/[lang]/careers/[org]     public careers site in English (/careers/…, rewritten to /en/…) and
+                                 Bahasa Melayu (/ms/careers/…); text in src/lib/i18n/careers.ts
 src/app/app/(workspace)          HR app (requires membership)
 src/app/app/onboarding           create organisation → caller becomes Org Admin
 src/app/login, src/app/auth      sign-in / sign-up / email confirmation
@@ -101,4 +102,5 @@ supabase/tests                   schema test (PGlite)
 - [x] Data access/correction/deletion requests with email verification, 21-day queue, export link and erasure (AP-05)
 - [x] Automatic deletion after the retention period (default 12 months, set in Settings → Privacy) and versioned privacy notice editor
 - [ ] Talent-pool opt-in (candidates agreeing to be kept longer)
-- [ ] PWA, Bahasa Melayu, WCAG pass
+- [x] Careers site, application form, "Your data" pages and candidate emails in English and Bahasa Melayu (HR app stays English)
+- [ ] PWA, WCAG pass

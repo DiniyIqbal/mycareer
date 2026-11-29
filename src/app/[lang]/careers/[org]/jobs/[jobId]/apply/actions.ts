@@ -12,6 +12,7 @@ import {
   resumeProblem,
   validateAnswers,
 } from "@/lib/applications/validate";
+import { dict, isLang, type Lang } from "@/lib/i18n/careers";
 import type { ScreeningQuestion } from "@/lib/jobs/schema";
 import { deliverMessage } from "@/lib/messages/deliver";
 import { allow, clientIp, DAY, HOUR } from "@/lib/rate-limit";
@@ -28,7 +29,6 @@ const fail = (message: string, fieldErrors: Record<string, string> = {}): ApplyS
   fieldErrors,
 });
 
-const CLOSED = "Sorry, this job is no longer accepting applications.";
 
 /**
  * Public job application (AP-03). Anyone can call this, so everything is
@@ -39,6 +39,11 @@ const CLOSED = "Sorry, this job is no longer accepting applications.";
  * transaction.
  */
 export async function applyForJob(_prev: ApplyState, formData: FormData): Promise<ApplyState> {
+  const rawLang = String(formData.get("lang") ?? "en");
+  const lang: Lang = isLang(rawLang) ? rawLang : "en";
+  const e = dict(lang).errors;
+  const CLOSED = e.closed;
+
   // Honeypot: real people never see this field. Pretend it worked.
   if (String(formData.get("website") ?? "") !== "") {
     return { status: "success", email: String(formData.get("email") ?? "") };
@@ -46,7 +51,7 @@ export async function applyForJob(_prev: ApplyState, formData: FormData): Promis
 
   // Rate limits (public form): per network first, before any storage or email.
   if (!(await allow("apply:ip", await clientIp(), 10, HOUR))) {
-    return fail("Too many applications have been sent from your network. Please try again in an hour.");
+    return fail(e.rateNetwork);
   }
 
   const jobId = String(formData.get("job_id") ?? "");
@@ -62,14 +67,14 @@ export async function applyForJob(_prev: ApplyState, formData: FormData): Promis
     .maybeSingle();
   if (jobError) {
     console.error("[apply] job lookup failed:", jobError);
-    return fail("Something went wrong. Please try again.");
+    return fail(e.generic);
   }
   if (!job || job.status !== "published" || (job.closes_at && Date.parse(job.closes_at) <= Date.now())) {
     return fail(CLOSED);
   }
 
   // Field checks
-  const parsed = applicantInput.safeParse({
+  const parsed = applicantInput(e).safeParse({
     full_name: formData.get("full_name") ?? undefined,
     email: formData.get("email") ?? undefined,
     phone: formData.get("phone") ?? undefined,
@@ -91,29 +96,28 @@ export async function applyForJob(_prev: ApplyState, formData: FormData): Promis
       const v = formData.get(field);
       return typeof v === "string" ? v : null;
     },
+    e,
   );
   Object.assign(fieldErrors, answerErrors);
 
   const file = formData.get("resume");
   const resume = file instanceof File ? file : null;
-  const fileProblem = resumeProblem(resume);
+  const fileProblem = resumeProblem(resume, e);
   if (fileProblem) fieldErrors.resume = fileProblem;
 
   if (!parsed.success || Object.keys(fieldErrors).length > 0) {
-    return fail("Please fix the highlighted fields.", fieldErrors);
+    return fail(e.fixFields, fieldErrors);
   }
   const input = parsed.data;
   if (!(await allow("apply:email", input.email, 5, DAY))) {
-    return fail("You have sent several applications today with this email. Please try again tomorrow.");
+    return fail(e.rateEmail);
   }
 
   // Identify the resume from its contents.
   const bytes = new Uint8Array(await resume!.arrayBuffer());
   const kind = bytes.byteLength <= MAX_RESUME_BYTES ? detectResumeKind(bytes) : null;
   if (!kind) {
-    return fail("Please fix the highlighted fields.", {
-      resume: "This file does not look like a PDF or Word (.docx) document. Try saving it again as PDF.",
-    });
+    return fail(e.fixFields, { resume: e.resumeContent });
   }
 
   // Upload first, outside the transaction; removed again if the insert fails.
@@ -123,7 +127,7 @@ export async function applyForJob(_prev: ApplyState, formData: FormData): Promis
     .upload(path, bytes, { contentType: RESUME_TYPES[kind], upsert: false });
   if (upload.error) {
     console.error("[apply] resume upload failed:", upload.error);
-    return fail("We could not upload your resume. Please try again.");
+    return fail(e.upload);
   }
 
   const { data: result, error } = await db.rpc("submit_application", {
@@ -132,7 +136,7 @@ export async function applyForJob(_prev: ApplyState, formData: FormData): Promis
     p_full_name: input.full_name,
     p_phone: input.phone,
     p_timezone: isValidTimeZone(input.timezone) ? input.timezone : "",
-    p_locale: "en",
+    p_locale: lang, // emails to this candidate use their language
     p_source: input.source,
     p_answers: answers,
     p_notice_id: input.notice_id,
@@ -145,12 +149,12 @@ export async function applyForJob(_prev: ApplyState, formData: FormData): Promis
   if (error) {
     await db.storage.from("resumes").remove([path]);
     if (error.code === "23505") {
-      return fail("You have already applied for this job with this email address. We will be in touch.");
+      return fail(e.duplicate);
     }
     if (error.code === "P0001") return fail(CLOSED);
-    if (error.code === "22023") return fail("The privacy notice has changed. Refresh the page and try again.");
+    if (error.code === "22023") return fail(e.noticeChanged);
     console.error("[apply] submit_application failed:", error);
-    return fail("Something went wrong. Please try again.");
+    return fail(e.generic);
   }
 
   // Confirmation email (AP-04), sent after the response so the applicant is

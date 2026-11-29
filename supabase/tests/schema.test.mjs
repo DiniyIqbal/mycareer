@@ -371,5 +371,24 @@ ok(await errCode(() => as('authenticated', A, () => one(`select * from rate_limi
 await one(`update rate_limits set window_start = now() - interval '3 days'`);
 ok((await as('service_role', null, () => one(`select public.purge_rate_limits() as n`)))[0].n === 2, 'old windows are purged');
 
+// Bahasa Melayu
+const msKeys = (await one(`select key from message_templates where org_id=$1 and locale='ms' order by key`, [orgR])).map((x) => x.key);
+ok(msKeys.join() === 'application_received,interview_invite,offer_pending,rejected', 'new organisations get Malay versions of every candidate email');
+const msBackfill = (await one(`select count(*)::int n from message_templates where org_id=$1 and locale='ms'`, [orgA]))[0].n;
+ok(msBackfill === 4, 'existing organisations were given them too');
+const lang = (email) => one(`select locale from candidates where org_id=$1 and email=$2`, [orgA, email]);
+const [{ id: msNotice }] = await one(`select id from consent_notices where org_id=$1 and locale='ms'`, [orgA]);
+await as('service_role', null, () => one(
+  `select public.submit_application($1,'siti@mail.test','Siti','','Asia/Kuala_Lumpur','ms','careers_page','{}'::jsonb,$2,$3,'cv.pdf','application/pdf',10)`,
+  [jobId, msNotice, `${orgA}/ms/1.pdf`]));
+ok((await lang('siti@mail.test'))[0].locale === 'ms', 'applying in Malay stores Malay as the candidate language');
+const [{ id: job2 }] = await one(`insert into jobs(org_id,title,status,published_at) values ($1,'Second','published',now()) returning id`, [orgA]);
+await as('service_role', null, () => one(
+  `select public.submit_application($1,'siti@mail.test','Siti','','Asia/Kuala_Lumpur','en','careers_page','{}'::jsonb,$2,$3,'cv.pdf','application/pdf',10)`,
+  [job2, noticeA, `${orgA}/ms/2.pdf`]));
+ok((await lang('siti@mail.test'))[0].locale === 'en', "a returning candidate's language follows their latest application");
+ok((await one(`insert into data_requests(org_id,email,kind) values ($1,'lang@x.test','export') returning locale`, [orgA]))[0].locale === 'en',
+  'data requests default to English');
+
 console.log(failures ? `\n${failures} FAILED` : '\nALL PASSED');
 process.exit(failures ? 1 : 0);

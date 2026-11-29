@@ -4,9 +4,9 @@ import { refresh } from "next/cache";
 import { z } from "zod";
 import { writeAudit } from "@/lib/audit";
 import { isHr, requireMembership, type Membership } from "@/lib/auth/membership";
-import { formatDate } from "@/lib/dates";
 import { sendEmail } from "@/lib/email";
 import { publicEnv } from "@/lib/env";
+import { careersHref, dateLocale, dict, type Lang } from "@/lib/i18n/careers";
 import { addDays } from "@/lib/privacy/dates";
 import { buildCandidateExport } from "@/lib/privacy/export";
 import { EXPORT_LINK_DAYS } from "@/lib/privacy/requests";
@@ -16,7 +16,7 @@ import { newToken } from "@/lib/tokens";
 
 export type HandleResult = { ok: true; message: string } | { ok: false; error: string };
 
-type OpenRequest = { id: string; org_id: string; email: string; kind: string; candidate_id: string | null };
+type OpenRequest = { id: string; org_id: string; email: string; kind: string; candidate_id: string | null; locale: Lang };
 
 /** HR-only, and the request must be open (verified, not yet handled). RLS scopes it to the org. */
 async function loadOpen(requestId: string, kind?: string): Promise<{ m: Membership; req: OpenRequest } | HandleResult> {
@@ -24,17 +24,18 @@ async function loadOpen(requestId: string, kind?: string): Promise<{ m: Membersh
   if (!isHr(m)) return { ok: false, error: "Only recruiters and admins can handle data requests." };
   if (!z.uuid().safeParse(requestId).success) return { ok: false, error: "Invalid request." };
   const supabase = await createClient();
-  const { data: req } = await supabase.from("data_requests").select("id, org_id, email, kind, candidate_id, status")
+  const { data: req } = await supabase.from("data_requests").select("id, org_id, email, kind, candidate_id, status, locale")
     .eq("id", requestId).eq("org_id", m.orgId).maybeSingle();
   if (!req) return { ok: false, error: "This request no longer exists." };
   if (req.status !== "open") return { ok: false, error: "This request has already been handled." };
   if (kind && req.kind !== kind) return { ok: false, error: "That action does not fit this request." };
-  return { m, req };
+  return { m, req: { ...req, locale: req.locale === "ms" ? "ms" : "en" } };
 }
 
-async function tellCandidate(to: string, orgName: string, subject: string, lines: string[]) {
+/** Emails the candidate in the language they made the request in. */
+async function tellCandidate(req: OpenRequest, orgName: string, subject: string, lines: string[]) {
   try {
-    await sendEmail({ to, subject, text: ["Hi,", "", ...lines, "", orgName].join("\n") });
+    await sendEmail({ to: req.email, subject, text: [dict(req.locale).emails.hi, "", ...lines, "", orgName].join("\n") });
     return true;
   } catch (e) {
     console.error("[requests] email to candidate failed:", e);
@@ -55,7 +56,9 @@ export async function sendExport(input: { requestId: string }): Promise<HandleRe
 
   const { token, hash } = newToken();
   const expires = addDays(new Date(), EXPORT_LINK_DAYS);
-  const resolution = `A copy of your data was sent to you. The download link works until ${formatDate(expires.toISOString(), m.orgTimezone)}.`;
+  const t = dict(req.locale).emails;
+  const until = new Intl.DateTimeFormat(dateLocale(req.locale), { timeZone: m.orgTimezone, day: "numeric", month: "long", year: "numeric" }).format(expires);
+  const resolution = t.exportResolution(until);
   const { error } = await createAdminClient().from("data_requests").update({
     export_token_hash: hash, export_expires_at: expires.toISOString(),
     status: "completed", handled_by: m.userId, handled_at: new Date().toISOString(), resolution,
@@ -66,13 +69,8 @@ export async function sendExport(input: { requestId: string }): Promise<HandleRe
   }
   await writeAudit({ orgId: m.orgId, actorId: m.userId, action: "data_request.export", entity: "data_request", entityId: req.id });
 
-  const link = `${publicEnv.siteUrl()}/careers/${m.orgSlug}/privacy/export/${token}`;
-  const sent = await tellCandidate(req.email, m.orgName, `Your data from ${m.orgName}`, [
-    `As you asked, here is a copy of the personal data ${m.orgName} holds about you from your job applications:`,
-    link,
-    "",
-    `The link works for ${EXPORT_LINK_DAYS} days. The file is in JSON format and opens in any text editor.`,
-  ]);
+  const link = `${publicEnv.siteUrl()}${careersHref(req.locale, m.orgSlug, `/privacy/export/${token}`)}`;
+  const sent = await tellCandidate(req, m.orgName, t.exportSubject(m.orgName), t.exportBody(m.orgName, link, EXPORT_LINK_DAYS));
   refresh();
   return { ok: true, message: `Download link sent to ${req.email}.${emailWarning(sent)}` };
 }
@@ -97,10 +95,8 @@ export async function eraseData(input: { requestId: string; confirmEmail: string
     const { error: storageError } = await createAdminClient().storage.from("resumes").remove(files);
     if (storageError) console.error("[requests] resume removal failed (records already deleted):", storageError, files);
   }
-  const sent = await tellCandidate(req.email, m.orgName, `Your data has been deleted from ${m.orgName}`, [
-    `As you asked, we have deleted the personal data ${m.orgName} held about you, including your applications and resume.`,
-    `We keep only a record that this request was made and completed, as the law requires.`,
-  ]);
+  const te = dict(req.locale).emails;
+  const sent = await tellCandidate(req, m.orgName, te.deletedSubject(m.orgName), te.deletedBody(m.orgName));
   refresh();
   return { ok: true, message: `All data for ${req.email} has been deleted.${emailWarning(sent)}` };
 }
@@ -133,9 +129,8 @@ export async function completeCorrection(input: z.input<typeof correction>): Pro
   await writeAudit({ orgId: m.orgId, actorId: m.userId, action: "data_request.correct", entity: "data_request", entityId: req.id,
     metadata: { candidate_id: req.candidate_id } });
 
-  const sent = await tellCandidate(req.email, m.orgName, `Your data has been corrected`, [
-    `We have dealt with your request to correct your data:`, "", parsed.data.note,
-  ]);
+  const tc = dict(req.locale).emails;
+  const sent = await tellCandidate(req, m.orgName, tc.correctedSubject, [tc.correctedIntro, "", parsed.data.note]);
   refresh();
   return { ok: true, message: `Correction saved and ${req.email} has been told.${emailWarning(sent)}` };
 }
@@ -157,9 +152,9 @@ export async function closeRequest(input: { requestId: string; outcome: "complet
   await writeAudit({ orgId: m.orgId, actorId: m.userId, action: `data_request.${input.outcome === "rejected" ? "decline" : "close"}`,
     entity: "data_request", entityId: req.id });
 
-  const sent = await tellCandidate(req.email, m.orgName, `About your data request to ${m.orgName}`, [
-    input.outcome === "rejected" ? "We are unable to carry out your data request:" : "We have dealt with your data request:",
-    "", note.data,
+  const tx = dict(req.locale).emails;
+  const sent = await tellCandidate(req, m.orgName, tx.closedSubject(m.orgName), [
+    input.outcome === "rejected" ? tx.declinedIntro : tx.closedIntro, "", note.data,
   ]);
   refresh();
   return { ok: true, message: `Request closed and ${req.email} has been told.${emailWarning(sent)}` };

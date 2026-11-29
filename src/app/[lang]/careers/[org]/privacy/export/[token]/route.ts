@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { dict, isLang } from "@/lib/i18n/careers";
 import { buildCandidateExport } from "@/lib/privacy/export";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { hashToken, isTokenShaped } from "@/lib/tokens";
@@ -7,9 +8,9 @@ import { hashToken, isTokenShaped } from "@/lib/tokens";
  * The candidate's copy of their data (AP-05), from the link HR emailed them.
  * Valid for 7 days; every download is audited.
  */
-export async function GET(_req: NextRequest, ctx: RouteContext<"/careers/[org]/privacy/export/[token]">) {
-  const { token } = await ctx.params;
-  const gone = () => new NextResponse("This download link is not valid or has expired. Please make a new request.", {
+export async function GET(_req: NextRequest, ctx: RouteContext<"/[lang]/careers/[org]/privacy/export/[token]">) {
+  const { token, lang } = await ctx.params;
+  const gone = () => new NextResponse(dict(isLang(lang) ? lang : "en").exportGone, {
     status: 404, headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" },
   });
   if (!isTokenShaped(token)) return gone();

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { CareersDict } from "@/lib/i18n/careers";
 import type { ScreeningQuestion } from "@/lib/jobs/schema";
 
 export const MAX_RESUME_BYTES = 10 * 1024 * 1024;
@@ -11,27 +12,29 @@ export type ResumeKind = keyof typeof RESUME_TYPES;
 
 export const RESUME_ACCEPT = `.pdf,.docx,${RESUME_TYPES.pdf},${RESUME_TYPES.docx}`;
 
-/** Applicant details from the public form (AP-03). */
-export const applicantInput = z.object({
+type Errors = CareersDict["errors"];
+
+/** Applicant details from the public form (AP-03), with messages in the candidate's language. */
+export const applicantInput = (e: Errors) => z.object({
   full_name: z
-    .string({ error: "Enter your full name" })
+    .string({ error: e.fullName })
     .trim()
-    .min(2, "Enter your full name")
-    .max(200, "Name is too long"),
+    .min(2, e.fullName)
+    .max(200, e.nameLong),
   email: z
-    .string({ error: "Enter your email address" })
+    .string({ error: e.email })
     .trim()
     .toLowerCase()
-    .pipe(z.email("Enter a valid email address, e.g. name@example.com"))
-    .refine((v) => v.length <= 254, "Email address is too long"),
+    .pipe(z.email(e.emailInvalid))
+    .refine((v) => v.length <= 254, e.emailLong),
   phone: z
     .string()
     .trim()
-    .max(30, "Phone number is too long")
-    .regex(/^[+\d][\d\s()-]{6,}$|^$/, "Enter a valid phone number, e.g. +60 12-345 6789")
+    .max(30, e.phoneLong)
+    .regex(/^[+d][ds()-]{6,}$|^$/, e.phoneInvalid)
     .default(""),
-  consent: z.literal("on", { error: "Please read and agree to the privacy notice to apply" }),
-  notice_id: z.uuid({ error: "The privacy notice could not be loaded. Refresh and try again." }),
+  consent: z.literal("on", { error: e.consent }),
+  notice_id: z.uuid({ error: e.notice }),
   timezone: z.string().max(64).default(""),
   source: z
     .string()
@@ -40,7 +43,7 @@ export const applicantInput = z.object({
     .transform((v) => (/^[a-z0-9_-]{1,40}$/.test(v) ? v : "careers_page"))
     .default("careers_page"),
 });
-export type ApplicantInput = z.infer<typeof applicantInput>;
+export type ApplicantInput = z.infer<ReturnType<typeof applicantInput>>;
 
 export const answerField = (id: string) => `q_${id}`;
 
@@ -54,6 +57,7 @@ export type StoredAnswer = { question: string; answer: string };
 export function validateAnswers(
   questions: ScreeningQuestion[],
   get: (field: string) => string | null,
+  e: Errors,
 ): { answers: Record<string, StoredAnswer>; errors: Record<string, string> } {
   const answers: Record<string, StoredAnswer> = {};
   const errors: Record<string, string> = {};
@@ -62,15 +66,15 @@ export function validateAnswers(
     const field = answerField(q.id);
     const value = (get(field) ?? "").trim();
     if (!value) {
-      if (q.required) errors[field] = "This question needs an answer";
+      if (q.required) errors[field] = e.answerRequired;
       continue;
     }
     if (q.type === "yes_no" && value !== "yes" && value !== "no") {
-      errors[field] = "Choose Yes or No";
+      errors[field] = e.answerYesNo;
     } else if (q.type === "choice" && !(q.options ?? []).includes(value)) {
-      errors[field] = "Choose one of the options";
+      errors[field] = e.answerChoice;
     } else if (q.type === "text" && value.length > 2000) {
-      errors[field] = "Keep your answer under 2,000 characters";
+      errors[field] = e.answerLong;
     } else {
       answers[q.id] = { question: q.label, answer: value };
     }
@@ -79,10 +83,10 @@ export function validateAnswers(
 }
 
 /** Quick check on the browser's view of the file, before uploading. */
-export function resumeProblem(file: { name: string; size: number } | null): string | null {
-  if (!file || file.size === 0) return "Attach your resume (PDF or Word .docx)";
-  if (file.size > MAX_RESUME_BYTES) return "Your resume must be 10 MB or smaller";
-  if (!/\.(pdf|docx)$/i.test(file.name)) return "Upload a PDF or Word (.docx) file";
+export function resumeProblem(file: { name: string; size: number } | null, e: Errors): string | null {
+  if (!file || file.size === 0) return e.resumeMissing;
+  if (file.size > MAX_RESUME_BYTES) return e.resumeSize;
+  if (!/\.(pdf|docx)$/i.test(file.name)) return e.resumeType;
   return null;
 }
 
