@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
-import type { Lang } from "@/lib/i18n/careers";
+import { switchLangPath, type Lang } from "@/lib/i18n/careers";
 
 type NavLink = { href: string; label: string; match: "jobs" | "my" | "privacy" };
 
@@ -20,8 +20,7 @@ export function CareersNav({ lang, links, switchLabel, switchShort, menuLabel }:
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const active = section(pathname);
-  const base = pathname.replace(/^\/(ms|en)(?=\/careers)/, "");
-  const switchHref = lang === "ms" ? base : `/ms${base}`;
+  const switchHref = switchLangPath(pathname, lang);
   const other = lang === "ms" ? "en" : "ms";
 
   const item = (l: NavLink, mobile = false) => (

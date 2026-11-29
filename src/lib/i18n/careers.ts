@@ -13,12 +13,22 @@ export function careersHref(lang: Lang, slug: string, rest = "") {
   return `${lang === "ms" ? "/ms" : ""}/careers/${slug}${rest}`;
 }
 
+/**
+ * The same page in the other language. Careers pages are /careers/… (English)
+ * and /ms/careers/… (Malay); the site's main address is / and /ms.
+ */
+export function switchLangPath(pathname: string, lang: Lang): string {
+  if (pathname === "/" || pathname === "/ms" || pathname === "/ms/") return lang === "ms" ? "/" : "/ms";
+  const base = pathname.replace(/^\/(ms|en)(?=\/careers)/, "");
+  return lang === "ms" ? base : `/ms${base}`;
+}
+
 export const dateLocale = (lang: Lang) => (lang === "ms" ? "ms-MY" : "en-MY");
 
 const en = {
   langName: "English",
   otherLangName: "Bahasa Melayu",
-  footer: { privacy: "Your data and privacy", poweredBy: "Powered by MyCareer", switchTo: "Baca dalam Bahasa Melayu", myApplications: "My applications" },
+  footer: { privacy: "Your data and privacy", poweredBy: "Powered by MyCareer", switchTo: "Baca dalam Bahasa Melayu", myApplications: "My applications", employers: "For employers" },
   nav: { careers: "Careers", jobs: "Jobs", myApplications: "My applications", yourData: "Your data", switchShort: "BM", menu: "Menu" },
   home: {
     heading: (org: string) => `Join our team at ${org}`,
@@ -242,7 +252,7 @@ export type CareersDict = typeof en;
 const ms: CareersDict = {
   langName: "Bahasa Melayu",
   otherLangName: "English",
-  footer: { privacy: "Data anda dan privasi", poweredBy: "Dikuasakan oleh MyCareer", switchTo: "Read in English", myApplications: "Permohonan saya" },
+  footer: { privacy: "Data anda dan privasi", poweredBy: "Dikuasakan oleh MyCareer", switchTo: "Read in English", myApplications: "Permohonan saya", employers: "Untuk majikan" },
   nav: { careers: "Kerjaya", jobs: "Jawatan", myApplications: "Permohonan saya", yourData: "Data anda", switchShort: "EN", menu: "Menu" },
   home: {
     heading: (org) => `Sertai pasukan kami di ${org}`,

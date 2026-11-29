@@ -1,6 +1,10 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 
-export default function Home() {
+export const metadata: Metadata = { title: "MyCareer for employers" };
+
+/** The product page for HR teams. The site's main address shows the careers site (see next.config). */
+export default function ForEmployers() {
   return (
     <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col justify-center px-4 py-16">
       <h1 className="text-4xl font-semibold tracking-tight">MyCareer</h1>

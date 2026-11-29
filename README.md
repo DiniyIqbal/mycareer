@@ -110,4 +110,5 @@ supabase/tests                   schema test (PGlite)
 - [x] Candidate-side interface: own header and navigation (Jobs · My applications · Your data · language), teal brand accent, careers home with job cards, job page with summary panel
 - [x] Job descriptions: recruiter template, formatting toolbar (## headings, - bullets, 1. numbers, **bold**) with preview; old plain text structured automatically; formatted HTML for Google Jobs
 - [x] Forgot password for HR: reset link via our email provider (admin-generated recovery token), scanner-safe button, same reply for unknown emails, rate-limited
+- [x] Main address opens the careers site of `DEFAULT_CAREERS_ORG` (`/` English, `/ms` Malay); HR's product page is `/for-employers`, sign-in stays at `/login`
 - [ ] WCAG pass

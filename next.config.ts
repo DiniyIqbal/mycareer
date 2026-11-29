@@ -7,7 +7,20 @@ const nextConfig: NextConfig = {
   // Careers pages live under /[lang]/careers. English keeps its original
   // /careers/… URLs (so existing links and emails work); Malay is /ms/careers/….
   async rewrites() {
-    return [{ source: "/careers/:path*", destination: "/en/careers/:path*" }];
+    // The main address opens one organisation's careers site (candidates who
+    // type the bare address should not land on the HR app). HR's page is
+    // /for-employers; sign-in stays at /login.
+    const home = /^[a-z0-9][a-z0-9-]{1,62}$/.test(process.env.DEFAULT_CAREERS_ORG ?? "") ? process.env.DEFAULT_CAREERS_ORG : null;
+    return {
+      beforeFiles: home
+        ? [
+            { source: "/", destination: `/en/careers/${home}` },
+            { source: "/ms", destination: `/ms/careers/${home}` },
+          ]
+        : [{ source: "/", destination: "/for-employers" }],
+      afterFiles: [{ source: "/careers/:path*", destination: "/en/careers/:path*" }],
+      fallback: [],
+    };
   },
   // Security headers (Next.js PWA guide). The service worker is never cached,
   // so a new deploy's worker is picked up straight away.
