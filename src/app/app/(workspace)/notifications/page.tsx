@@ -63,7 +63,9 @@ async function List() {
                 <span className="min-w-0">
                   <span className="block text-sm">
                     {!n.read_at && <span className="sr-only">Unread: </span>}
-                    {n.kind === "data_request" ? (
+                    {n.kind === "candidate_withdrew" ? (
+                      <><strong>{p.candidate_name}</strong> withdrew their application for <strong>{p.job_title}</strong></>
+                    ) : n.kind === "data_request" ? (
                       <>A candidate confirmed a <strong>{kindLabel(p.kind ?? "")}</strong> data request. Reply within 21 days.</>
                     ) : n.kind === "job_assigned" ? (
                       <><strong>{p.author_name ?? "A colleague"}</strong> added you to the hiring team for <strong>{p.job_title}</strong></>

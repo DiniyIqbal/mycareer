@@ -1,5 +1,7 @@
 import "server-only";
 import { renderTemplate, sendEmail } from "@/lib/email";
+import { publicEnv } from "@/lib/env";
+import { careersHref, dict } from "@/lib/i18n/careers";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { nextSendTime } from "./quiet-hours";
 
@@ -20,7 +22,7 @@ type Loaded = {
   send_after: string;
   applications: {
     candidates: { full_name: string; locale: string; timezone: string | null } | null;
-    jobs: { title: string; organisations: { name: string; timezone: string } | null } | null;
+    jobs: { title: string; organisations: { name: string; timezone: string; slug: string } | null } | null;
   } | null;
 };
 
@@ -41,7 +43,7 @@ export async function deliverMessage(messageId: string): Promise<DeliveryOutcome
     .from("messages")
     .select(
       `id, org_id, status, attempts, to_address, template_key, subject, body, respect_quiet_hours, send_after,
-       applications(candidates(full_name, locale, timezone), jobs(title, organisations(name, timezone)))`,
+       applications(candidates(full_name, locale, timezone), jobs(title, organisations(name, timezone, slug)))`,
     )
     .eq("id", messageId)
     .maybeSingle<Loaded>();
@@ -72,7 +74,9 @@ export async function deliverMessage(messageId: string): Promise<DeliveryOutcome
   if (!claimed?.length) return "skipped";
 
   try {
-    const { subject, text } = await renderMessage(db, data);
+    const rendered = await renderMessage(db, data);
+    const subject = rendered.subject;
+    const text = withPortalLink(rendered.text, data);
     const result = await sendEmail({ to: data.to_address, subject, text });
     await db
       .from("messages")
@@ -137,7 +141,8 @@ export async function deliverDueMessages(limit = 50) {
     .from("messages")
     .select("id")
     .eq("status", "queued")
-    .lte("send_after", new Date().toISOString())
+    // send_after is set by the database clock; allow for drift with this server.
+    .lte("send_after", new Date(Date.now() + CLOCK_SKEW_MS).toISOString())
     .order("send_after")
     .limit(limit);
   if (error) throw error;
@@ -151,6 +156,22 @@ export async function deliverDueMessages(limit = 50) {
     }
   }
   return tally;
+}
+
+/**
+ * Every candidate email ends with a link to the applicant portal, in the
+ * candidate's language. Added once (a retried or stored body already has it).
+ */
+function withPortalLink(text: string, m: Loaded) {
+  const slug = m.applications?.jobs?.organisations?.slug;
+  if (!slug) return text;
+  const lang = m.applications?.candidates?.locale === "ms" ? "ms" : "en";
+  const link = `${publicEnv.siteUrl()}${careersHref(lang, slug, "/my")}`;
+  if (text.includes(link)) return text;
+  return `${text}
+
+--
+${dict(lang).emails.trackLine(link)}`;
 }
 
 async function renderMessage(db: ReturnType<typeof createAdminClient>, m: Loaded) {

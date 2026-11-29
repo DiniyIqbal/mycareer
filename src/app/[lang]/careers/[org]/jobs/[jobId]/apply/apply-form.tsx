@@ -60,7 +60,10 @@ export function ApplyForm({ lang, orgSlug, orgName, jobId, jobTitle, questions, 
       <section aria-live="polite" className="rounded-lg border border-green-300 bg-green-50 p-6 dark:border-green-900 dark:bg-green-950">
         <h2 ref={doneRef} tabIndex={-1} className="text-xl font-semibold outline-none">{t.apply.sentHeading}</h2>
         <p className="mt-2">{t.apply.sentBody(jobTitle, orgName, state.email)}</p>
-        <Link href={careersHref(lang, orgSlug)} className="mt-4 inline-block underline">{t.apply.otherJobs(orgName)}</Link>
+        <p className="mt-4 flex flex-wrap gap-4">
+          <Link href={careersHref(lang, orgSlug, "/my")} className="font-medium underline">{t.apply.track}</Link>
+          <Link href={careersHref(lang, orgSlug)} className="underline">{t.apply.otherJobs(orgName)}</Link>
+        </p>
       </section>
     );
   }

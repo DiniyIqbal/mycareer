@@ -7,6 +7,7 @@ import { careersHref, dict, isLang, type CareersDict, type Lang } from "@/lib/i1
 import { jobPostingJsonLd, serializeJsonLd } from "@/lib/jobs/json-ld";
 import { getOrganisationBySlug, getPublishedJob } from "@/lib/jobs/queries";
 import { ApplyLink, ApplyLinkFallback } from "./apply-link";
+import { LangScope } from "@/app/[lang]/lang-scope";
 
 // Cached via `use cache` in the queries (ISR with Cache Components). Crawlers
 // such as Googlebot get a fully rendered page, including the JSON-LD.
@@ -49,7 +50,7 @@ export default function JobPage(props: Props) {
   return (
     <main className="mx-auto w-full max-w-3xl px-4 py-10">
       <Suspense fallback={<p className="text-zinc-500">…</p>}>
-        <JobDetails params={props.params} />
+        <LangScope params={props.params}><JobDetails params={props.params} /></LangScope>
       </Suspense>
     </main>
   );

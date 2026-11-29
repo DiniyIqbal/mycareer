@@ -4,6 +4,7 @@ import { careersHref, dict, isLang, type Lang } from "@/lib/i18n/careers";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { hashToken, isTokenShaped } from "@/lib/tokens";
 import { ConfirmForm } from "./confirm-form";
+import { LangScope } from "@/app/[lang]/lang-scope";
 
 type Props = PageProps<"/[lang]/careers/[org]/privacy/verify/[token]">;
 
@@ -16,7 +17,7 @@ export default function VerifyPage(props: Props) {
   return (
     <main className="mx-auto w-full max-w-xl px-4 py-16">
       <Suspense fallback={<p className="text-zinc-500">…</p>}>
-        <Verify params={props.params} />
+        <LangScope params={props.params}><Verify params={props.params} /></LangScope>
       </Suspense>
     </main>
   );

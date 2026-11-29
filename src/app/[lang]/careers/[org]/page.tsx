@@ -6,6 +6,7 @@ import { publicEnv } from "@/lib/env";
 import { careersHref, dict, isLang, type Lang } from "@/lib/i18n/careers";
 import { getOrganisationBySlug, listPublishedJobs } from "@/lib/jobs/queries";
 import { EMPLOYMENT_TYPE_LABEL } from "@/lib/jobs/types";
+import { LangScope } from "@/app/[lang]/lang-scope";
 
 type Props = PageProps<"/[lang]/careers/[org]">;
 
@@ -36,7 +37,7 @@ export default function CareersPage(props: Props) {
   return (
     <main className="mx-auto w-full max-w-3xl px-4 py-10">
       <Suspense fallback={<p className="text-zinc-500">…</p>}>
-        <Careers {...props} />
+        <LangScope params={props.params}><Careers {...props} /></LangScope>
       </Suspense>
     </main>
   );

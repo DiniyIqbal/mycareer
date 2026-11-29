@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import { careersHref, dict, isLang } from "@/lib/i18n/careers";
 import { getConsentNotice, getOrganisationBySlug } from "@/lib/jobs/queries";
 import { RequestForm } from "./request-form";
+import { LangScope } from "@/app/[lang]/lang-scope";
 
 type Props = PageProps<"/[lang]/careers/[org]/privacy">;
 
@@ -19,7 +20,7 @@ export default function PrivacyPage(props: Props) {
   return (
     <main className="mx-auto w-full max-w-2xl px-4 py-10">
       <Suspense fallback={<p className="text-zinc-500">…</p>}>
-        <Privacy params={props.params} />
+        <LangScope params={props.params}><Privacy params={props.params} /></LangScope>
       </Suspense>
     </main>
   );

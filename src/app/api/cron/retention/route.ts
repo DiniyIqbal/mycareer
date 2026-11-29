@@ -29,8 +29,9 @@ export async function GET(request: NextRequest) {
     }
   }
   const { data: rateLimitRows } = await db.rpc("purge_rate_limits");
+  const { data: portalRows } = await db.rpc("purge_applicant_auth");
   return NextResponse.json(
-    { rateLimitWindowsCleared: rateLimitRows ?? 0, candidatesDeleted: rows.length, filesDeleted: paths.length - filesFailed, filesFailed, more: rows.length === 500 },
+    { rateLimitWindowsCleared: rateLimitRows ?? 0, portalTokensCleared: portalRows ?? 0, candidatesDeleted: rows.length, filesDeleted: paths.length - filesFailed, filesFailed, more: rows.length === 500 },
     { headers: { "Cache-Control": "no-store" } },
   );
 }

@@ -390,5 +390,17 @@ ok((await lang('siti@mail.test'))[0].locale === 'en', "a returning candidate's l
 ok((await one(`insert into data_requests(org_id,email,kind) values ($1,'lang@x.test','export') returning locale`, [orgA]))[0].locale === 'en',
   'data requests default to English');
 
+// Applicant portal sign-in
+await one(`insert into applicant_login_tokens(org_id,email,token_hash) values ($1,'siti@mail.test','lt1')`, [orgA]);
+const [sess] = await as('service_role', null, () => one(`select * from public.redeem_applicant_login('lt1','sh1')`));
+ok(sess?.org_id === orgA && sess.email === 'siti@mail.test', 'a login link becomes a session');
+ok(await errCode(() => as('service_role', null, () => one(`select * from public.redeem_applicant_login('lt1','sh2')`))) === 'MC410', 'a login link works once');
+await one(`insert into applicant_login_tokens(org_id,email,token_hash,expires_at) values ($1,'siti@mail.test','lt2',now() - interval '1 minute')`, [orgA]);
+ok(await errCode(() => as('service_role', null, () => one(`select * from public.redeem_applicant_login('lt2','sh3')`))) === 'MC410', 'an expired login link is refused');
+ok(await errCode(() => as('anon', null, () => one(`select * from public.redeem_applicant_login('x','y')`))) === '42501', 'visitors cannot redeem directly');
+ok(await errCode(() => as('authenticated', A, () => one(`select * from applicant_sessions`))) === '42501', 'HR cannot read applicant sessions');
+await one(`delete from candidates where org_id=$1 and email='siti@mail.test'`, [orgA]);
+ok((await one(`select 1 from applicant_sessions where email='siti@mail.test'`)).length === 0, 'deleting a candidate ends their sessions');
+
 console.log(failures ? `\n${failures} FAILED` : '\nALL PASSED');
 process.exit(failures ? 1 : 0);

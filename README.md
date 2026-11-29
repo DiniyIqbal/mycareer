@@ -81,6 +81,7 @@ supabase/tests                   schema test (PGlite)
 - Public forms are rate-limited in Postgres (`hit_rate_limit`, works across serverless instances): applications 10/hour per network and 5/day per email; data requests 10/hour per network plus 3/day per email. Keys are HMAC hashes, never raw IPs or emails, and old windows are cleared daily. Both forms also have a honeypot field.
 - The seeded privacy notice is marked DRAFT and needs legal review before real candidates apply.
 - Data requests (AP-05): candidates confirm by email before HR sees a request; the public form gives the same reply whether or not an address is on file and allows 3 requests per address per day. Exports leave out internal HR notes and rejection reasons, and **whether those must be disclosed is a question for legal review**. Erasure deletes the candidate's rows by cascade and their resume files, and keeps only the request record.
+- Applicant portal: candidates have no account. A sign-in link (30 min, single use, button press so mail scanners cannot use it) becomes an HttpOnly session cookie; only SHA-256 hashes of tokens are stored, in server-only tables. The portal shows candidate-facing stage names and emails actually sent, never notes, reasons or who moved them; a rejection appears only once its email has gone out (or after 48h).
 - Resumes live in a private bucket with no client policies; access goes through the server, which writes `audit_log` and returns a short-lived signed URL.
 - Supabase grants new tables to `anon` by default: every new migration must enable RLS and revoke/grant explicitly.
 
@@ -103,4 +104,5 @@ supabase/tests                   schema test (PGlite)
 - [x] Automatic deletion after the retention period (default 12 months, set in Settings → Privacy) and versioned privacy notice editor
 - [ ] Talent-pool opt-in (candidates agreeing to be kept longer)
 - [x] Careers site, application form, "Your data" pages and candidate emails in English and Bahasa Melayu (HR app stays English)
+- [x] Applicant portal (My applications): passwordless one-time email link, 7-day session cookie per organisation; status, emails, withdraw, replace resume; rejections hidden during HR's undo window
 - [ ] PWA, WCAG pass
