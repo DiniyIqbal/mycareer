@@ -28,8 +28,9 @@ export async function GET(request: NextRequest) {
       console.error("[retention] file removal failed (records already deleted):", storageError);
     }
   }
+  const { data: rateLimitRows } = await db.rpc("purge_rate_limits");
   return NextResponse.json(
-    { candidatesDeleted: rows.length, filesDeleted: paths.length - filesFailed, filesFailed, more: rows.length === 500 },
+    { rateLimitWindowsCleared: rateLimitRows ?? 0, candidatesDeleted: rows.length, filesDeleted: paths.length - filesFailed, filesFailed, more: rows.length === 500 },
     { headers: { "Cache-Control": "no-store" } },
   );
 }

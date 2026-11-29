@@ -4,6 +4,7 @@ import { z } from "zod";
 import { sendEmail } from "@/lib/email";
 import { publicEnv } from "@/lib/env";
 import { kindLabel, MAX_REQUESTS_PER_DAY, REQUEST_KINDS, VERIFY_HOURS } from "@/lib/privacy/requests";
+import { allow, clientIp, HOUR } from "@/lib/rate-limit";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { newToken } from "@/lib/tokens";
 
@@ -42,6 +43,10 @@ export async function requestData(_prev: RequestState, formData: FormData): Prom
   const { email, kind, details } = parsed.data;
   const sent: RequestState = { status: "sent", email };
   if (String(formData.get("website") ?? "") !== "") return sent; // honeypot
+
+  if (!(await allow("data-request:ip", await clientIp(), 10, HOUR))) {
+    return { status: "error", message: "Too many requests from your network. Please try again in an hour.", fieldErrors: {} };
+  }
 
   const db = createAdminClient();
   const { data: org } = await db.from("organisations").select("id, name, slug").eq("slug", orgSlug).maybeSingle();

@@ -14,6 +14,7 @@ import {
 } from "@/lib/applications/validate";
 import type { ScreeningQuestion } from "@/lib/jobs/schema";
 import { deliverMessage } from "@/lib/messages/deliver";
+import { allow, clientIp, DAY, HOUR } from "@/lib/rate-limit";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 export type ApplyState =
@@ -41,6 +42,11 @@ export async function applyForJob(_prev: ApplyState, formData: FormData): Promis
   // Honeypot: real people never see this field. Pretend it worked.
   if (String(formData.get("website") ?? "") !== "") {
     return { status: "success", email: String(formData.get("email") ?? "") };
+  }
+
+  // Rate limits (public form): per network first, before any storage or email.
+  if (!(await allow("apply:ip", await clientIp(), 10, HOUR))) {
+    return fail("Too many applications have been sent from your network. Please try again in an hour.");
   }
 
   const jobId = String(formData.get("job_id") ?? "");
@@ -97,6 +103,9 @@ export async function applyForJob(_prev: ApplyState, formData: FormData): Promis
     return fail("Please fix the highlighted fields.", fieldErrors);
   }
   const input = parsed.data;
+  if (!(await allow("apply:email", input.email, 5, DAY))) {
+    return fail("You have sent several applications today with this email. Please try again tomorrow.");
+  }
 
   // Identify the resume from its contents.
   const bytes = new Uint8Array(await resume!.arrayBuffer());

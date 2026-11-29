@@ -5,6 +5,7 @@ import { nextSendTime } from "./quiet-hours";
 
 const MAX_ATTEMPTS = 5;
 const CLOCK_SKEW_MS = 60_000;
+const STUCK_AFTER_MS = 10 * 60_000;
 
 type Loaded = {
   id: string;
@@ -62,7 +63,7 @@ export async function deliverMessage(messageId: string): Promise<DeliveryOutcome
   const attempt = data.attempts + 1;
   const { data: claimed, error: claimError } = await db
     .from("messages")
-    .update({ status: "sending", attempts: attempt })
+    .update({ status: "sending", attempts: attempt, claimed_at: new Date().toISOString() })
     .eq("id", data.id)
     .eq("status", "queued")
     .eq("attempts", data.attempts)
@@ -121,6 +122,17 @@ export async function deliverDueForApplication(applicationId: string) {
  */
 export async function deliverDueMessages(limit = 50) {
   const db = createAdminClient();
+  // A sender that crashed mid-send leaves a message in 'sending'. After 10
+  // minutes put it back on the queue (worst case the candidate gets it twice,
+  // which beats never).
+  const { data: recovered } = await db
+    .from("messages")
+    .update({ status: "queued", last_error: "Recovered after an interrupted send", claimed_at: null })
+    .eq("status", "sending")
+    .lt("claimed_at", new Date(Date.now() - STUCK_AFTER_MS).toISOString())
+    .select("id");
+  if (recovered?.length) console.warn(`[messages] recovered ${recovered.length} stuck message(s)`);
+
   const { data, error } = await db
     .from("messages")
     .select("id")

@@ -360,5 +360,16 @@ await one(`update organisations set retention_months = 1 where id=$1`, [orgR]);
 ok((await as('service_role', null, () => one(`select * from public.purge_expired_candidates(100)`))).some((p) => p.candidate_id === cRecent),
   'a shorter retention period takes effect on the next run');
 
+// Rate limits (public endpoints)
+const hit = (key) => as('service_role', null, () => one(`select public.hit_rate_limit($1, 3, 3600) as ok`, [key]));
+const hits = [];
+for (let i = 0; i < 4; i++) hits.push((await hit('apply:ip:abc'))[0].ok);
+ok(hits.join() === 'true,true,true,false', 'rate limit allows 3 then refuses the 4th');
+ok((await hit('apply:ip:other'))[0].ok === true, 'limits are per key');
+ok(await errCode(() => as('anon', null, () => one(`select public.hit_rate_limit('x', 1, 60)`))) === '42501', 'visitors cannot touch rate limits');
+ok(await errCode(() => as('authenticated', A, () => one(`select * from rate_limits`))) === '42501', 'signed-in users cannot read rate limits');
+await one(`update rate_limits set window_start = now() - interval '3 days'`);
+ok((await as('service_role', null, () => one(`select public.purge_rate_limits() as n`)))[0].n === 2, 'old windows are purged');
+
 console.log(failures ? `\n${failures} FAILED` : '\nALL PASSED');
 process.exit(failures ? 1 : 0);

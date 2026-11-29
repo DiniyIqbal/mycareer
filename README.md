@@ -46,6 +46,13 @@ Stage moves queue emails in `messages` (interview invite and offer at once, reje
 - **Anywhere else:** any scheduler, e.g. `curl -H "Authorization: Bearer $CRON_SECRET" https://your-site/api/cron/messages`.
 - **Locally:** run that curl against `http://localhost:3000` when you want delayed emails to go out.
 
+### Deployment (Vercel + Supabase)
+
+- Production: https://mycareer-one.vercel.app (Vercel project `mycareer`, region `sin1`). Pushing to `main` deploys automatically.
+- Environment variables are set in Vercel (Production) from `.env.local`; `NEXT_PUBLIC_SITE_URL` is the production URL.
+- Vercel Hobby runs crons once a day, so `vercel.json` schedules the retention job daily and the message worker daily as a fallback. The 5-minute message schedule runs in Supabase (`pg_cron` job `mycareer-messages` calling the endpoint via `pg_net`, with `CRON_SECRET` in Supabase Vault as `mycareer_cron_secret`). If you rotate `CRON_SECRET`, update it in Vercel **and** with `select vault.update_secret(...)`.
+- Supabase Auth → URL Configuration must list the production URL (Site URL and `https://mycareer-one.vercel.app/**` redirect).
+
 ### Retention worker
 
 `GET /api/cron/retention` (same secret, once a day; `0 19 * * *` UTC is 3am in Malaysia) deletes candidates whose last role closed more than the organisation's retention period ago (default 12 months). A role counts as closed when the job is closed or archived, or once its closing date passes. Candidates with an application to a job that is still open are kept. Each deletion removes the candidate's rows by cascade and their resume files, and is audited as `candidate.retention_delete`. HR can see who is due in Settings → Privacy and on each profile.
@@ -70,7 +77,7 @@ supabase/tests                   schema test (PGlite)
 - Applications are written by the server (service role) after validation, consent and upload checks — anon has no insert rights. `public.submit_application` does all the inserts in one transaction and is executable by `service_role` only.
 - Resume type is checked from the file's bytes (`%PDF-` / Word ZIP), not its name or browser MIME type. New files are `scan_status = 'pending'`; **no malware scanner is wired up yet**. Until one is, HR can open pending files (with a warning on the profile); files marked `infected` are refused. Resumes are served from the storage domain via 60-second signed URLs, never from the app's origin.
 - `audit_log` is append-only. The only exceptions are cascades: deleting an organisation removes its log, and deleting a user clears `actor_id`.
-- The public form has a honeypot field but no rate limit yet; add one (e.g. per IP at the edge) before launch.
+- Public forms are rate-limited in Postgres (`hit_rate_limit`, works across serverless instances): applications 10/hour per network and 5/day per email; data requests 10/hour per network plus 3/day per email. Keys are HMAC hashes, never raw IPs or emails, and old windows are cleared daily. Both forms also have a honeypot field.
 - The seeded privacy notice is marked DRAFT and needs legal review before real candidates apply.
 - Data requests (AP-05): candidates confirm by email before HR sees a request; the public form gives the same reply whether or not an address is on file and allows 3 requests per address per day. Exports leave out internal HR notes and rejection reasons, and **whether those must be disclosed is a question for legal review**. Erasure deletes the candidate's rows by cascade and their resume files, and keeps only the request record.
 - Resumes live in a private bucket with no client policies; access goes through the server, which writes `audit_log` and returns a short-lived signed URL.
@@ -89,7 +96,8 @@ supabase/tests                   schema test (PGlite)
 - [x] Notes with @mentions and in-app notifications; editable EN/MS email templates and stage-email settings (HR-07, HR-08)
 - [x] Team invites (7-day, email-bound links), roles, last-admin guard, hiring-manager assignment to jobs
 - [x] Message sender worker (quiet hours, retries); needs a scheduler in production
-- [ ] Recover messages stuck in `sending` if a send crashes mid-way
+- [x] Recover messages stuck in `sending` (after 10 minutes) if a send crashes mid-way
+- [x] Rate limits on the public application and data-request forms
 - [x] Data access/correction/deletion requests with email verification, 21-day queue, export link and erasure (AP-05)
 - [x] Automatic deletion after the retention period (default 12 months, set in Settings → Privacy) and versioned privacy notice editor
 - [ ] Talent-pool opt-in (candidates agreeing to be kept longer)
