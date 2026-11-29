@@ -107,4 +107,7 @@ supabase/tests                   schema test (PGlite)
 - [x] Careers site, application form, "Your data" pages and candidate emails in English and Bahasa Melayu (HR app stays English)
 - [x] Applicant portal (My applications): passwordless one-time email link, 7-day session cookie per organisation; status, emails, withdraw, replace resume; rejections hidden during HR's undo window
 - [x] Installable HR app (PWA): manifest + generated icons on HR pages only, service worker (offline page, push, never caches pages), web push for mentions / assignments / withdrawals / data requests, per-device opt-in on Notifications
+- [x] Candidate-side interface: own header and navigation (Jobs · My applications · Your data · language), teal brand accent, careers home with job cards, job page with summary panel
+- [x] Job descriptions: recruiter template, formatting toolbar (## headings, - bullets, 1. numbers, **bold**) with preview; old plain text structured automatically; formatted HTML for Google Jobs
+- [x] Forgot password for HR: reset link via our email provider (admin-generated recovery token), scanner-safe button, same reply for unknown emails, rate-limited
 - [ ] WCAG pass

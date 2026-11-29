@@ -5,6 +5,14 @@
   --foreground: #171717;
 }
 
+/* Candidate-facing brand (careers site). The HR app keeps its neutral look. */
+@theme {
+  --color-brand: #0f766e;
+  --color-brand-strong: #115e59;
+  --color-brand-soft: #f0fdfa;
+  --color-brand-ink: #134e4a;
+}
+
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);

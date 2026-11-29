@@ -4,6 +4,7 @@ import { startTransition, useActionState, useState } from "react";
 import type { ScreeningQuestion } from "@/lib/jobs/schema";
 import { EMPLOYMENT_TYPE_LABEL, WORKPLACE_LABEL } from "@/lib/jobs/types";
 import { saveJob, type SaveJobState } from "./actions";
+import { DescriptionEditor } from "./description-editor";
 
 export type JobFormValues = {
   id?: string;
@@ -134,9 +135,8 @@ export function JobForm({
             </Field>
           </div>
           <Field name="description" labelText="Description" errors={errors}
-            hint="Responsibilities, requirements and benefits. At least 50 characters to publish. Leave a blank line between paragraphs.">
-            <textarea id="description" name="description" rows={12} maxLength={20000}
-              defaultValue={initial.description} aria-invalid={invalid("description")} className={input} />
+            hint="Use the recruiter template for a professional structure. At least 50 characters to publish.">
+            <DescriptionEditor defaultValue={initial.description} readOnly={readOnly} invalid={invalid("description")} className={input} />
           </Field>
         </section>
 

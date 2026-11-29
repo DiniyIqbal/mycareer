@@ -8,5 +8,11 @@ export const publicEnv = {
   supabaseUrl: () => required("NEXT_PUBLIC_SUPABASE_URL", process.env.NEXT_PUBLIC_SUPABASE_URL),
   supabaseAnonKey: () =>
     required("NEXT_PUBLIC_SUPABASE_ANON_KEY", process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY),
-  siteUrl: () => process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000",
+  // Vercel preview deployments use their own address (VERCEL_URL), so links in
+  // emails sent from a preview open that preview, not the live site.
+  // Production and local development use NEXT_PUBLIC_SITE_URL.
+  siteUrl: () =>
+    process.env.VERCEL_ENV === "preview" && process.env.VERCEL_URL
+      ? `https://${process.env.VERCEL_URL}`
+      : (process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000"),
 };

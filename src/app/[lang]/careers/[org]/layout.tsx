@@ -1,11 +1,19 @@
 import { Suspense } from "react";
 import { CareersFooter, FooterShell } from "./careers-footer";
+import { CareersHeader, HeaderShell } from "./careers-header";
 
+/**
+ * The applicant interface: its own header, navigation, background and accent
+ * colour, separate from the HR app. The org slug and language are URL data,
+ * so the header and footer stream behind Suspense (Cache Components).
+ */
 export default function CareersLayout({ children, params }: LayoutProps<"/[lang]/careers/[org]">) {
   return (
-    <div className="flex min-h-full flex-1 flex-col">
+    <div className="flex min-h-full flex-1 flex-col bg-zinc-50 font-sans text-zinc-900 dark:bg-zinc-950 dark:text-zinc-100">
+      <Suspense fallback={<HeaderShell />}>
+        <CareersHeader params={params} />
+      </Suspense>
       <div className="flex-1">{children}</div>
-      {/* The org slug is URL data, so it streams behind Suspense (Cache Components). */}
       <Suspense fallback={<FooterShell />}>
         <CareersFooter params={params} />
       </Suspense>

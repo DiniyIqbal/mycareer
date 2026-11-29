@@ -26,7 +26,7 @@ export function ConfirmForm({ token, kindLabel, email, lang }: { token: string; 
       <input type="hidden" name="lang" value={lang} />
       <p>{t.request} <strong>{kindLabel}</strong> {t.for} <strong>{email}</strong></p>
       <button disabled={pending}
-        className="rounded-md bg-zinc-900 px-5 py-3 font-medium text-white disabled:opacity-60 dark:bg-white dark:text-zinc-900">
+        className="rounded-md bg-brand hover:bg-brand-strong px-5 py-3 font-medium text-white disabled:opacity-60">
         {pending ? t.confirming : t.confirm}
       </button>
       {state.status === "error" && <p role="alert" className="text-red-700 dark:text-red-400">{state.message}</p>}

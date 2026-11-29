@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useActionState, useState } from "react";
 import { signIn, signUp, type AuthState } from "./actions";
 
@@ -35,6 +36,11 @@ export function LoginForm({ next, initialMode = "signin", email }: {
           autoComplete={mode === "signin" ? "current-password" : "new-password"} className={input} />
       </div>
 
+      {mode === "signin" && (
+        <p className="-mt-2 text-right text-sm">
+          <Link href="/forgot-password" className="text-zinc-600 underline dark:text-zinc-400">Forgot password?</Link>
+        </p>
+      )}
       {state.error && <p role="alert" className="text-sm text-red-600">{state.error}</p>}
       {state.message && <p role="status" className="text-sm text-green-700">{state.message}</p>}
 

@@ -1,3 +1,4 @@
+import { descriptionToHtml } from "./description";
 import type { EmploymentType, PublicJob, PublicOrganisation, SalaryPeriod } from "./types";
 
 // https://developers.google.com/search/docs/appearance/structured-data/job-posting
@@ -26,20 +27,12 @@ function escapeHtml(text: string): string {
     .replace(/"/g, "&quot;");
 }
 
-/** Google expects HTML in `description`; jobs store plain text. */
-function toHtmlParagraphs(text: string): string {
-  return text
-    .split(/\n{2,}/)
-    .map((p) => `<p>${escapeHtml(p.trim()).replace(/\n/g, "<br>")}</p>`)
-    .join("");
-}
-
 export function jobPostingJsonLd(job: PublicJob, org: PublicOrganisation, url: string) {
   const data: Record<string, unknown> = {
     "@context": "https://schema.org/",
     "@type": "JobPosting",
     title: job.title,
-    description: toHtmlParagraphs(job.description || job.title),
+    description: job.description ? descriptionToHtml(job.description) : `<p>${escapeHtml(job.title)}</p>`,
     datePosted: job.published_at,
     employmentType: EMPLOYMENT_TYPE[job.employment_type],
     identifier: { "@type": "PropertyValue", name: org.name, value: job.id },

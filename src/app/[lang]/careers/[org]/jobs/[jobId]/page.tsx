@@ -2,12 +2,14 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { LangScope } from "@/app/[lang]/lang-scope";
+import { JobDescription } from "@/components/job-description";
 import { publicEnv } from "@/lib/env";
-import { careersHref, dict, isLang, type CareersDict, type Lang } from "@/lib/i18n/careers";
+import { careersHref, dict, formatCareersDate, formatSalary, isLang, type Lang } from "@/lib/i18n/careers";
+import { descriptionToText } from "@/lib/jobs/description";
 import { jobPostingJsonLd, serializeJsonLd } from "@/lib/jobs/json-ld";
 import { getOrganisationBySlug, getPublishedJob } from "@/lib/jobs/queries";
 import { ApplyLink, ApplyLinkFallback } from "./apply-link";
-import { LangScope } from "@/app/[lang]/lang-scope";
 
 // Cached via `use cache` in the queries (ISR with Cache Components). Crawlers
 // such as Googlebot get a fully rendered page, including the JSON-LD.
@@ -32,27 +34,29 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
   const title = dict(lang).meta.job(job.title, org.name);
   return {
     title,
-    description: job.description.slice(0, 160),
+    description: descriptionToText(job.description).slice(0, 160),
     alternates: { canonical: url, languages: alternates },
     openGraph: { title, url, type: "website" },
   };
 }
 
-function formatSalary(t: CareersDict, lang: Lang, min: number | null, max: number | null, currency: string, period: string | null) {
-  if (!period || (min == null && max == null)) return null;
-  const fmt = (n: number) =>
-    new Intl.NumberFormat(lang === "ms" ? "ms-MY" : "en-MY", { style: "currency", currency, maximumFractionDigits: 0 }).format(n);
-  const range = min != null && max != null ? `${fmt(min)} – ${fmt(max)}` : fmt((min ?? max)!);
-  return `${range} ${t.salaryPer[period as keyof CareersDict["salaryPer"]] ?? ""}`.trim();
-}
-
 export default function JobPage(props: Props) {
   return (
-    <main className="mx-auto w-full max-w-3xl px-4 py-10">
-      <Suspense fallback={<p className="text-zinc-500">…</p>}>
+    <main>
+      <Suspense fallback={<p className="mx-auto max-w-5xl px-4 py-16 text-zinc-500">…</p>}>
         <LangScope params={props.params}><JobDetails params={props.params} /></LangScope>
       </Suspense>
     </main>
+  );
+}
+
+const applyClass = "block w-full rounded-lg bg-brand px-6 py-3 text-center font-semibold text-white hover:bg-brand-strong";
+
+function Apply({ href, label }: { href: string; label: string }) {
+  return (
+    <Suspense fallback={<ApplyLinkFallback href={href} className={applyClass} label={label} />}>
+      <ApplyLink href={href} className={applyClass} label={label} />
+    </Suspense>
   );
 }
 
@@ -61,40 +65,53 @@ async function JobDetails({ params }: Pick<Props, "params">) {
   if (!data) notFound();
   const { lang, org, job, url } = data;
   const t = dict(lang);
-  const salary = formatSalary(t, lang, job.salary_min, job.salary_max, job.salary_currency, job.salary_period);
+  const salary = formatSalary(lang, job.salary_min, job.salary_max, job.salary_currency, job.salary_period);
   const applyHref = careersHref(lang, org.slug, `/jobs/${job.id}/apply`);
+  const facts: [string, string | null][] = [
+    [t.summary.location, job.location || null],
+    [t.summary.workplace, t.workplace[job.workplace_type]],
+    [t.summary.type, t.employment[job.employment_type]],
+    [t.summary.salary, salary],
+    [t.summary.closes, job.closes_at ? formatCareersDate(lang, job.closes_at) : null],
+    [t.summary.posted, job.published_at ? formatCareersDate(lang, job.published_at) : null],
+  ];
 
   return (
     <>
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: serializeJsonLd(jobPostingJsonLd(job, org, url)) }}
-      />
-      <Link href={careersHref(lang, org.slug)} className="text-sm text-zinc-500 hover:underline">
-        {t.job.allJobs(org.name)}
-      </Link>
-      <h1 className="mt-4 text-3xl font-semibold tracking-tight">{job.title}</h1>
-      <p className="mt-2 text-zinc-600 dark:text-zinc-400">
-        {[job.location, t.workplace[job.workplace_type], t.employment[job.employment_type], salary].filter(Boolean).join(" · ")}
-      </p>
-      <Apply href={applyHref} label={t.job.apply} />
-      <article className="mt-8 whitespace-pre-line leading-7">{job.description}</article>
-      <div className="mt-10 border-t border-zinc-200 pt-6 dark:border-zinc-800">
-        <Apply href={applyHref} label={t.job.apply} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(jobPostingJsonLd(job, org, url)) }} />
+      <section className="border-b border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-950">
+        <div className="mx-auto w-full max-w-5xl px-4 py-8 sm:py-10">
+          <Link href={careersHref(lang, org.slug)} className="text-sm text-zinc-500 hover:text-brand hover:underline">{t.job.allJobs(org.name)}</Link>
+          <h1 className="mt-3 text-3xl font-bold tracking-tight sm:text-4xl">{job.title}</h1>
+          <p className="mt-2 text-zinc-600 dark:text-zinc-400">{org.name} · {job.location}</p>
+          <ul className="mt-4 flex flex-wrap gap-2 text-sm">
+            <li className="rounded-full bg-brand-soft px-3 py-1 text-brand-ink dark:bg-teal-950 dark:text-teal-200">{t.employment[job.employment_type]}</li>
+            <li className="rounded-full bg-zinc-100 px-3 py-1 dark:bg-zinc-800">{t.workplace[job.workplace_type]}</li>
+            {salary && <li className="rounded-full bg-zinc-100 px-3 py-1 font-medium dark:bg-zinc-800">{salary}</li>}
+          </ul>
+          <div className="mt-6 lg:hidden"><Apply href={applyHref} label={t.job.apply} /></div>
+        </div>
+      </section>
+
+      <div className="mx-auto grid w-full max-w-5xl gap-8 px-4 py-10 lg:grid-cols-[1fr_300px]">
+        <article className="rounded-xl bg-white p-6 shadow-sm ring-1 ring-zinc-200 sm:p-8 dark:bg-zinc-900 dark:ring-zinc-800">
+          <JobDescription text={job.description} />
+        </article>
+        <aside aria-labelledby="summary" className="lg:sticky lg:top-24 lg:self-start">
+          <div className="rounded-xl bg-white p-6 shadow-sm ring-1 ring-zinc-200 dark:bg-zinc-900 dark:ring-zinc-800">
+            <h2 id="summary" className="font-semibold">{t.summary.heading}</h2>
+            <dl className="mt-4 space-y-3 text-sm">
+              {facts.filter(([, v]) => v).map(([k, v]) => (
+                <div key={k}>
+                  <dt className="text-zinc-500">{k}</dt>
+                  <dd className="font-medium">{v}</dd>
+                </div>
+              ))}
+            </dl>
+            <div className="mt-6"><Apply href={applyHref} label={t.job.apply} /></div>
+          </div>
+        </aside>
       </div>
     </>
-  );
-}
-
-const applyClass =
-  "inline-block w-full rounded-md bg-zinc-900 px-6 py-3 text-center font-medium text-white sm:w-auto dark:bg-white dark:text-zinc-900";
-
-function Apply({ href, label }: { href: string; label: string }) {
-  return (
-    <div className="mt-6">
-      <Suspense fallback={<ApplyLinkFallback href={href} className={applyClass} label={label} />}>
-        <ApplyLink href={href} className={applyClass} label={label} />
-      </Suspense>
-    </div>
   );
 }

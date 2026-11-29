@@ -19,6 +19,15 @@ const en = {
   langName: "English",
   otherLangName: "Bahasa Melayu",
   footer: { privacy: "Your data and privacy", poweredBy: "Powered by MyCareer", switchTo: "Baca dalam Bahasa Melayu", myApplications: "My applications" },
+  nav: { careers: "Careers", jobs: "Jobs", myApplications: "My applications", yourData: "Your data", switchShort: "BM", menu: "Menu" },
+  home: {
+    heading: (org: string) => `Join our team at ${org}`,
+    sub: "Find a role that fits you and apply in a few minutes. You can follow your application in My applications.",
+    open: (n: number) => (n === 1 ? "1 open position" : `${n} open positions`),
+    view: "View job",
+    applyBy: (d: string) => `Apply by ${d}`,
+  },
+  summary: { heading: "Job summary", location: "Location", workplace: "Workplace", type: "Job type", salary: "Salary", closes: "Apply by", posted: "Posted" },
   meta: {
     careers: (org: string) => `Careers at ${org}`,
     careersDesc: (org: string) => `Open positions at ${org}.`,
@@ -234,6 +243,15 @@ const ms: CareersDict = {
   langName: "Bahasa Melayu",
   otherLangName: "English",
   footer: { privacy: "Data anda dan privasi", poweredBy: "Dikuasakan oleh MyCareer", switchTo: "Read in English", myApplications: "Permohonan saya" },
+  nav: { careers: "Kerjaya", jobs: "Jawatan", myApplications: "Permohonan saya", yourData: "Data anda", switchShort: "EN", menu: "Menu" },
+  home: {
+    heading: (org) => `Sertai pasukan kami di ${org}`,
+    sub: "Cari jawatan yang sesuai dengan anda dan mohon dalam beberapa minit. Anda boleh menjejaki permohonan anda di Permohonan saya.",
+    open: (n) => `${n} jawatan kosong`,
+    view: "Lihat jawatan",
+    applyBy: (d) => `Mohon sebelum ${d}`,
+  },
+  summary: { heading: "Ringkasan jawatan", location: "Lokasi", workplace: "Tempat kerja", type: "Jenis pekerjaan", salary: "Gaji", closes: "Mohon sebelum", posted: "Diiklankan" },
   meta: {
     careers: (org) => `Kerjaya di ${org}`,
     careersDesc: (org) => `Jawatan kosong di ${org}.`,
@@ -445,3 +463,15 @@ const ms: CareersDict = {
 
 export const DICTS: Record<Lang, CareersDict> = { en, ms };
 export const dict = (lang: Lang) => DICTS[lang];
+
+/** "RM 4,000 – RM 5,000 per month" / "… sebulan", or null when no salary is shown. */
+export function formatSalary(lang: Lang, min: number | null, max: number | null, currency: string, period: string | null) {
+  if (!period || (min == null && max == null)) return null;
+  const fmt = (n: number) => new Intl.NumberFormat(dateLocale(lang), { style: "currency", currency, maximumFractionDigits: 0 }).format(n);
+  const range = min != null && max != null ? `${fmt(min)} – ${fmt(max)}` : fmt((min ?? max)!);
+  return `${range} ${DICTS[lang].salaryPer[period as keyof CareersDict["salaryPer"]] ?? ""}`.trim();
+}
+
+export function formatCareersDate(lang: Lang, iso: string) {
+  return new Intl.DateTimeFormat(dateLocale(lang), { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kuala_Lumpur" }).format(new Date(iso));
+}
