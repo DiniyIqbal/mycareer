@@ -3,7 +3,8 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { matchResume, readKeywords, type Keyword, type MatchResult } from "./keywords";
 import { buildScorecard, hasRequirements, readRequirements, type Requirements, type Scorecard } from "./requirements";
 
-export type ResumeState = "none" | "pending" | "done" | "empty" | "failed";
+import type { ResumeState } from "./overview";
+export type { ResumeState };
 export type AppScore = { state: ResumeState; result: MatchResult | null; card: Scorecard | null };
 
 /** What a job is scored on: its keywords and structured requirements. */
@@ -31,8 +32,20 @@ export async function scoreApplications(
   criteria: JobCriteria,
   now: Date,
 ): Promise<Map<string, AppScore>> {
+  return scoreAcrossJobs(supabase, apps, () => criteria, now);
+}
+
+/** Like scoreApplications, for applications to several jobs: each is scored on its own job's criteria (none → no card). */
+export async function scoreAcrossJobs<A extends { id: string; resume_file_id: string | null }>(
+  supabase: SupabaseClient,
+  apps: A[],
+  criteriaFor: (app: A) => JobCriteria | undefined,
+  now: Date,
+): Promise<Map<string, AppScore>> {
   const out = new Map<string, AppScore>();
-  const fileIds = [...new Set(apps.map((a) => a.resume_file_id).filter((x): x is string => !!x))];
+  const scored = apps.map((a) => ({ a, criteria: criteriaFor(a) }));
+  // Only resumes of applications that have criteria to score against are read.
+  const fileIds = [...new Set(scored.filter((x) => x.criteria).map((x) => x.a.resume_file_id).filter((x): x is string => !!x))];
   const texts = new Map<string, { status: ResumeState; body: string }>();
   // Chunked so the request URL stays short.
   for (let i = 0; i < fileIds.length; i += 150) {
@@ -40,10 +53,10 @@ export async function scoreApplications(
     if (error) throw error;
     for (const t of data ?? []) texts.set(t.file_id, { status: t.status as ResumeState, body: t.body });
   }
-  for (const a of apps) {
+  for (const { a, criteria } of scored) {
     const t = a.resume_file_id ? texts.get(a.resume_file_id) : undefined;
     const state: ResumeState = !a.resume_file_id ? "none" : (t?.status ?? "pending");
-    out.set(a.id, { state, ...(state === "done" ? scoreText(t!.body, criteria, now) : { result: null, card: null }) });
+    out.set(a.id, { state, ...(state === "done" && criteria ? scoreText(t!.body, criteria, now) : { result: null, card: null }) });
   }
   return out;
 }
