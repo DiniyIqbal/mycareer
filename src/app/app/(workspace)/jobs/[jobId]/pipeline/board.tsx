@@ -146,8 +146,8 @@ export function Board({ jobId, stages, cards, canMove }: {
                         {card.name}
                       </Link>
                       {card.score !== null && (
-                        <span title="Resume keyword match" className={`shrink-0 rounded-full px-1.5 text-xs font-semibold tabular-nums ${scoreTone(card.score)}`}>
-                          <span className="sr-only">Keyword match </span>{card.score}%
+                        <span title="Match with the job requirements" className={`shrink-0 rounded-full px-1.5 text-xs font-semibold tabular-nums ${scoreTone(card.score)}`}>
+                          <span className="sr-only">Match </span>{card.score}%
                         </span>
                       )}
                     </div>

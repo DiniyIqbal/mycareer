@@ -9,7 +9,7 @@ import { createClient } from "@/lib/supabase/server";
 import { sourceLabel, StageBadge } from "../stage-badge";
 import { Notes, type NoteView } from "./notes";
 import { ResumeMatch, type MatchSummary } from "./resume-match";
-import { matchResume, readKeywords } from "@/lib/resume/keywords";
+import { hasCriteria, readCriteria, scoreText } from "@/lib/resume/scores";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -24,7 +24,7 @@ type Application = {
   stage_changed_at: string;
   rejection_reason: string | null;
   resume_file_id: string | null;
-  jobs: { title: string; status: string; keywords: unknown } | null;
+  jobs: { title: string; status: string; keywords: unknown; requirements: unknown } | null;
   pipeline_stages: { name: string; kind: string } | null;
   candidate_files: {
     id: string;
@@ -66,7 +66,7 @@ async function Candidate({ params }: Pick<Props, "params">) {
       .from("applications")
       .select(
         `id, job_id, source, answers, submitted_at, stage_changed_at, rejection_reason, resume_file_id,
-         jobs(title, status, keywords), pipeline_stages(name, kind),
+         jobs(title, status, keywords, requirements), pipeline_stages(name, kind),
          candidate_files(id, original_name, mime_type, size_bytes, scan_status)`,
       )
       .eq("candidate_id", candidateId)
@@ -116,15 +116,23 @@ async function Candidate({ params }: Pick<Props, "params">) {
   ]);
   for (const r of [historyRes, messagesRes, consentRes, notesRes, textsRes]) if (r.error) throw r.error;
   const texts = new Map((textsRes.data ?? []).map((t) => [t.file_id, t]));
+  const now = new Date();
+  // Derived results only; the CV lines behind them load in the audited resume view.
   const matchSummary = (a: Application): MatchSummary => {
-    const keywords = readKeywords(a.jobs?.keywords);
-    if (!keywords.length) return { state: "no-keywords" };
+    const criteria = readCriteria(a.jobs ?? {});
+    if (!hasCriteria(criteria)) return { state: "no-criteria" };
     if (!a.resume_file_id) return { state: "none" };
     const t = texts.get(a.resume_file_id);
     if (!t) return { state: "pending" };
     if (t.status !== "done") return { state: t.status as "empty" | "failed" };
-    const r = matchResume(t.body, keywords);
-    return { state: "done", score: r.score, mustHaves: r.mustHaves, matched: r.matched.map((h) => ({ term: h.keyword.term, count: h.count })), missing: r.missing.map((k) => k.term) };
+    const { result, card } = scoreText(t.body, criteria, now);
+    return {
+      state: "done", overall: card!.overall, missingMustHaves: card!.missingMustHaves,
+      // CV lines stay out of the page payload; they're only sent through the audited evidence view.
+      parts: card!.parts.map((p) => ({ key: p.key, label: p.label, required: p.required, needed: p.needed, found: p.found, status: p.status, fraction: p.fraction })),
+      matched: result?.matched.map((h) => ({ term: h.keyword.term, count: h.count })) ?? [],
+      missing: result?.missing.map((k) => k.term) ?? [],
+    };
   };
 
   const stageName = new Map((stagesRes.data ?? []).map((s) => [s.id, s.name]));
@@ -198,7 +206,7 @@ async function Candidate({ params }: Pick<Props, "params">) {
                     <Resume file={a.candidate_files} />
                   </Block>
 
-                  <Block title="Keyword match">
+                  <Block title="Match with job requirements">
                     <ResumeMatch applicationId={a.id} jobId={a.job_id} summary={matchSummary(a)} />
                   </Block>
 

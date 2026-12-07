@@ -1,20 +1,35 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { matchResume, readKeywords, type Keyword, type MatchResult } from "./keywords";
+import { buildScorecard, hasRequirements, readRequirements, type Requirements, type Scorecard } from "./requirements";
 
 export type ResumeState = "none" | "pending" | "done" | "empty" | "failed";
-export type AppScore = { state: ResumeState; result: MatchResult | null };
+export type AppScore = { state: ResumeState; result: MatchResult | null; card: Scorecard | null };
+
+/** What a job is scored on: its keywords and structured requirements. */
+export type JobCriteria = { keywords: Keyword[]; requirements: Requirements };
+export const readCriteria = (job: { keywords?: unknown; requirements?: unknown }): JobCriteria =>
+  ({ keywords: readKeywords(job.keywords), requirements: readRequirements(job.requirements) });
+export const hasCriteria = (c: JobCriteria) => c.keywords.length > 0 || hasRequirements(c.requirements);
+
+/** Scorecard for one resume text against a job's criteria (null if the job has none). */
+export function scoreText(body: string, c: JobCriteria, now: Date): { result: MatchResult | null; card: Scorecard | null } {
+  if (!hasCriteria(c)) return { result: null, card: null };
+  const result = c.keywords.length ? matchResume(body, c.keywords) : null;
+  return { result, card: buildScorecard(body, c.requirements, result, c.keywords.length, now) };
+}
 
 /**
- * Keyword scores for a job's applications, computed at request time from the
- * stored resume text, so changing a keyword updates every score at once.
- * Uses the caller's (RLS) client: people see scores only for resumes they may
- * open. Returns an empty map when the job has no keywords.
+ * Scores for a job's applications, computed at request time from the stored
+ * resume text, so changing keywords or requirements updates every score at
+ * once. Uses the caller's (RLS) client: people see scores only for resumes
+ * they may open.
  */
 export async function scoreApplications(
   supabase: SupabaseClient,
   apps: { id: string; resume_file_id: string | null }[],
-  keywords: Keyword[],
+  criteria: JobCriteria,
+  now: Date,
 ): Promise<Map<string, AppScore>> {
   const out = new Map<string, AppScore>();
   const fileIds = [...new Set(apps.map((a) => a.resume_file_id).filter((x): x is string => !!x))];
@@ -28,9 +43,7 @@ export async function scoreApplications(
   for (const a of apps) {
     const t = a.resume_file_id ? texts.get(a.resume_file_id) : undefined;
     const state: ResumeState = !a.resume_file_id ? "none" : (t?.status ?? "pending");
-    out.set(a.id, { state, result: state === "done" && keywords.length ? matchResume(t!.body, keywords) : null });
+    out.set(a.id, { state, ...(state === "done" ? scoreText(t!.body, criteria, now) : { result: null, card: null }) });
   }
   return out;
 }
-
-export { readKeywords };

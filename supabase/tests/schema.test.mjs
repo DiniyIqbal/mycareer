@@ -452,6 +452,11 @@ ok((await one(`select keywords->0->>'term' t from jobs where id=$1`, [jobId]))[0
 ok(await errCode(() => as('anon', null, () => one(`select keywords from jobs`))) === '42501', 'visitors cannot read job keywords');
 ok((await as('authenticated', HM, () => one(`update jobs set keywords='[]'::jsonb where id=$1 returning id`, [jobId]))).length === 0, 'hiring managers cannot change keywords');
 ok(await errCode(() => one(`update jobs set keywords='{}'::jsonb where id=$1`, [jobId])) === '23514', 'keywords must be a list');
+await as('authenticated', A, () => one(`update jobs set requirements='{"experience":{"years":3,"required":true}}'::jsonb where id=$1`, [jobId]));
+ok((await one(`select requirements->'experience'->>'years' y from jobs where id=$1`, [jobId]))[0].y === '3', 'HR can set job requirements');
+ok(await errCode(() => as('anon', null, () => one(`select requirements from jobs`))) === '42501', 'visitors cannot read job requirements');
+ok((await as('authenticated', HM, () => one(`update jobs set requirements='{}'::jsonb where id=$1 returning id`, [jobId]))).length === 0, 'hiring managers cannot change requirements');
+ok(await errCode(() => one(`update jobs set requirements='[]'::jsonb where id=$1`, [jobId])) === '23514', 'requirements must be an object');
 const [{ id: jHidden }] = await one(`insert into jobs(org_id,title,status,published_at) values ($1,'Unassigned role','published',now()) returning id`, [orgA]);
 const textFor = async (job, email) => {
   const [{ id: c }] = await one(`insert into candidates(org_id,email,full_name) values ($1,$2,'Text Person') returning id`, [orgA, email]);

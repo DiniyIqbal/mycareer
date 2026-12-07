@@ -5,7 +5,9 @@ import { z } from "zod";
 import { writeAudit } from "@/lib/audit";
 import { isHr, requireMembership } from "@/lib/auth/membership";
 import { readPendingResumes } from "@/lib/resume/extract";
-import { highlight, keywordsSchema, matchResume, readKeywords, type Keyword, type MatchResult, type Segment } from "@/lib/resume/keywords";
+import { highlight, keywordsSchema, type Keyword, type MatchResult, type Segment } from "@/lib/resume/keywords";
+import { requirementsSchema, type Requirements, type Scorecard } from "@/lib/resume/requirements";
+import { readCriteria, scoreText } from "@/lib/resume/scores";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 
@@ -33,6 +35,28 @@ export async function saveKeywords(raw: { jobId: string; keywords: Keyword[] }):
   return { ok: true, message: parsed.data.length ? "Keywords saved. Scores are updated." : "Keywords cleared." };
 }
 
+/** HR sets the job's structured requirements (experience, education, languages). */
+export async function saveRequirements(raw: { jobId: string; requirements: Requirements }): Promise<ActionResult> {
+  const m = await requireMembership();
+  if (!isHr(m)) return { ok: false, error: "Only recruiters and admins can change requirements." };
+  const jobId = z.uuid().safeParse(raw.jobId);
+  if (!jobId.success) return { ok: false, error: "Invalid request." };
+  const parsed = requirementsSchema.safeParse(raw.requirements);
+  if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "Check the requirements." };
+
+  const supabase = await createClient();
+  const { data, error } = await supabase.from("jobs").update({ requirements: parsed.data })
+    .eq("id", jobId.data).eq("org_id", m.orgId).select("id");
+  if (error || !data?.length) {
+    if (error) console.error("[requirements] save failed:", error);
+    return { ok: false, error: "Could not save the requirements. Please try again." };
+  }
+  await writeAudit({ orgId: m.orgId, actorId: m.userId, action: "job.requirements", entity: "job", entityId: jobId.data,
+    metadata: { set: Object.keys(parsed.data) } });
+  refresh();
+  return { ok: true, message: "Requirements saved. Scores are updated." };
+}
+
 /**
  * Reads the text of this job's resumes that have not been read yet (e.g.
  * received before keyword scanning existed). The job is fetched with the
@@ -53,7 +77,7 @@ export async function readJobResumes(raw: { jobId: string }): Promise<ActionResu
 }
 
 export type HighlightResult =
-  | { ok: true; state: "done"; segments: Segment[]; keywords: Keyword[]; result: MatchResult }
+  | { ok: true; state: "done"; segments: Segment[]; keywords: Keyword[]; result: MatchResult | null; card: Scorecard | null }
   | { ok: true; state: "pending" | "empty" | "failed" | "none" }
   | { ok: false; error: string };
 
@@ -67,7 +91,7 @@ export async function resumeHighlights(raw: { applicationId: string }): Promise<
   if (!appId.success) return { ok: false, error: "Invalid request." };
   const supabase = await createClient();
   // RLS: hiring managers reach only applications on jobs assigned to them.
-  const { data: app } = await supabase.from("applications").select("id, candidate_id, resume_file_id, jobs(keywords)")
+  const { data: app } = await supabase.from("applications").select("id, candidate_id, resume_file_id, jobs(keywords, requirements)")
     .eq("id", appId.data).eq("org_id", m.orgId).maybeSingle();
   if (!app) return { ok: false, error: "This application is not available." };
   if (!app.resume_file_id) return { ok: true, state: "none" };
@@ -77,6 +101,7 @@ export async function resumeHighlights(raw: { applicationId: string }): Promise<
 
   await writeAudit({ orgId: m.orgId, actorId: m.userId, action: "resume.text_view", entity: "candidate_file",
     entityId: app.resume_file_id, metadata: { candidate_id: app.candidate_id, application_id: app.id } });
-  const keywords = readKeywords((app.jobs as unknown as { keywords: unknown } | null)?.keywords);
-  return { ok: true, state: "done", segments: highlight(text.body, keywords), keywords, result: matchResume(text.body, keywords) };
+  const criteria = readCriteria((app.jobs as unknown as { keywords: unknown; requirements: unknown } | null) ?? {});
+  const { result, card } = scoreText(text.body, criteria, new Date());
+  return { ok: true, state: "done", segments: highlight(text.body, criteria.keywords), keywords: criteria.keywords, result, card };
 }

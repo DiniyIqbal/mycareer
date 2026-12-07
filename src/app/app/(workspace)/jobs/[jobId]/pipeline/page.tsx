@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { isHr, requireMembership } from "@/lib/auth/membership";
 import { formatDate } from "@/lib/dates";
-import { readKeywords, scoreApplications, type AppScore } from "@/lib/resume/scores";
+import { hasCriteria, readCriteria, scoreApplications, type AppScore } from "@/lib/resume/scores";
 import { createClient } from "@/lib/supabase/server";
 import { Board, type BoardCard } from "./board";
 
@@ -35,7 +35,7 @@ function toCards(rows: Row[], timeZone: string, scores: Map<string, AppScore>): 
       email: c?.email ?? "",
       applied: formatDate(a.submitted_at, timeZone),
       daysInStage: Math.max(0, Math.floor((now - Date.parse(a.stage_changed_at)) / DAY)),
-      score: scores.get(a.id)?.result?.score ?? null,
+      score: scores.get(a.id)?.card?.overall ?? null,
     };
   });
 }
@@ -55,7 +55,7 @@ async function Pipeline({ params }: Pick<Props, "params">) {
   const m = await requireMembership();
   const supabase = await createClient();
   const [jobRes, stagesRes, appsRes] = await Promise.all([
-    supabase.from("jobs").select("id, title, status, automations_paused, keywords").eq("id", jobId).eq("org_id", m.orgId).maybeSingle(),
+    supabase.from("jobs").select("id, title, status, automations_paused, keywords, requirements").eq("id", jobId).eq("org_id", m.orgId).maybeSingle(),
     supabase.from("pipeline_stages").select("id, name, kind").eq("org_id", m.orgId).order("position"),
     supabase
       .from("applications")
@@ -69,8 +69,8 @@ async function Pipeline({ params }: Pick<Props, "params">) {
   const job = jobRes.data;
   if (!job) notFound(); // also covers jobs a hiring manager is not assigned to
 
-  const keywords = readKeywords(job.keywords);
-  const scores = keywords.length ? await scoreApplications(supabase, appsRes.data ?? [], keywords) : new Map<string, AppScore>();
+  const criteria = readCriteria(job);
+  const scores = hasCriteria(criteria) ? await scoreApplications(supabase, appsRes.data ?? [], criteria, new Date()) : new Map<string, AppScore>();
   const cards = toCards(appsRes.data ?? [], m.orgTimezone, scores);
 
   return (
