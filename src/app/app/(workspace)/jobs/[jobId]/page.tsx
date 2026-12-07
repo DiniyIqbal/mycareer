@@ -72,6 +72,7 @@ async function Job(props: Pick<Props, "params" | "searchParams">) {
           <h1 className="text-2xl font-semibold tracking-tight">{job.title}</h1>
           <span className="flex gap-4 text-sm font-medium">
             <Link href={`/app/jobs/${job.id}/pipeline`} className="underline">Pipeline</Link>
+            <Link href={`/app/jobs/${job.id}/insights`} className="underline">Resume insights</Link>
             <Link href={`/app/candidates?job=${job.id}`} className="underline">
               {applicants} {applicants === 1 ? "candidate" : "candidates"} →
             </Link>

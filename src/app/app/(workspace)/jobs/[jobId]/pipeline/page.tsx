@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { isHr, requireMembership } from "@/lib/auth/membership";
 import { formatDate } from "@/lib/dates";
+import { readKeywords, scoreApplications, type AppScore } from "@/lib/resume/scores";
 import { createClient } from "@/lib/supabase/server";
 import { Board, type BoardCard } from "./board";
 
@@ -17,11 +18,12 @@ type Row = {
   stage_id: string;
   submitted_at: string;
   stage_changed_at: string;
+  resume_file_id: string | null;
   candidates: unknown;
 };
 
 /** Request-time data (this page is dynamic): days in stage are as of now. */
-function toCards(rows: Row[], timeZone: string): BoardCard[] {
+function toCards(rows: Row[], timeZone: string, scores: Map<string, AppScore>): BoardCard[] {
   const now = Date.now();
   return rows.map((a) => {
     const c = a.candidates as { full_name: string; email: string } | null;
@@ -33,6 +35,7 @@ function toCards(rows: Row[], timeZone: string): BoardCard[] {
       email: c?.email ?? "",
       applied: formatDate(a.submitted_at, timeZone),
       daysInStage: Math.max(0, Math.floor((now - Date.parse(a.stage_changed_at)) / DAY)),
+      score: scores.get(a.id)?.result?.score ?? null,
     };
   });
 }
@@ -52,11 +55,11 @@ async function Pipeline({ params }: Pick<Props, "params">) {
   const m = await requireMembership();
   const supabase = await createClient();
   const [jobRes, stagesRes, appsRes] = await Promise.all([
-    supabase.from("jobs").select("id, title, status, automations_paused").eq("id", jobId).eq("org_id", m.orgId).maybeSingle(),
+    supabase.from("jobs").select("id, title, status, automations_paused, keywords").eq("id", jobId).eq("org_id", m.orgId).maybeSingle(),
     supabase.from("pipeline_stages").select("id, name, kind").eq("org_id", m.orgId).order("position"),
     supabase
       .from("applications")
-      .select("id, candidate_id, stage_id, submitted_at, stage_changed_at, candidates(full_name, email)")
+      .select("id, candidate_id, stage_id, submitted_at, stage_changed_at, resume_file_id, candidates(full_name, email)")
       .eq("job_id", jobId)
       .eq("org_id", m.orgId)
       .order("stage_changed_at", { ascending: true })
@@ -66,14 +69,19 @@ async function Pipeline({ params }: Pick<Props, "params">) {
   const job = jobRes.data;
   if (!job) notFound(); // also covers jobs a hiring manager is not assigned to
 
-  const cards = toCards(appsRes.data ?? [], m.orgTimezone);
+  const keywords = readKeywords(job.keywords);
+  const scores = keywords.length ? await scoreApplications(supabase, appsRes.data ?? [], keywords) : new Map<string, AppScore>();
+  const cards = toCards(appsRes.data ?? [], m.orgTimezone, scores);
 
   return (
     <main>
       <Link href={`/app/jobs/${job.id}`} className="text-sm text-zinc-500 dark:text-zinc-400 hover:underline">← Job details</Link>
       <div className="mb-6 mt-2 flex flex-wrap items-baseline justify-between gap-3">
         <h1 className="text-2xl font-semibold tracking-tight">{job.title}: pipeline</h1>
-        <Link href={`/app/candidates?job=${job.id}`} className="text-sm underline">List view</Link>
+        <span className="flex gap-4 text-sm">
+          <Link href={`/app/jobs/${job.id}/insights`} className="underline">Resume insights</Link>
+          <Link href={`/app/candidates?job=${job.id}`} className="underline">List view</Link>
+        </span>
       </div>
       {job.automations_paused && (
         <p className="mb-4 rounded-md border border-amber-300 bg-amber-50 p-3 text-sm dark:border-amber-900 dark:bg-amber-950">

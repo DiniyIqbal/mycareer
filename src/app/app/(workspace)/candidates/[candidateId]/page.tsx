@@ -8,6 +8,8 @@ import { memberName as displayName, type Mentionable } from "@/lib/notes/mention
 import { createClient } from "@/lib/supabase/server";
 import { sourceLabel, StageBadge } from "../stage-badge";
 import { Notes, type NoteView } from "./notes";
+import { ResumeMatch, type MatchSummary } from "./resume-match";
+import { matchResume, readKeywords } from "@/lib/resume/keywords";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -21,7 +23,8 @@ type Application = {
   submitted_at: string;
   stage_changed_at: string;
   rejection_reason: string | null;
-  jobs: { title: string; status: string } | null;
+  resume_file_id: string | null;
+  jobs: { title: string; status: string; keywords: unknown } | null;
   pipeline_stages: { name: string; kind: string } | null;
   candidate_files: {
     id: string;
@@ -62,8 +65,8 @@ async function Candidate({ params }: Pick<Props, "params">) {
     supabase
       .from("applications")
       .select(
-        `id, job_id, source, answers, submitted_at, stage_changed_at, rejection_reason,
-         jobs(title, status), pipeline_stages(name, kind),
+        `id, job_id, source, answers, submitted_at, stage_changed_at, rejection_reason, resume_file_id,
+         jobs(title, status, keywords), pipeline_stages(name, kind),
          candidate_files(id, original_name, mime_type, size_bytes, scan_status)`,
       )
       .eq("candidate_id", candidateId)
@@ -86,7 +89,8 @@ async function Candidate({ params }: Pick<Props, "params">) {
 
   const apps = (appsRes.data ?? []) as unknown as Application[];
   const appIds = apps.map((a) => a.id);
-  const [historyRes, messagesRes, consentRes, notesRes] = await Promise.all([
+  const fileIds = apps.map((a) => a.resume_file_id).filter((x): x is string => !!x);
+  const [historyRes, messagesRes, consentRes, notesRes, textsRes] = await Promise.all([
     supabase
       .from("stage_history")
       .select("id, application_id, from_stage_id, to_stage_id, changed_by, reason, changed_at")
@@ -107,8 +111,21 @@ async function Candidate({ params }: Pick<Props, "params">) {
       .select("id, application_id, author_id, body, mentions, created_at, updated_at")
       .in("application_id", appIds)
       .order("created_at", { ascending: true }),
+    // Resume text, with the same access rules as the file (RLS).
+    supabase.from("resume_texts").select("file_id, status, body").in("file_id", fileIds),
   ]);
-  for (const r of [historyRes, messagesRes, consentRes, notesRes]) if (r.error) throw r.error;
+  for (const r of [historyRes, messagesRes, consentRes, notesRes, textsRes]) if (r.error) throw r.error;
+  const texts = new Map((textsRes.data ?? []).map((t) => [t.file_id, t]));
+  const matchSummary = (a: Application): MatchSummary => {
+    const keywords = readKeywords(a.jobs?.keywords);
+    if (!keywords.length) return { state: "no-keywords" };
+    if (!a.resume_file_id) return { state: "none" };
+    const t = texts.get(a.resume_file_id);
+    if (!t) return { state: "pending" };
+    if (t.status !== "done") return { state: t.status as "empty" | "failed" };
+    const r = matchResume(t.body, keywords);
+    return { state: "done", score: r.score, mustHaves: r.mustHaves, matched: r.matched.map((h) => ({ term: h.keyword.term, count: h.count })), missing: r.missing.map((k) => k.term) };
+  };
 
   const stageName = new Map((stagesRes.data ?? []).map((s) => [s.id, s.name]));
   const memberName = new Map((membersRes.data ?? []).map((x) => [x.user_id, displayName(x)]));
@@ -179,6 +196,10 @@ async function Candidate({ params }: Pick<Props, "params">) {
                 <div className="space-y-6">
                   <Block title="Resume">
                     <Resume file={a.candidate_files} />
+                  </Block>
+
+                  <Block title="Keyword match">
+                    <ResumeMatch applicationId={a.id} jobId={a.job_id} summary={matchSummary(a)} />
                   </Block>
 
                   <Block title="Screening answers">

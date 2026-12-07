@@ -3,6 +3,8 @@
 import { randomUUID } from "node:crypto";
 import { redirect } from "next/navigation";
 import { refresh } from "next/cache";
+import { after } from "next/server";
+import { storeResumeText } from "@/lib/resume/extract";
 import { z } from "zod";
 import { detectResumeKind, MAX_RESUME_BYTES, RESUME_TYPES, resumeProblem } from "@/lib/applications/validate";
 import { sendEmail } from "@/lib/email";
@@ -167,6 +169,8 @@ export async function replaceResume(_prev: PortalState, formData: FormData): Pro
     return { status: "error", message: t.errors.generic };
   }
   await db.from("applications").update({ resume_file_id: newFile.id }).eq("id", app.id);
+  // Resume text for HR's keyword search, after the response.
+  after(() => storeResumeText(db, { id: newFile.id, org_id: session.orgId }, bytes, kind).catch((e) => console.error("[portal] resume text error:", e)));
 
   // Data minimisation: drop the old file unless another application uses it.
   const oldId = current?.resume_file_id;

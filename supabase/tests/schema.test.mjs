@@ -446,5 +446,30 @@ let httpSub = false;
 try { await one(`insert into push_subscriptions(user_id,endpoint,p256dh,auth) values ($1,'http://insecure.example','k','s')`, [A]); } catch { httpSub = true; }
 ok(httpSub, 'push endpoints must be https');
 
+// Resume keywords and resume text
+await as('authenticated', A, () => one(`update jobs set keywords='[{"term":"SQL","weight":2,"required":true}]'::jsonb where id=$1`, [jobId]));
+ok((await one(`select keywords->0->>'term' t from jobs where id=$1`, [jobId]))[0].t === 'SQL', 'HR can set job keywords');
+ok(await errCode(() => as('anon', null, () => one(`select keywords from jobs`))) === '42501', 'visitors cannot read job keywords');
+ok((await as('authenticated', HM, () => one(`update jobs set keywords='[]'::jsonb where id=$1 returning id`, [jobId]))).length === 0, 'hiring managers cannot change keywords');
+ok(await errCode(() => one(`update jobs set keywords='{}'::jsonb where id=$1`, [jobId])) === '23514', 'keywords must be a list');
+const [{ id: jHidden }] = await one(`insert into jobs(org_id,title,status,published_at) values ($1,'Unassigned role','published',now()) returning id`, [orgA]);
+const textFor = async (job, email) => {
+  const [{ id: c }] = await one(`insert into candidates(org_id,email,full_name) values ($1,$2,'Text Person') returning id`, [orgA, email]);
+  const [{ id: f }] = await one(`insert into candidate_files(org_id,candidate_id,storage_path,original_name,mime_type,size_bytes) values ($1,$2,$3,'cv.pdf','application/pdf',10) returning id`, [orgA, c, `${orgA}/text/${email}.pdf`]);
+  await one(`insert into applications(org_id,job_id,candidate_id,stage_id,resume_file_id) values ($1,$2,$3,$4,$5)`, [orgA, job, c, stage.new, f]);
+  await as('service_role', null, () => one(`insert into resume_texts(file_id,org_id,status,body) values ($1,$2,'done','I know SQL')`, [f, orgA]));
+  return { c, f };
+};
+const tShown = await textFor(jobId, 'text1@mail.test');
+const tHidden = await textFor(jHidden, 'text2@mail.test');
+ok((await as('authenticated', A, () => one(`select file_id from resume_texts where file_id in ($1,$2)`, [tShown.f, tHidden.f]))).length === 2, 'HR reads resume text');
+const hmTexts = (await as('authenticated', HM, () => one(`select file_id from resume_texts where file_id in ($1,$2)`, [tShown.f, tHidden.f]))).map((x) => x.file_id);
+ok(hmTexts.length === 1 && hmTexts[0] === tShown.f, 'hiring managers read resume text only for assigned jobs');
+ok((await as('authenticated', B, () => one(`select file_id from resume_texts`))).length === 0, 'other tenants cannot read resume text');
+ok(await errCode(() => as('authenticated', A, () => one(`insert into resume_texts(file_id,org_id,status) values ($1,$2,'done')`, [tHidden.f, orgA]))) === '42501', 'signed-in users cannot write resume text');
+ok(await errCode(() => as('anon', null, () => one(`select body from resume_texts`))) === '42501', 'visitors cannot read resume text');
+await one(`delete from candidates where id=$1`, [tShown.c]);
+ok((await one(`select 1 from resume_texts where file_id=$1`, [tShown.f])).length === 0, 'deleting a candidate deletes their resume text');
+
 console.log(failures ? `\n${failures} FAILED` : '\nALL PASSED');
 process.exit(failures ? 1 : 0);

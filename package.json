@@ -9,17 +9,20 @@
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
     "test:db": "node supabase/tests/schema.test.mjs",
+    "test:keywords": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/test-keywords.mjs",
     "email:test": "node --env-file=.env.local scripts/send-test-email.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.119.2",
+    "mammoth": "1.13.0",
     "next": "16.4.6",
     "nodemailer": "^10.6.1",
     "react": "19.3.0",
     "react-dom": "19.3.0",
     "resend": "^6.40.0",
     "server-only": "^0.0.1",
+    "unpdf": "2.2.1",
     "web-push": "3.6.7",
     "zod": "^4.6.7"
   },

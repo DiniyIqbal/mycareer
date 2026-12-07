@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useOptimistic, useRef, useState, useTransition } from "react";
+import { scoreTone } from "@/lib/resume/keywords";
 import { getBrowserClient } from "@/lib/supabase/browser";
 import { StageBadge } from "../../../candidates/stage-badge";
 import { moveApplication } from "./actions";
@@ -15,6 +16,8 @@ export type BoardCard = {
   email: string;
   applied: string;
   daysInStage: number;
+  /** Keyword match 0–100, when the job has keywords and the resume was read. */
+  score: number | null;
 };
 type Stage = { id: string; name: string; kind: string };
 type Move = { id: string; from: string; to: string };
@@ -138,9 +141,16 @@ export function Board({ jobId, stages, cards, canMove }: {
                     onDragEnd={() => { setDragging(null); setDropTarget(null); }}
                     className={`rounded-md border border-zinc-200 bg-white p-3 shadow-sm dark:border-zinc-700 dark:bg-zinc-900 ${
                       canMove ? "cursor-grab active:cursor-grabbing" : ""} ${dragging === card.id ? "opacity-50" : ""}`}>
-                    <Link href={`/app/candidates/${card.candidateId}#application-${card.id}`} className="font-medium hover:underline">
-                      {card.name}
-                    </Link>
+                    <div className="flex items-start justify-between gap-2">
+                      <Link href={`/app/candidates/${card.candidateId}#application-${card.id}`} className="font-medium hover:underline">
+                        {card.name}
+                      </Link>
+                      {card.score !== null && (
+                        <span title="Resume keyword match" className={`shrink-0 rounded-full px-1.5 text-xs font-semibold tabular-nums ${scoreTone(card.score)}`}>
+                          <span className="sr-only">Keyword match </span>{card.score}%
+                        </span>
+                      )}
+                    </div>
                     <p className="truncate text-xs text-zinc-500 dark:text-zinc-400">{card.email}</p>
                     <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
                       Applied {card.applied} · {card.daysInStage === 0 ? "today" : `${card.daysInStage}d`} in stage

@@ -15,6 +15,7 @@ import {
 import { dict, isLang, type Lang } from "@/lib/i18n/careers";
 import type { ScreeningQuestion } from "@/lib/jobs/schema";
 import { deliverMessage } from "@/lib/messages/deliver";
+import { storeResumeText } from "@/lib/resume/extract";
 import { allow, clientIp, DAY, HOUR } from "@/lib/rate-limit";
 import { createAdminClient } from "@/lib/supabase/admin";
 
@@ -168,6 +169,13 @@ export async function applyForJob(_prev: ApplyState, formData: FormData): Promis
       if (outcome !== "sent") console.warn(`[apply] confirmation email ${messageId}: ${outcome}`);
     } catch (e) {
       console.error("[apply] confirmation email error:", e);
+    }
+    // Resume text for HR's keyword search; never delays or fails the application.
+    try {
+      const { data: file } = await db.from("candidate_files").select("id, org_id").eq("storage_path", path).single();
+      if (file) await storeResumeText(db, file, bytes, kind);
+    } catch (e) {
+      console.error("[apply] resume text error:", e);
     }
   });
 
