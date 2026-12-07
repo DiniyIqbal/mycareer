@@ -9,6 +9,7 @@
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
     "test:db": "node supabase/tests/schema.test.mjs",
+    "test:phone": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/test-phone.mjs",
     "test:keywords": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/test-keywords.mjs",
     "email:test": "node --env-file=.env.local scripts/send-test-email.mjs"
   },

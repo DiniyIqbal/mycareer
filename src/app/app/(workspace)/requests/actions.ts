@@ -2,6 +2,7 @@
 
 import { refresh } from "next/cache";
 import { z } from "zod";
+import { normalizePhone } from "@/lib/applications/validate";
 import { writeAudit } from "@/lib/audit";
 import { isHr, requireMembership, type Membership } from "@/lib/auth/membership";
 import { sendEmail } from "@/lib/email";
@@ -104,7 +105,12 @@ export async function eraseData(input: { requestId: string; confirmEmail: string
 const correction = z.object({
   requestId: z.uuid(),
   fullName: z.string().trim().min(2, "Enter the candidate's name").max(200),
-  phone: z.string().trim().max(30).regex(/^[+\d][\d\s()-]{6,}$|^$/, "Enter a valid phone number"),
+  phone: z.string().trim().max(30).transform((v, ctx) => {
+    if (!v) return "";
+    const phone = normalizePhone(v);
+    if (!phone) ctx.addIssue({ code: "custom", message: "Enter a valid phone number, e.g. 012-345 6789 or +60 12-345 6789" });
+    return phone ?? "";
+  }),
   note: z.string().trim().min(1, "Tell the candidate what was changed").max(2000),
 });
 
