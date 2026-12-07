@@ -13,17 +13,62 @@
   --color-brand-ink: #134e4a;
 }
 
+/* HR app design tokens (see CLAUDE.md). Light values here, dark values below. */
+:root {
+  --canvas: #f6f5f1;
+  --surface: #ffffff;
+  --surface-muted: #f1f0eb;
+  --line: #e7e5df;
+  --ink: #18181b;
+  --ink-muted: #52525b;
+  --ink-inverse: #ffffff;
+  --accent: #0f766e;
+  --accent-strong: #115e59;
+  --accent-soft: #ccfbf1;
+  --accent-ink: #134e4a;
+  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.04), 0 8px 24px -12px rgb(0 0 0 / 0.08);
+  --shadow-pop: 0 12px 32px -8px rgb(0 0 0 / 0.18);
+}
+
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
+
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-surface-muted: var(--surface-muted);
+  --color-line: var(--line);
+  --color-ink: var(--ink);
+  --color-ink-muted: var(--ink-muted);
+  --color-ink-inverse: var(--ink-inverse);
+  --color-accent: var(--accent);
+  --color-accent-strong: var(--accent-strong);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-ink: var(--accent-ink);
+  --shadow-card: var(--shadow-card);
+  --shadow-pop: var(--shadow-pop);
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
     --background: #0a0a0a;
     --foreground: #ededed;
+
+    --canvas: #0c0c0d;
+    --surface: #18181b;
+    --surface-muted: #222225;
+    --line: #2e2e33;
+    --ink: #f4f4f5;
+    --ink-muted: #a1a1aa;
+    --ink-inverse: #18181b;
+    --accent: #2dd4bf;
+    --accent-strong: #5eead4;
+    --accent-soft: #134e4a;
+    --accent-ink: #ccfbf1;
+    --shadow-card: none; /* dark mode uses borders, not shadows */
+    --shadow-pop: 0 12px 32px -8px rgb(0 0 0 / 0.6);
   }
 }
 
