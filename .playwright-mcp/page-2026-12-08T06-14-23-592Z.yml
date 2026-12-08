@@ -1,0 +1,16 @@
+- generic [active] [ref=e1]:
+  - main [ref=e2]:
+    - heading "MyCareer for HR" [level=1] [ref=e3]
+    - generic [ref=e4]:
+      - generic [ref=e5]:
+        - text: Work email
+        - textbox "Work email" [ref=e6]
+      - generic [ref=e7]:
+        - text: Password
+        - textbox "Password" [ref=e8]
+      - paragraph [ref=e9]:
+        - link "Forgot password?" [ref=e10] [cursor=pointer]:
+          - /url: /forgot-password
+      - button "Sign in" [ref=e11]
+      - button "New here? Create an account" [ref=e12]
+  - alert [ref=e13]

@@ -96,10 +96,10 @@ export function Board({ jobId, stages, cards, canMove }: {
       <div aria-live="polite" className="min-h-0">
         {toast && (
           <div role={toast.tone === "error" ? "alert" : "status"}
-            className={`mb-4 flex flex-wrap items-center justify-between gap-3 rounded-md border p-3 text-sm ${
+            className={`mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border p-3 text-sm ${
               toast.tone === "error"
                 ? "border-red-300 bg-red-50 text-red-800 dark:border-red-900 dark:bg-red-950 dark:text-red-200"
-                : "border-zinc-300 bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900"}`}>
+                : "border-line bg-surface"}`}>
             <span>{toast.text}</span>
             <span className="flex gap-3">
               {toast.undo && (
@@ -114,13 +114,13 @@ export function Board({ jobId, stages, cards, canMove }: {
         )}
       </div>
 
-      <div className="-mx-4 flex snap-x gap-3 overflow-x-auto px-4 pb-4">
+      <div className="-mx-4 flex snap-x gap-4 overflow-x-auto px-4 pb-4 sm:-mx-6 sm:px-6">
         {stages.map((stage) => {
           const column = optimistic.filter((c) => c.stageId === stage.id);
           return (
             <section key={stage.id} aria-labelledby={`stage-${stage.id}`}
-              className={`flex w-72 shrink-0 snap-start flex-col rounded-lg border bg-zinc-50 dark:bg-zinc-900/50 ${
-                dropTarget === stage.id ? "border-zinc-900 dark:border-white" : "border-zinc-200 dark:border-zinc-800"}`}
+              className={`flex w-72 shrink-0 snap-start flex-col rounded-3xl border bg-surface-muted/60 p-1 ${
+                dropTarget === stage.id ? "border-ink" : "border-line"}`}
               onDragOver={canMove ? (e) => { e.preventDefault(); setDropTarget(stage.id); } : undefined}
               onDragLeave={canMove ? () => setDropTarget((t) => (t === stage.id ? null : t)) : undefined}
               onDrop={canMove ? (e) => {
@@ -132,14 +132,14 @@ export function Board({ jobId, stages, cards, canMove }: {
               } : undefined}>
               <h2 id={`stage-${stage.id}`} className="flex items-center justify-between px-3 py-2 text-sm font-semibold">
                 <StageBadge name={stage.name} kind={stage.kind} />
-                <span className="tabular-nums text-zinc-500 dark:text-zinc-400">{column.length}</span>
+                <span className="text-lg font-light tabular-nums text-ink">{column.length}<span className="sr-only"> candidates</span></span>
               </h2>
               <ul className="flex min-h-24 flex-1 flex-col gap-2 px-2 pb-2">
                 {column.map((card) => (
                   <li key={card.id} draggable={canMove}
                     onDragStart={(e) => { e.dataTransfer.setData("text/plain", card.id); e.dataTransfer.effectAllowed = "move"; setDragging(card.id); }}
                     onDragEnd={() => { setDragging(null); setDropTarget(null); }}
-                    className={`rounded-md border border-zinc-200 bg-white p-3 shadow-sm dark:border-zinc-700 dark:bg-zinc-900 ${
+                    className={`rounded-2xl border border-line bg-surface p-3 shadow-card ${
                       canMove ? "cursor-grab active:cursor-grabbing" : ""} ${dragging === card.id ? "opacity-50" : ""}`}>
                     <div className="flex items-start justify-between gap-2">
                       <Link href={`/app/candidates/${card.candidateId}#application-${card.id}`} className="font-medium hover:underline">
@@ -151,8 +151,8 @@ export function Board({ jobId, stages, cards, canMove }: {
                         </span>
                       )}
                     </div>
-                    <p className="truncate text-xs text-zinc-500 dark:text-zinc-400">{card.email}</p>
-                    <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
+                    <p className="truncate text-xs text-ink-muted">{card.email}</p>
+                    <p className="mt-1 text-xs text-ink-muted">
                       Applied {card.applied} · {card.daysInStage === 0 ? "today" : `${card.daysInStage}d`} in stage
                     </p>
                     {canMove && (
@@ -160,7 +160,7 @@ export function Board({ jobId, stages, cards, canMove }: {
                         <span className="sr-only">Move {card.name} to</span>
                         <select value={card.stageId} disabled={pending}
                           onChange={(e) => request({ id: card.id, from: card.stageId, to: e.target.value })}
-                          className="w-full rounded border border-zinc-300 bg-white px-2 py-1 dark:border-zinc-700 dark:bg-zinc-900">
+                          className="min-h-10 w-full rounded-xl border border-line bg-surface px-2 outline-offset-2 focus-visible:outline-2 focus-visible:outline-accent">
                           {stages.map((s) => (
                             <option key={s.id} value={s.id}>{s.id === card.stageId ? `In ${s.name}` : `Move to ${s.name}`}</option>
                           ))}
@@ -176,7 +176,7 @@ export function Board({ jobId, stages, cards, canMove }: {
       </div>
 
       <dialog ref={dialogRef} onClose={() => setRejecting(null)}
-        className="m-auto w-full max-w-md rounded-lg p-0 backdrop:bg-black/40 dark:bg-zinc-900 dark:text-zinc-100">
+        className="m-auto w-full max-w-md rounded-3xl bg-surface p-0 text-ink shadow-pop backdrop:bg-black/40">
         <form method="dialog" className="space-y-4 p-5"
           onSubmit={(e) => {
             if ((e.nativeEvent as SubmitEvent).submitter?.getAttribute("value") !== "confirm" || !rejecting) return;
@@ -186,18 +186,18 @@ export function Board({ jobId, stages, cards, canMove }: {
           <h2 className="text-lg font-semibold">
             Reject {optimistic.find((c) => c.id === rejecting?.id)?.name ?? "candidate"}?
           </h2>
-          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+          <p className="text-sm text-ink-muted">
             If automatic emails are on, they will get a polite rejection email after a delay (48 hours by
             default). Moving them back before then cancels it.
           </p>
           <label className="block text-sm">
             <span className="mb-1 block font-medium">Reason (internal, optional)</span>
             <textarea ref={reasonRef} rows={3} maxLength={500}
-              className="block w-full rounded-md border border-zinc-300 bg-white px-3 py-2 dark:border-zinc-700 dark:bg-zinc-900" />
+              className="block w-full rounded-xl border border-line bg-surface px-3 py-2 outline-offset-2 focus-visible:outline-2 focus-visible:outline-accent" />
           </label>
           <div className="flex justify-end gap-3">
-            <button value="cancel" className="rounded-md px-4 py-2">Cancel</button>
-            <button value="confirm" className="rounded-md bg-red-700 px-4 py-2 font-medium text-white">Reject</button>
+            <button value="cancel" className="min-h-11 rounded-full border border-line bg-surface px-5">Cancel</button>
+            <button value="confirm" className="min-h-11 rounded-full bg-red-700 px-5 font-medium text-white">Reject</button>
           </div>
         </form>
       </dialog>

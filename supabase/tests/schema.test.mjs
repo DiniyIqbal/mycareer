@@ -476,5 +476,28 @@ ok(await errCode(() => as('anon', null, () => one(`select body from resume_texts
 await one(`delete from candidates where id=$1`, [tShown.c]);
 ok((await one(`select 1 from resume_texts where file_id=$1`, [tShown.f])).length === 0, 'deleting a candidate deletes their resume text');
 
+
+// ---- interviews ----
+const T0 = `now() + interval '1 day'`, T1 = `now() + interval '1 day 1 hour'`;
+const mkInterview = (org, app, extra = '') => one(`insert into interviews(org_id,application_id,scheduled_at,ends_at${extra ? ',' + extra.split('|')[0] : ''}) values ($1,$2,${T0},${T1}${extra ? ',' + extra.split('|')[1] : ''}) returning id`, [org, app]);
+const [{ id: ivId }] = await as('authenticated', A, () => mkInterview(orgA, appId));
+ok(!!ivId, 'HR can schedule an interview');
+ok((await as('authenticated', A, () => one(`select id from interviews`))).length === 1, 'HR reads interviews');
+ok((await as('authenticated', B, () => one(`select id from interviews`))).length === 0, 'other tenants cannot read interviews');
+ok((await as('authenticated', HM, () => one(`select id from interviews`))).length === 1, 'assigned hiring managers read interviews');
+ok(await errCode(() => as('authenticated', HM, () => mkInterview(orgA, appId))) === '42501', 'hiring managers cannot schedule interviews');
+ok((await as('authenticated', HM, () => one(`update interviews set status='cancelled' where id=$1 returning id`, [ivId]))).length === 0, 'hiring managers cannot change interviews');
+ok((await as('authenticated', HM, () => one(`delete from interviews where id=$1 returning id`, [ivId]))).length === 0, 'hiring managers cannot delete interviews');
+ok(await errCode(() => as('authenticated', B, () => mkInterview(orgB, appId))) === '23503', 'an interview cannot point at another tenant\'s application');
+ok(await errCode(() => mkInterview(orgA, appId, `status|'maybe'`)) === '22P02', 'status must be a known value');
+ok(await errCode(() => one(`insert into interviews(org_id,application_id,scheduled_at,ends_at) values ($1,$2,${T1},${T0})`, [orgA, appId])) === '23514', 'an interview must end after it starts');
+ok(await errCode(() => as('anon', null, () => one(`select id from interviews`))) === '42501', 'visitors cannot read interviews');
+const [{ id: iv2 }] = await mkInterview(orgA, appId, `interviewer_id|'${HM}'`);
+await one(`delete from members where org_id=$1 and user_id=$2`, [orgA, HM]);
+ok((await one(`select interviewer_id from interviews where id=$1`, [iv2]))[0].interviewer_id === null, 'removing a member clears them as interviewer');
+await as('authenticated', A, () => one(`delete from interviews where id=$1`, [ivId])).catch(() => {});
+await one(`delete from applications where id=$1`, [appId]);
+ok((await one(`select 1 from interviews`)).length === 0, 'deleting an application deletes its interviews');
+
 console.log(failures ? `\n${failures} FAILED` : '\nALL PASSED');
 process.exit(failures ? 1 : 0);

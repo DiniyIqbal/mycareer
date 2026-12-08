@@ -7,6 +7,7 @@ import { createClient } from "@/lib/supabase/server";
 import { ROLE_LABEL } from "@/lib/team/roles";
 import { PwaRegister } from "@/components/pwa/register";
 import { SkipLink } from "@/components/skip-link";
+import { NavLinks, type NavItem } from "./nav-links";
 
 /** Installable HR app (PWA): manifest and icons on HR pages only. */
 export const metadata: Metadata = {
@@ -19,24 +20,23 @@ export const viewport: Viewport = { themeColor: "#18181b" };
 
 export default function WorkspaceLayout({ children }: LayoutProps<"/app">) {
   return (
-    <div className="flex min-h-full flex-1 flex-col">
+    <div className="flex min-h-full flex-1 flex-col bg-canvas text-ink">
       <PwaRegister />
       <SkipLink />
-      <header className="border-b border-zinc-200 dark:border-zinc-800">
-        <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-4 px-4 py-3">
-          <Suspense fallback={<span className="font-semibold">MyCareer</span>}>
-            <WorkspaceNav />
-          </Suspense>
-        </div>
-      </header>
-      <div id="content" tabIndex={-1} className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 outline-none">
-        <Suspense fallback={<p className="text-zinc-500 dark:text-zinc-400">Loading…</p>}>{children}</Suspense>
+      <Suspense fallback={<header className="h-20" />}>
+        <WorkspaceHeader />
+      </Suspense>
+      <div id="content" tabIndex={-1} className="mx-auto w-full max-w-7xl flex-1 px-4 pb-12 pt-6 outline-none sm:px-6 sm:pt-10">
+        <Suspense fallback={<p role="status" aria-busy="true" className="text-ink-muted">Loading…</p>}>{children}</Suspense>
       </div>
     </div>
   );
 }
 
-async function WorkspaceNav() {
+const iconBtn = "relative inline-flex size-11 items-center justify-center rounded-full border border-line bg-surface text-ink outline-offset-2 hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-accent";
+const pillBtn = "inline-flex min-h-11 items-center rounded-full border border-line bg-surface px-4 text-sm font-medium outline-offset-2 hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-accent";
+
+async function WorkspaceHeader() {
   const m = await requireMembership();
   const supabase = await createClient();
   const [{ count }, { count: openRequests }] = await Promise.all([
@@ -45,38 +45,41 @@ async function WorkspaceNav() {
     supabase.from("data_requests").select("id", { count: "exact", head: true }).eq("org_id", m.orgId).eq("status", "open"),
   ]);
   const unread = count ?? 0;
+  const items: NavItem[] = [
+    { href: "/app", label: "Dashboard" },
+    { href: "/app/jobs", label: "Jobs" },
+    { href: "/app/candidates", label: "Candidates" },
+    ...(isHr(m)
+      ? [
+          { href: "/app/requests", label: "Data requests", badge: openRequests ?? 0 },
+          { href: "/app/settings/team", label: "Settings" },
+        ]
+      : []),
+  ];
   return (
-    <>
-      <nav className="flex items-center gap-5">
-        <Link href="/app" className="font-semibold">{m.orgName}</Link>
-        <Link href="/app" className="text-sm hover:underline">Dashboard</Link>
-        <Link href="/app/jobs" className="text-sm hover:underline">Jobs</Link>
-        <Link href="/app/candidates" className="text-sm hover:underline">Candidates</Link>
-        {isHr(m) && (
-          <Link href="/app/requests" className="text-sm hover:underline">
-            Data requests{openRequests ? <span className="ml-1 rounded-full bg-amber-100 px-1.5 text-xs font-semibold text-amber-800 dark:bg-amber-950 dark:text-amber-300">{openRequests}</span> : null}
-          </Link>
-        )}
-        {isHr(m) && <Link href="/app/settings/team" className="text-sm hover:underline">Settings</Link>}
+    <header className="mx-auto flex w-full max-w-7xl flex-wrap items-center gap-3 px-4 pt-4 sm:px-6 sm:pt-6">
+      <Link href="/app" className="inline-flex min-h-11 items-center rounded-full border border-ink/60 px-5 text-lg font-medium tracking-tight outline-offset-2 focus-visible:outline-2 focus-visible:outline-accent">
+        {m.orgName}
+      </Link>
+      <nav aria-label="Main" className="order-last w-full overflow-x-auto rounded-full border border-line bg-surface/70 p-1 lg:order-none lg:ml-auto lg:w-auto">
+        <NavLinks items={items} />
       </nav>
-      <div className="flex items-center gap-4 text-sm">
-        <Link href="/app/notifications" className="relative hover:underline"
-          aria-label={unread ? `Notifications, ${unread} unread` : "Notifications"}>
+      <div className="ml-auto flex items-center gap-2 lg:ml-0">
+        <Link href={`/careers/${m.orgSlug}`} className={`hidden sm:inline-flex ${pillBtn}`}>Careers page</Link>
+        <Link href="/app/notifications" className={iconBtn} aria-label={unread ? `Notifications, ${unread} unread` : "Notifications"}>
           <svg aria-hidden viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="1.8">
             <path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.94 1.94 0 0 0 3.4 0" strokeLinecap="round" strokeLinejoin="round" />
           </svg>
           {unread > 0 && (
-            <span className="absolute -right-2 -top-1.5 rounded-full bg-sky-600 px-1.5 text-[10px] font-semibold leading-4 text-white">
+            <span className="absolute -right-1 -top-1 rounded-full bg-accent px-1.5 text-[10px] font-semibold leading-4 text-ink-inverse">
               {unread > 99 ? "99+" : unread}
             </span>
           )}
         </Link>
-        <Link href={`/careers/${m.orgSlug}`} className="text-zinc-600 hover:underline dark:text-zinc-400">
-          Careers page
-        </Link>
-        <span className="text-zinc-500 dark:text-zinc-400">{ROLE_LABEL[m.role]}</span>
-        <form action={signOut}><button className="underline">Sign out</button></form>
+        <form action={signOut}>
+          <button className={pillBtn} title={ROLE_LABEL[m.role]}>Sign out</button>
+        </form>
       </div>
-    </>
+    </header>
   );
 }

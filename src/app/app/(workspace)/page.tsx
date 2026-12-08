@@ -2,10 +2,12 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { connection } from "next/server";
 import { isHr, requireMembership } from "@/lib/auth/membership";
-import { scoreTone } from "@/lib/resume/keywords";
 import { buildOverview, type Bands, type OverviewApp } from "@/lib/resume/overview";
 import { hasCriteria, readCriteria, scoreAcrossJobs, type JobCriteria } from "@/lib/resume/scores";
 import { createClient } from "@/lib/supabase/server";
+import { Badge, ScoreBadge } from "@/components/ui/badge";
+import { Card } from "@/components/ui/card";
+import { Stat } from "@/components/ui/stat";
 
 // Most recent applications to open jobs that are scored for the overview.
 const APP_LIMIT = 1500;
@@ -15,7 +17,7 @@ const APP_LIMIT = 1500;
 // match scores are worked out at request time from the stored CV text.
 export default function DashboardPage() {
   return (
-    <Suspense fallback={<p className="text-zinc-500 dark:text-zinc-400">Loading dashboard…</p>}>
+    <Suspense fallback={<p role="status" aria-busy="true" className="text-ink-muted">Loading dashboard…</p>}>
       <Dashboard />
     </Suspense>
   );
@@ -81,47 +83,133 @@ async function Dashboard() {
   const applicantsOf = new Map(jobs.map((j) => [j.id, j.applicants]));
   const pct = (n: number, d: number) => (d ? `${Math.round((100 * n) / d)}%` : "–");
 
+  const scoredTotal = o.bands.high + o.bands.mid + o.bands.low;
+  const share = (n: number) => (scoredTotal ? Math.max(8, Math.round((100 * n) / scoredTotal)) : 0);
+  const attention = o.unread > 0 || o.unreadable > 0 || o.jobsWithoutCriteria.length > 0;
+
   return (
     <main>
-      <h1 className="mb-6 text-2xl font-semibold tracking-tight">Dashboard</h1>
-      <dl className="mb-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
-        <Stat label="Total candidates" value={<Link href="/app/candidates" className="hover:underline">{candidates.count ?? 0}</Link>} />
-        <Stat label="Active jobs" value={jobs.length} />
-        <Stat label="CVs scored" value={o.scored} note="Open jobs with requirements or keywords" />
-        <Stat label="Average match" value={o.average === null ? "–" : `${o.average}%`} note={o.median === null ? undefined : `Median ${o.median}%`} />
-        <Stat label="Meet all must-haves" value={o.mustHave.scored ? `${o.mustHave.met} of ${o.mustHave.scored}` : "–"}
-          note={o.mustHave.scored ? pct(o.mustHave.met, o.mustHave.scored) : "No must-haves set"} />
-      </dl>
-      <p className="mb-10 max-w-3xl text-sm text-zinc-600 dark:text-zinc-400">
+      <h1 className="text-[28px] font-medium leading-tight tracking-tight sm:text-4xl">Welcome back, {m.orgName}</h1>
+      <p className="mt-2 max-w-2xl text-sm text-ink-muted">
         Match scores compare each CV with the job&apos;s requirements and keywords. They help you sort and compare — they are not a decision.
         {truncated && ` Based on the latest ${APP_LIMIT.toLocaleString("en-MY")} applications.`}
       </p>
 
-      <section aria-labelledby="by-job" className="mb-10">
-        <h2 id="by-job" className="mb-3 font-medium">Match by job</h2>
+      {/* Headline row: score spread as pills (left), KPI numbers (right) */}
+      <div className="mt-8 flex flex-col gap-8 lg:flex-row lg:items-end lg:justify-between">
+        <div className="min-w-0 lg:max-w-xl lg:flex-1">
+          <p className="mb-2 text-sm text-ink-muted">Match spread · {scoredTotal} CVs scored</p>
+          {scoredTotal === 0 ? (
+            <p className="text-sm text-ink-muted">No CVs scored yet.</p>
+          ) : (
+            <>
+              <div aria-hidden className="flex h-12 gap-1.5">
+                <div className="flex items-center rounded-full bg-ink px-4 text-sm text-ink-inverse" style={{ flexGrow: share(o.bands.high) }}>{o.bands.high}</div>
+                <div className="flex items-center rounded-full bg-accent-soft px-4 text-sm text-accent-ink" style={{ flexGrow: share(o.bands.mid) }}>{o.bands.mid}</div>
+                <div className="flex items-center rounded-full border border-line bg-surface px-4 text-sm" style={{ flexGrow: share(o.bands.low) }}>{o.bands.low}</div>
+              </div>
+              <p className="mt-2 text-xs tabular-nums text-ink-muted">
+                {o.bands.high} high (70%+) · {o.bands.mid} mid (40–69%) · {o.bands.low} low (under 40%)
+              </p>
+            </>
+          )}
+        </div>
+        <dl className="grid grid-cols-2 gap-x-8 gap-y-6 sm:grid-cols-4">
+          <Stat label="Candidates" value={<Link href="/app/candidates" className="hover:underline">{candidates.count ?? 0}</Link>} />
+          <Stat label="Active jobs" value={jobs.length} />
+          <Stat label="Average match" value={o.average === null ? "–" : `${o.average}%`} note={o.median === null ? undefined : `Median ${o.median}%`} />
+          <Stat label="Meet all must-haves" value={o.mustHave.scored ? `${o.mustHave.met}/${o.mustHave.scored}` : "–"}
+            note={o.mustHave.scored ? pct(o.mustHave.met, o.mustHave.scored) : "No must-haves set"} />
+        </dl>
+      </div>
+
+      <div className="mt-10 grid gap-6 lg:grid-cols-3">
+        <Card id="top" title="Top matches" hint="Highest-scoring candidates still at the first stages, across all open jobs." href="/app/candidates" hrefLabel="Open all candidates" className="lg:col-span-2">
+          {o.top.length === 0 ? (
+            <p className="text-sm text-ink-muted">No scored candidates waiting for review.</p>
+          ) : (
+            <ol className="divide-y divide-line">
+              {o.top.map((t) => (
+                <li key={t.applicationId} className="flex min-h-12 items-start justify-between gap-3 py-3">
+                  <div className="min-w-0">
+                    <Link href={`/app/candidates/${t.candidateId}`} className="font-medium hover:underline">{t.name}</Link>
+                    <p className="text-xs text-ink-muted">{t.jobTitle} · {t.stageName}</p>
+                    <p className={`text-xs ${t.missingMustHaves.length ? "text-red-700 dark:text-red-400" : "text-emerald-700 dark:text-emerald-400"}`}>
+                      {t.missingMustHaves.length ? `Missing: ${t.missingMustHaves.join(", ")}` : "All must-haves met"}
+                    </p>
+                  </div>
+                  <ScoreBadge score={t.score} />
+                </li>
+              ))}
+            </ol>
+          )}
+        </Card>
+
+        {/* Dark block, like the reference's task list */}
+        <section aria-labelledby="attention" className="rounded-3xl border border-line bg-ink p-5 text-ink-inverse shadow-card sm:p-6">
+          <div className="flex items-baseline justify-between gap-3">
+            <h2 id="attention" className="text-xl font-medium tracking-tight">Needs attention</h2>
+            <span className="text-3xl font-light tabular-nums">{o.unread + o.unreadable + o.jobsWithoutCriteria.length}</span>
+          </div>
+          {!attention ? (
+            <p className="mt-5 text-sm opacity-80">Nothing right now. Every CV for an open job has been read and scored.</p>
+          ) : (
+            <ul className="mt-5 space-y-3 text-sm [&_a]:underline">
+              {o.unread > 0 && (
+                <li className="rounded-2xl bg-ink-inverse/10 p-3">
+                  <span className="font-medium">{o.unread} {o.unread === 1 ? "CV hasn't" : "CVs haven't"} been read yet.</span>{" "}
+                  Open the job&apos;s insights and choose Read CVs:{" "}
+                  {o.jobs.filter((j) => j.unread).map((j, i) => (
+                    <span key={j.id}>{i > 0 && ", "}<Link href={`/app/jobs/${j.id}/insights`}>{j.title}</Link> ({j.unread})</span>
+                  ))}
+                </li>
+              )}
+              {o.unreadable > 0 && (
+                <li className="rounded-2xl bg-ink-inverse/10 p-3">
+                  <span className="font-medium">{o.unreadable} {o.unreadable === 1 ? "CV has" : "CVs have"} no readable text</span>{" "}
+                  (often a scanned image), so {o.unreadable === 1 ? "it isn't" : "they aren't"} scored. Open the file to read {o.unreadable === 1 ? "it" : "them"}:{" "}
+                  {o.jobs.filter((j) => j.unreadable).map((j, i) => (
+                    <span key={j.id}>{i > 0 && ", "}<Link href={`/app/candidates?job=${j.id}`}>{j.title}</Link> ({j.unreadable})</span>
+                  ))}
+                </li>
+              )}
+              {o.jobsWithoutCriteria.length > 0 && (
+                <li className="rounded-2xl bg-ink-inverse/10 p-3">
+                  <span className="font-medium">{o.jobsWithoutCriteria.length} open {o.jobsWithoutCriteria.length === 1 ? "job has" : "jobs have"} no requirements</span>, so {o.jobsWithoutCriteria.length === 1 ? "its" : "their"} CVs aren&apos;t scored:{" "}
+                  {o.jobsWithoutCriteria.map((j, i) => (
+                    <span key={j.id}>{i > 0 && ", "}{hr ? <Link href={`/app/jobs/${j.id}/insights`}>{j.title}</Link> : j.title}</span>
+                  ))}
+                </li>
+              )}
+            </ul>
+          )}
+        </section>
+      </div>
+
+      <Card id="by-job" title="Match by job" hint="How well each open job's CVs fit its requirements." href="/app/jobs" hrefLabel="Open all jobs" className="mt-6">
         {jobs.length === 0 ? (
-          <p className="text-zinc-600 dark:text-zinc-400">No published jobs yet.</p>
+          <p className="text-sm text-ink-muted">No published jobs yet.</p>
         ) : (
-          <div className="overflow-x-auto rounded-lg border border-zinc-200 dark:border-zinc-800">
+          <div className="-mx-5 overflow-x-auto sm:-mx-6">
             <table className="w-full min-w-[46rem] text-sm">
               <caption className="sr-only">Resume match by active job</caption>
-              <thead className="bg-zinc-50 text-left text-xs text-zinc-600 dark:bg-zinc-900 dark:text-zinc-400">
+              <thead className="bg-surface-muted text-left text-xs text-ink-muted">
                 <tr>
-                  <th scope="col" className="px-4 py-2 font-medium">Job</th>
-                  <th scope="col" className="px-3 py-2 text-right font-medium">Applicants</th>
-                  <th scope="col" className="px-3 py-2 text-right font-medium">CVs scored</th>
-                  <th scope="col" className="px-3 py-2 text-right font-medium">Average</th>
-                  <th scope="col" className="px-3 py-2 text-right font-medium">Median</th>
-                  <th scope="col" className="px-3 py-2 text-right font-medium">Meet must-haves</th>
-                  <th scope="col" className="px-4 py-2 font-medium">Spread</th>
+                  <th scope="col" className="px-5 py-3 font-medium sm:px-6">Job</th>
+                  <th scope="col" className="px-3 py-3 text-right font-medium">Applicants</th>
+                  <th scope="col" className="px-3 py-3 text-right font-medium">CVs scored</th>
+                  <th scope="col" className="px-3 py-3 text-right font-medium">Average</th>
+                  <th scope="col" className="px-3 py-3 text-right font-medium">Median</th>
+                  <th scope="col" className="px-3 py-3 text-right font-medium">Meet must-haves</th>
+                  <th scope="col" className="px-5 py-3 font-medium sm:px-6">Spread</th>
                 </tr>
               </thead>
               <tbody>
                 {o.jobs.map((j) => (
-                  <tr key={j.id} className="border-t border-zinc-200 align-top dark:border-zinc-800">
-                    <th scope="row" className="px-4 py-3 text-left font-normal">
+                  <tr key={j.id} className="min-h-12 border-t border-line align-top">
+                    <th scope="row" className="px-5 py-3 text-left font-normal sm:px-6">
                       <Link href={`/app/jobs/${j.id}/insights`} className="font-medium hover:underline">{j.title}</Link>
-                      <span className="block text-xs text-zinc-600 dark:text-zinc-400">
+                      <span className="block text-xs text-ink-muted">
                         {j.location && <>{j.location} · </>}
                         <Link href={`/app/jobs/${j.id}/pipeline`} className="underline">Pipeline</Link>
                       </span>
@@ -133,18 +221,16 @@ async function Dashboard() {
                           {j.scored}
                           {j.unread > 0 && <span className="block text-xs text-amber-800 dark:text-amber-300">{j.unread} not read yet</span>}
                         </td>
-                        <td className="px-3 py-3 text-right">
-                          {j.average === null ? "–" : <span className={`rounded-full px-2 py-0.5 font-semibold tabular-nums ${scoreTone(j.average)}`}>{j.average}%</span>}
-                        </td>
+                        <td className="px-3 py-3 text-right">{j.average === null ? "–" : <ScoreBadge score={j.average} />}</td>
                         <td className="px-3 py-3 text-right tabular-nums">{j.median === null ? "–" : `${j.median}%`}</td>
                         <td className="px-3 py-3 text-right tabular-nums">
-                          {j.mustHave.scored ? <>{j.mustHave.met} of {j.mustHave.scored}</> : <span className="text-zinc-600 dark:text-zinc-400">none set</span>}
+                          {j.mustHave.scored ? <>{j.mustHave.met} of {j.mustHave.scored}</> : <span className="text-ink-muted">none set</span>}
                         </td>
-                        <td className="px-4 py-3"><Spread bands={j.bands} /></td>
+                        <td className="px-5 py-3 sm:px-6"><Spread bands={j.bands} /></td>
                       </>
                     ) : (
-                      <td colSpan={5} className="px-3 py-3 text-zinc-600 dark:text-zinc-400">
-                        No requirements set.{" "}
+                      <td colSpan={5} className="px-3 py-3 text-ink-muted">
+                        <Badge tone="warning">No requirements</Badge>{" "}
                         {hr && <Link href={`/app/jobs/${j.id}/insights`} className="underline">Set requirements</Link>}
                       </td>
                     )}
@@ -155,105 +241,32 @@ async function Dashboard() {
           </div>
         )}
         {o.scored > 0 && (
-          <p className="mt-2 flex flex-wrap gap-4 text-xs text-zinc-600 dark:text-zinc-400">
+          <p className="mt-4 flex flex-wrap gap-4 text-xs text-ink-muted">
             <span><Swatch c="bg-emerald-500" />High: 70% or more</span>
             <span><Swatch c="bg-amber-400" />Mid: 40–69%</span>
             <span><Swatch c="bg-zinc-400 dark:bg-zinc-500" />Low: under 40%</span>
           </p>
         )}
-      </section>
-
-      <div className="grid gap-6 lg:grid-cols-2">
-        <section aria-labelledby="top" className="rounded-lg border border-zinc-200 p-5 dark:border-zinc-800">
-          <h2 id="top" className="font-semibold">Top matches waiting for review</h2>
-          <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">Highest-scoring candidates still at the first stages, across all open jobs.</p>
-          {o.top.length === 0 ? (
-            <p className="mt-4 text-sm text-zinc-600 dark:text-zinc-400">No scored candidates waiting for review.</p>
-          ) : (
-            <ol className="mt-4 divide-y divide-zinc-200 dark:divide-zinc-800">
-              {o.top.map((t) => (
-                <li key={t.applicationId} className="flex items-start justify-between gap-3 py-2.5">
-                  <div className="min-w-0">
-                    <Link href={`/app/candidates/${t.candidateId}`} className="font-medium hover:underline">{t.name}</Link>
-                    <p className="text-xs text-zinc-600 dark:text-zinc-400">{t.jobTitle} · {t.stageName}</p>
-                    <p className={`text-xs ${t.missingMustHaves.length ? "text-red-700 dark:text-red-400" : "text-emerald-700 dark:text-emerald-400"}`}>
-                      {t.missingMustHaves.length ? `Missing: ${t.missingMustHaves.join(", ")}` : "All must-haves met"}
-                    </p>
-                  </div>
-                  <span className={`shrink-0 rounded-full px-2 py-0.5 text-sm font-semibold tabular-nums ${scoreTone(t.score)}`}>
-                    {t.score}%<span className="sr-only"> match</span>
-                  </span>
-                </li>
-              ))}
-            </ol>
-          )}
-        </section>
-
-        <section aria-labelledby="attention" className="rounded-lg border border-zinc-200 p-5 dark:border-zinc-800">
-          <h2 id="attention" className="font-semibold">Needs attention</h2>
-          {o.unread === 0 && o.unreadable === 0 && o.jobsWithoutCriteria.length === 0 ? (
-            <p className="mt-4 text-sm text-zinc-600 dark:text-zinc-400">Nothing right now. Every CV for an open job has been read and scored.</p>
-          ) : (
-            <ul className="mt-4 space-y-3 text-sm">
-              {o.unread > 0 && (
-                <li>
-                  <span className="font-medium">{o.unread} {o.unread === 1 ? "CV hasn't" : "CVs haven't"} been read yet.</span>{" "}
-                  Open the job&apos;s insights and choose Read CVs:{" "}
-                  {o.jobs.filter((j) => j.unread).map((j, i) => (
-                    <span key={j.id}>{i > 0 && ", "}<Link href={`/app/jobs/${j.id}/insights`} className="underline">{j.title}</Link> ({j.unread})</span>
-                  ))}
-                </li>
-              )}
-              {o.unreadable > 0 && (
-                <li>
-                  <span className="font-medium">{o.unreadable} {o.unreadable === 1 ? "CV has" : "CVs have"} no readable text</span>{" "}
-                  (often a scanned image), so {o.unreadable === 1 ? "it isn't" : "they aren't"} scored. Open the file to read {o.unreadable === 1 ? "it" : "them"}:{" "}
-                  {o.jobs.filter((j) => j.unreadable).map((j, i) => (
-                    <span key={j.id}>{i > 0 && ", "}<Link href={`/app/candidates?job=${j.id}`} className="underline">{j.title}</Link> ({j.unreadable})</span>
-                  ))}
-                </li>
-              )}
-              {o.jobsWithoutCriteria.length > 0 && (
-                <li>
-                  <span className="font-medium">{o.jobsWithoutCriteria.length} open {o.jobsWithoutCriteria.length === 1 ? "job has" : "jobs have"} no requirements</span>, so {o.jobsWithoutCriteria.length === 1 ? "its" : "their"} CVs aren&apos;t scored:{" "}
-                  {o.jobsWithoutCriteria.map((j, i) => (
-                    <span key={j.id}>{i > 0 && ", "}{hr ? <Link href={`/app/jobs/${j.id}/insights`} className="underline">{j.title}</Link> : j.title}</span>
-                  ))}
-                </li>
-              )}
-            </ul>
-          )}
-        </section>
-      </div>
+      </Card>
     </main>
   );
 }
 
-function Stat({ label, value, note }: { label: string; value: React.ReactNode; note?: string }) {
-  return (
-    <div className="rounded-lg border border-zinc-200 p-4 dark:border-zinc-800">
-      <dt className="text-sm text-zinc-600 dark:text-zinc-400">{label}</dt>
-      <dd className="mt-1 text-3xl font-semibold tabular-nums">{value}</dd>
-      {note && <dd className="mt-1 text-xs text-zinc-600 dark:text-zinc-400">{note}</dd>}
-    </div>
-  );
-}
-
-const Swatch = ({ c }: { c: string }) => <span aria-hidden className={`mr-1 inline-block h-2 w-3 rounded-sm align-middle ${c}`} />;
+const Swatch = ({ c }: { c: string }) => <span aria-hidden className={`mr-1 inline-block h-2 w-3 rounded-full align-middle ${c}`} />;
 
 /** Share of scored CVs in each band; the counts are written out, the bar is decoration. */
 function Spread({ bands }: { bands: Bands }) {
   const total = bands.high + bands.mid + bands.low;
-  if (!total) return <span className="text-zinc-600 dark:text-zinc-400">–</span>;
+  if (!total) return <span className="text-ink-muted">–</span>;
   const w = (n: number) => `${(100 * n) / total}%`;
   return (
     <div className="min-w-32">
-      <div aria-hidden className="flex h-2 overflow-hidden rounded-full bg-zinc-100 dark:bg-zinc-800">
+      <div aria-hidden className="flex h-2 overflow-hidden rounded-full bg-surface-muted">
         <div className="bg-emerald-500" style={{ width: w(bands.high) }} />
         <div className="bg-amber-400" style={{ width: w(bands.mid) }} />
         <div className="bg-zinc-400 dark:bg-zinc-500" style={{ width: w(bands.low) }} />
       </div>
-      <p className="mt-1 text-xs tabular-nums text-zinc-600 dark:text-zinc-400">
+      <p className="mt-1 text-xs tabular-nums text-ink-muted">
         {bands.high} high · {bands.mid} mid · {bands.low} low
       </p>
     </div>

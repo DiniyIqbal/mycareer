@@ -42,7 +42,7 @@ function toCards(rows: Row[], timeZone: string, scores: Map<string, AppScore>): 
 
 export default function PipelinePage(props: Props) {
   return (
-    <Suspense fallback={<p className="text-zinc-500 dark:text-zinc-400">Loading pipeline…</p>}>
+    <Suspense fallback={<p role="status" aria-busy="true" className="text-ink-muted">Loading pipeline…</p>}>
       <Pipeline params={props.params} />
     </Suspense>
   );
@@ -75,16 +75,16 @@ async function Pipeline({ params }: Pick<Props, "params">) {
 
   return (
     <main>
-      <Link href={`/app/jobs/${job.id}`} className="text-sm text-zinc-500 dark:text-zinc-400 hover:underline">← Job details</Link>
+      <Link href={`/app/jobs/${job.id}`} className="text-sm text-ink-muted hover:underline">← Job details</Link>
       <div className="mb-6 mt-2 flex flex-wrap items-baseline justify-between gap-3">
-        <h1 className="text-2xl font-semibold tracking-tight">{job.title}: pipeline</h1>
-        <span className="flex gap-4 text-sm">
-          <Link href={`/app/jobs/${job.id}/insights`} className="underline">Resume insights</Link>
-          <Link href={`/app/candidates?job=${job.id}`} className="underline">List view</Link>
+        <h1 className="text-[28px] font-medium leading-tight tracking-tight">{job.title}: pipeline</h1>
+        <span className="flex flex-wrap gap-2 text-sm">
+          <Link href={`/app/jobs/${job.id}/insights`} className="inline-flex min-h-11 items-center rounded-full border border-line bg-surface px-4 font-medium hover:bg-surface-muted">Resume insights</Link>
+          <Link href={`/app/candidates?job=${job.id}`} className="inline-flex min-h-11 items-center rounded-full border border-line bg-surface px-4 font-medium hover:bg-surface-muted">List view</Link>
         </span>
       </div>
       {job.automations_paused && (
-        <p className="mb-4 rounded-md border border-amber-300 bg-amber-50 p-3 text-sm dark:border-amber-900 dark:bg-amber-950">
+        <p className="mb-4 rounded-2xl bg-amber-100 p-3 text-sm text-amber-900 dark:bg-amber-950 dark:text-amber-200">
           Automatic emails are paused for this job. Moving candidates will not email them.
         </p>
       )}
