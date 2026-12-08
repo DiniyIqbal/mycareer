@@ -7,6 +7,7 @@ import { formatDate, formatDateTime } from "@/lib/dates";
 import { memberName as displayName, type Mentionable } from "@/lib/notes/mentions";
 import { createClient } from "@/lib/supabase/server";
 import { sourceLabel, StageBadge } from "../stage-badge";
+import { Interviews, type InterviewView } from "./interviews";
 import { Notes, type NoteView } from "./notes";
 import { ResumeMatch, type MatchSummary } from "./resume-match";
 import { hasCriteria, readCriteria, scoreText } from "@/lib/resume/scores";
@@ -90,7 +91,7 @@ async function Candidate({ params }: Pick<Props, "params">) {
   const apps = (appsRes.data ?? []) as unknown as Application[];
   const appIds = apps.map((a) => a.id);
   const fileIds = apps.map((a) => a.resume_file_id).filter((x): x is string => !!x);
-  const [historyRes, messagesRes, consentRes, notesRes, textsRes] = await Promise.all([
+  const [historyRes, messagesRes, consentRes, notesRes, textsRes, interviewsRes] = await Promise.all([
     supabase
       .from("stage_history")
       .select("id, application_id, from_stage_id, to_stage_id, changed_by, reason, changed_at")
@@ -113,8 +114,9 @@ async function Candidate({ params }: Pick<Props, "params">) {
       .order("created_at", { ascending: true }),
     // Resume text, with the same access rules as the file (RLS).
     supabase.from("resume_texts").select("file_id, status, body").in("file_id", fileIds),
+    supabase.from("interviews").select("id, application_id, scheduled_at, mode, location, interviewer_id, status").in("application_id", appIds).order("scheduled_at", { ascending: false }),
   ]);
-  for (const r of [historyRes, messagesRes, consentRes, notesRes, textsRes]) if (r.error) throw r.error;
+  for (const r of [historyRes, messagesRes, consentRes, notesRes, textsRes, interviewsRes]) if (r.error) throw r.error;
   const texts = new Map((textsRes.data ?? []).map((t) => [t.file_id, t]));
   const now = new Date();
   // Derived results only; the CV lines behind them load in the audited resume view.
@@ -138,6 +140,11 @@ async function Candidate({ params }: Pick<Props, "params">) {
   const stageName = new Map((stagesRes.data ?? []).map((s) => [s.id, s.name]));
   const memberName = new Map((membersRes.data ?? []).map((x) => [x.user_id, displayName(x)]));
   const mentionable: Mentionable[] = (membersRes.data ?? []).map((x) => ({ id: x.user_id, name: displayName(x) }));
+  const interviewViews = (appId: string): InterviewView[] =>
+    byApp(interviewsRes.data, appId).map((i) => ({
+      id: i.id, whenLabel: formatDateTime(i.scheduled_at, tz), mode: i.mode, location: i.location,
+      interviewerName: i.interviewer_id ? memberName.get(i.interviewer_id) ?? "Former member" : null, status: i.status,
+    }));
   const noteViews = (appId: string): NoteView[] =>
     byApp(notesRes.data, appId).map((n) => ({
       id: n.id,
@@ -223,6 +230,10 @@ async function Candidate({ params }: Pick<Props, "params">) {
                         ))}
                       </dl>
                     )}
+                  </Block>
+
+                  <Block title="Interviews">
+                    <Interviews applicationId={a.id} interviews={interviewViews(a.id)} members={mentionable} canSchedule={isHr(m)} />
                   </Block>
 
                   <Block title="Notes">

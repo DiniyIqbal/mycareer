@@ -43,6 +43,18 @@ async function Dashboard() {
   if (jobsRes.error) throw jobsRes.error;
   if (stagesRes.error) throw stagesRes.error;
 
+  // Upcoming interviews: RLS limits hiring managers to their assigned jobs.
+  const interviewsRes = await supabase
+    .from("interviews")
+    .select("id, scheduled_at, mode, location, applications(candidate_id, candidates(full_name), jobs(title))")
+    .eq("org_id", m.orgId)
+    .eq("status", "scheduled")
+    .gte("ends_at", new Date().toISOString())
+    .order("scheduled_at", { ascending: true })
+    .limit(6);
+  if (interviewsRes.error) throw interviewsRes.error;
+  const upcoming = interviewsRes.data;
+
   const jobs = jobsRes.data.map((j) => {
     const criteria = readCriteria(j);
     return {
@@ -124,6 +136,38 @@ async function Dashboard() {
       </div>
 
       <div className="mt-10 grid gap-6 lg:grid-cols-3">
+        <Card id="interviews" title="Upcoming interviews" hint="Scheduled interviews, soonest first." href="/app/candidates" hrefLabel="Open candidates to schedule more" className="lg:col-span-2">
+          {upcoming.length === 0 ? (
+            <p className="text-sm text-ink-muted">
+              No interviews scheduled. Open a candidate and choose Schedule interview to add one.
+            </p>
+          ) : (
+            <ol className="divide-y divide-line">
+              {upcoming.map((i) => {
+                const start = new Date(i.scheduled_at);
+                const part = (o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat("en-MY", { timeZone: m.orgTimezone, ...o }).format(start);
+                const app = i.applications as unknown as { candidate_id: string; candidates: { full_name: string } | null; jobs: { title: string } | null } | null;
+                return (
+                  <li key={i.id} className="flex min-h-12 items-center gap-4 py-3">
+                    <div aria-hidden className="flex size-14 shrink-0 flex-col items-center justify-center rounded-2xl bg-accent-soft text-accent-ink">
+                      <span className="text-xl font-light leading-none tabular-nums">{part({ day: "numeric" })}</span>
+                      <span className="text-xs">{part({ month: "short" })}</span>
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <Link href={`/app/candidates/${app?.candidate_id}`} className="font-medium hover:underline">{app?.candidates?.full_name ?? "Candidate"}</Link>
+                      <p className="truncate text-xs text-ink-muted">{app?.jobs?.title}{i.location ? ` · ${i.location}` : ""}</p>
+                    </div>
+                    <div className="shrink-0 text-right">
+                      <p className="text-sm tabular-nums"><span className="sr-only">{part({ day: "numeric", month: "short", year: "numeric" })}, </span>{part({ hour: "numeric", minute: "2-digit" })}</p>
+                      <Badge tone="info">{{ in_person: "In person", video: "Video", phone: "Phone" }[i.mode as string] ?? "Interview"}</Badge>
+                    </div>
+                  </li>
+                );
+              })}
+            </ol>
+          )}
+        </Card>
+
         <Card id="top" title="Top matches" hint="Highest-scoring candidates still at the first stages, across all open jobs." href="/app/candidates" hrefLabel="Open all candidates" className="lg:col-span-2">
           {o.top.length === 0 ? (
             <p className="text-sm text-ink-muted">No scored candidates waiting for review.</p>
@@ -146,7 +190,7 @@ async function Dashboard() {
         </Card>
 
         {/* Dark block, like the reference's task list */}
-        <section aria-labelledby="attention" className="rounded-3xl border border-line bg-ink p-5 text-ink-inverse shadow-card sm:p-6">
+        <section aria-labelledby="attention" className="lg:row-span-2 rounded-3xl border border-line bg-ink p-5 text-ink-inverse shadow-card sm:p-6">
           <div className="flex items-baseline justify-between gap-3">
             <h2 id="attention" className="text-xl font-medium tracking-tight">Needs attention</h2>
             <span className="text-3xl font-light tabular-nums">{o.unread + o.unreadable + o.jobsWithoutCriteria.length}</span>

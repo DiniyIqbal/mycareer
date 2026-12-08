@@ -1,0 +1,72 @@
+"use server";
+
+import { refresh } from "next/cache";
+import { z } from "zod";
+import { writeAudit } from "@/lib/audit";
+import { isHr, requireMembership } from "@/lib/auth/membership";
+import { zonedTimeToIso } from "@/lib/dates";
+import { createClient } from "@/lib/supabase/server";
+
+export type InterviewResult = { ok: true } | { ok: false; error: string };
+
+const scheduleInput = z.object({
+  applicationId: z.uuid(),
+  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Choose a date"),
+  time: z.string().regex(/^\d{2}:\d{2}$/, "Choose a start time"),
+  minutes: z.number().int().min(15, "Interviews are at least 15 minutes").max(480, "Interviews are at most 8 hours"),
+  mode: z.enum(["in_person", "video", "phone"]),
+  location: z.string().trim().max(300, "Keep the location under 300 characters").optional(),
+  interviewerId: z.uuid().optional(),
+});
+
+/** HR schedules an interview. Times are entered in the organisation's time zone. */
+export async function scheduleInterview(input: z.input<typeof scheduleInput>): Promise<InterviewResult> {
+  const m = await requireMembership();
+  if (!isHr(m)) return { ok: false, error: "Only recruiters and admins can schedule interviews." };
+  const parsed = scheduleInput.safeParse(input);
+  if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "Check the interview details." };
+  const v = parsed.data;
+
+  const [h, min] = v.time.split(":").map(Number);
+  const start = zonedTimeToIso(v.date, h, min, 0, m.orgTimezone);
+  if (Number.isNaN(Date.parse(start))) return { ok: false, error: "That date or time is not valid." };
+  if (Date.parse(start) < Date.now()) return { ok: false, error: "Choose a time in the future." };
+  const end = new Date(Date.parse(start) + v.minutes * 60_000).toISOString();
+
+  const supabase = await createClient();
+  // RLS: only returns applications in this organisation.
+  const { data: app, error: appError } = await supabase
+    .from("applications").select("id").eq("id", v.applicationId).eq("org_id", m.orgId).maybeSingle();
+  if (appError) throw appError;
+  if (!app) return { ok: false, error: "This application is no longer available." };
+
+  const { data, error } = await supabase
+    .from("interviews")
+    .insert({
+      org_id: m.orgId, application_id: v.applicationId, interviewer_id: v.interviewerId ?? null,
+      scheduled_at: start, ends_at: end, mode: v.mode, location: v.location || null, created_by: m.userId,
+    })
+    .select("id").single();
+  if (error) {
+    console.error("[interviews] insert failed:", error);
+    return { ok: false, error: "The interview could not be saved. Check the details and try again." };
+  }
+  await writeAudit({ orgId: m.orgId, actorId: m.userId, action: "interview.scheduled", entity: "interview", entityId: data.id });
+  refresh();
+  return { ok: true };
+}
+
+/** Cancel a scheduled interview (kept on record with status "cancelled"). */
+export async function cancelInterview(input: { interviewId: string }): Promise<InterviewResult> {
+  const m = await requireMembership();
+  if (!isHr(m)) return { ok: false, error: "Only recruiters and admins can cancel interviews." };
+  if (!z.uuid().safeParse(input.interviewId).success) return { ok: false, error: "Invalid interview." };
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("interviews").update({ status: "cancelled" })
+    .eq("id", input.interviewId).eq("org_id", m.orgId).eq("status", "scheduled").select("id");
+  if (error || !data?.length) return { ok: false, error: "The interview could not be cancelled. Refresh and try again." };
+  await writeAudit({ orgId: m.orgId, actorId: m.userId, action: "interview.cancelled", entity: "interview", entityId: input.interviewId });
+  refresh();
+  return { ok: true };
+}
