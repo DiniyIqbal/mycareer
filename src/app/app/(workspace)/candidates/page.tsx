@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { isHr, requireMembership } from "@/lib/auth/membership";
 import { formatDate } from "@/lib/dates";
 import { createClient } from "@/lib/supabase/server";
+import { EmptyState, ListSkeleton } from "@/components/ui/states";
 import { sourceLabel, StageBadge } from "./stage-badge";
 
 const PAGE_SIZE = 50;
@@ -23,8 +24,8 @@ type Row = {
 export default function CandidatesPage(props: Props) {
   return (
     <main>
-      <h1 className="mb-6 text-2xl font-semibold tracking-tight">Candidates</h1>
-      <Suspense fallback={<p className="text-zinc-500 dark:text-zinc-400">Loading candidates…</p>}>
+      <h1 className="mb-6 text-[28px] font-medium leading-tight tracking-tight sm:text-3xl">Candidates</h1>
+      <Suspense fallback={<ListSkeleton />}>
         <Candidates searchParams={props.searchParams} />
       </Suspense>
     </main>
@@ -94,16 +95,16 @@ async function Candidates({ searchParams }: Pick<Props, "searchParams">) {
 
   return (
     <>
-      <form method="get" action="/app/candidates" className="mb-4 flex flex-wrap items-end gap-3">
+      <form method="get" action="/app/candidates" className="mb-5 flex flex-wrap items-end gap-3 rounded-3xl border border-line bg-surface p-4 shadow-card sm:p-5">
         <label className="flex min-w-48 flex-1 flex-col text-sm">
-          <span className="mb-1 font-medium">Search</span>
+          <span className="mb-1.5 font-medium">Search</span>
           <input name="q" type="search" defaultValue={q} placeholder="Name or email"
-            className="rounded-md border border-zinc-300 bg-white px-3 py-2 dark:border-zinc-700 dark:bg-zinc-900" />
+            className="min-h-11 rounded-xl border border-line bg-surface px-3.5 text-sm text-ink placeholder:text-ink-muted" />
         </label>
-        <label className="flex min-w-48 flex-col text-sm">
-          <span className="mb-1 font-medium">Job</span>
+        <label className="flex min-w-48 flex-1 flex-col text-sm sm:flex-none">
+          <span className="mb-1.5 font-medium">Job</span>
           <select name="job" defaultValue={jobId}
-            className="rounded-md border border-zinc-300 bg-white px-3 py-2 dark:border-zinc-700 dark:bg-zinc-900">
+            className="min-h-11 rounded-xl border border-line bg-surface px-3 text-sm text-ink">
             <option value="">All jobs</option>
             {(jobs.data ?? []).map((j) => (
               <option key={j.id} value={j.id}>{j.title}{j.status !== "published" ? ` (${j.status})` : ""}</option>
@@ -112,16 +113,20 @@ async function Candidates({ searchParams }: Pick<Props, "searchParams">) {
         </label>
         {stageId && <input type="hidden" name="stage" value={stageId} />}
         {isHr(m) && (
-          <label className="flex items-center gap-2 py-2 text-sm">
-            <input type="checkbox" name="pool" value="1" defaultChecked={poolOnly} className="size-4" />
+          <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-xl px-2 text-sm">
+            <input type="checkbox" name="pool" value="1" defaultChecked={poolOnly} className="size-4 accent-accent" />
             Talent pool only
           </label>
         )}
-        <button className="rounded-md bg-zinc-900 px-4 py-2 font-medium text-white dark:bg-white dark:text-zinc-900">Filter</button>
-        {filtered && <Link href="/app/candidates" className="py-2 text-sm underline">Clear</Link>}
+        <button className="inline-flex min-h-11 cursor-pointer items-center rounded-full bg-accent px-5 text-sm font-medium text-ink-inverse transition-colors hover:bg-accent-strong">Filter</button>
+        {filtered && (
+          <Link href="/app/candidates" className="inline-flex min-h-11 items-center rounded-full px-3 text-sm font-medium text-ink-muted underline underline-offset-2 hover:text-ink">
+            Clear filters
+          </Link>
+        )}
       </form>
 
-      <nav aria-label="Stage" className="mb-4 flex flex-wrap gap-2">
+      <nav aria-label="Stage" className="mb-5 flex flex-wrap gap-2">
         <StageChip href={href({ stage: "", page: "" })} active={!stageId} label="All" count={totalInScope} />
         {(stages.data ?? []).map((s) => (
           <StageChip key={s.id} href={href({ stage: s.id, page: "" })} active={s.id === stageId}
@@ -130,41 +135,45 @@ async function Candidates({ searchParams }: Pick<Props, "searchParams">) {
       </nav>
 
       {data.length === 0 ? (
-        <p className="py-8 text-zinc-600 dark:text-zinc-400">
-          {filtered ? "No candidates match these filters." : "No applications yet. They appear here as soon as someone applies on your careers page."}
-        </p>
+        <EmptyState
+          title={filtered ? "No candidates match these filters" : "No applications yet"}
+          description={filtered ? "Try clearing or adjusting your search, job, or stage filters." : "Applications appear here as soon as someone applies on your careers page."}
+          actionHref={filtered ? "/app/candidates" : undefined}
+          actionLabel={filtered ? "Clear filters" : undefined}
+        />
       ) : (
-        <div className="overflow-x-auto rounded-lg border border-zinc-200 dark:border-zinc-800">
-          <table className="w-full text-left text-sm">
-            <thead className="bg-zinc-50 text-zinc-600 dark:bg-zinc-900 dark:text-zinc-400">
+        <div className="overflow-x-auto rounded-3xl border border-line bg-surface shadow-card">
+          <table className="w-full min-w-[40rem] text-left text-sm">
+            <caption className="sr-only">Candidate applications</caption>
+            <thead className="bg-surface-muted text-xs text-ink-muted">
               <tr>
-                <th scope="col" className="px-4 py-2 font-medium">Candidate</th>
-                <th scope="col" className="px-4 py-2 font-medium">Job</th>
-                <th scope="col" className="px-4 py-2 font-medium">Stage</th>
-                <th scope="col" className="px-4 py-2 font-medium">Applied</th>
-                <th scope="col" className="hidden px-4 py-2 font-medium sm:table-cell">Source</th>
+                <th scope="col" className="px-5 py-3 font-medium">Candidate</th>
+                <th scope="col" className="px-4 py-3 font-medium">Job</th>
+                <th scope="col" className="px-4 py-3 font-medium">Stage</th>
+                <th scope="col" className="px-4 py-3 font-medium">Applied</th>
+                <th scope="col" className="hidden px-5 py-3 font-medium sm:table-cell">Source</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-zinc-200 dark:divide-zinc-800">
+            <tbody className="divide-y divide-line">
               {data.map((a) => (
-                <tr key={a.id} className="hover:bg-zinc-50 dark:hover:bg-zinc-900">
-                  <td className="px-4 py-3">
-                    <Link href={`/app/candidates/${a.candidate_id}#application-${a.id}`} className="font-medium hover:underline">
+                <tr key={a.id} className="min-h-12 transition-colors hover:bg-surface-muted/50">
+                  <td className="px-5 py-3.5">
+                    <Link href={`/app/candidates/${a.candidate_id}#application-${a.id}`} className="font-medium text-ink hover:text-accent-strong hover:underline dark:hover:text-accent">
                       {a.candidates?.full_name}
                     </Link>
                     {inPool.has(a.candidate_id) && (
-                      <span className="ml-2 rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-medium text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
+                      <span className="ml-2 inline-flex items-center rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-medium text-emerald-900 dark:bg-emerald-950 dark:text-emerald-200">
                         Talent pool
                       </span>
                     )}
-                    <p className="text-zinc-500 dark:text-zinc-400">{a.candidates?.email}</p>
+                    <p className="mt-0.5 text-xs text-ink-muted">{a.candidates?.email}</p>
                   </td>
-                  <td className="px-4 py-3">{a.jobs?.title}</td>
-                  <td className="px-4 py-3">
+                  <td className="px-4 py-3.5">{a.jobs?.title}</td>
+                  <td className="px-4 py-3.5">
                     {a.pipeline_stages && <StageBadge name={a.pipeline_stages.name} kind={a.pipeline_stages.kind} />}
                   </td>
-                  <td className="whitespace-nowrap px-4 py-3 tabular-nums">{formatDate(a.submitted_at, m.orgTimezone)}</td>
-                  <td className="hidden px-4 py-3 text-zinc-600 sm:table-cell dark:text-zinc-400">{sourceLabel(a.source)}</td>
+                  <td className="whitespace-nowrap px-4 py-3.5 tabular-nums text-ink-muted">{formatDate(a.submitted_at, m.orgTimezone)}</td>
+                  <td className="hidden px-5 py-3.5 text-ink-muted sm:table-cell">{sourceLabel(a.source)}</td>
                 </tr>
               ))}
             </tbody>
@@ -173,13 +182,21 @@ async function Candidates({ searchParams }: Pick<Props, "searchParams">) {
       )}
 
       {total > PAGE_SIZE && (
-        <nav aria-label="Pages" className="mt-4 flex items-center justify-between text-sm">
-          <span className="text-zinc-600 dark:text-zinc-400">
+        <nav aria-label="Pages" className="mt-5 flex flex-wrap items-center justify-between gap-3 text-sm">
+          <span className="tabular-nums text-ink-muted">
             {(page - 1) * PAGE_SIZE + 1}–{Math.min(page * PAGE_SIZE, total)} of {total}
           </span>
-          <span className="flex gap-4">
-            {page > 1 && <Link href={href({ page: String(page - 1) })} className="underline">Previous</Link>}
-            {page * PAGE_SIZE < total && <Link href={href({ page: String(page + 1) })} className="underline">Next</Link>}
+          <span className="flex gap-2">
+            {page > 1 && (
+              <Link href={href({ page: String(page - 1) })} className="inline-flex min-h-11 items-center rounded-full border border-line bg-surface px-4 font-medium transition-colors hover:bg-surface-muted">
+                Previous
+              </Link>
+            )}
+            {page * PAGE_SIZE < total && (
+              <Link href={href({ page: String(page + 1) })} className="inline-flex min-h-11 items-center rounded-full border border-line bg-surface px-4 font-medium transition-colors hover:bg-surface-muted">
+                Next
+              </Link>
+            )}
           </span>
         </nav>
       )}
@@ -190,8 +207,8 @@ async function Candidates({ searchParams }: Pick<Props, "searchParams">) {
 function StageChip({ href, active, label, count }: { href: string; active: boolean; label: string; count: number }) {
   return (
     <Link href={href} aria-current={active ? "true" : undefined}
-      className="rounded-full border border-zinc-300 px-3 py-1 text-sm aria-[current=true]:border-zinc-900 aria-[current=true]:bg-zinc-900 aria-[current=true]:text-white dark:border-zinc-700 dark:aria-[current=true]:border-white dark:aria-[current=true]:bg-white dark:aria-[current=true]:text-zinc-900">
-      {label} <span className="tabular-nums opacity-70">{count}</span>
+      className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-line bg-surface px-4 text-sm font-medium text-ink transition-colors hover:bg-surface-muted aria-[current=true]:border-ink aria-[current=true]:bg-ink aria-[current=true]:text-ink-inverse">
+      {label} <span className="tabular-nums opacity-75">{count}</span>
     </Link>
   );
 }

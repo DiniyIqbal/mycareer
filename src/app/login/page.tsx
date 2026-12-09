@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Suspense } from "react";
+import { SkipLink } from "@/components/skip-link";
 import { LoginForm } from "./login-form";
 
 export const metadata: Metadata = {
@@ -13,12 +14,24 @@ export const viewport: Viewport = { themeColor: "#18181b" };
 
 export default function LoginPage(props: PageProps<"/login">) {
   return (
-    <main className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center px-4 py-16">
-      <h1 className="mb-6 text-2xl font-semibold tracking-tight">MyCareer for HR</h1>
-      <Suspense fallback={<LoginForm />}>
-        <LoginWithNext searchParams={props.searchParams} />
-      </Suspense>
-    </main>
+    <div className="flex min-h-full flex-1 flex-col bg-canvas text-ink">
+      <SkipLink />
+      <main id="content" tabIndex={-1} className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center px-4 py-12 outline-none sm:px-6">
+        <div className="rounded-3xl border border-line bg-surface p-6 shadow-card sm:p-8">
+          <span className="inline-flex items-center gap-2 rounded-full bg-accent-soft px-3 py-1 text-xs font-semibold text-accent-ink">
+            <span aria-hidden className="size-2 rounded-full bg-accent" />
+            MyCareer HR
+          </span>
+          <h1 className="mt-4 text-2xl font-semibold leading-tight tracking-tight sm:text-3xl">MyCareer for HR</h1>
+          <p className="mt-1.5 text-sm leading-relaxed text-ink-muted">Sign in to manage jobs, candidates, and interviews.</p>
+          <div className="mt-6">
+            <Suspense fallback={<LoginForm />}>
+              <LoginWithNext searchParams={props.searchParams} />
+            </Suspense>
+          </div>
+        </div>
+      </main>
+    </div>
   );
 }
 

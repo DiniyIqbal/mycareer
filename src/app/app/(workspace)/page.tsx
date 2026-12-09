@@ -8,6 +8,7 @@ import { createClient } from "@/lib/supabase/server";
 import { Badge, ScoreBadge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { Stat } from "@/components/ui/stat";
+import { DashboardSkeleton, EmptyState } from "@/components/ui/states";
 
 // Most recent applications to open jobs that are scored for the overview.
 const APP_LIMIT = 1500;
@@ -17,7 +18,7 @@ const APP_LIMIT = 1500;
 // match scores are worked out at request time from the stored CV text.
 export default function DashboardPage() {
   return (
-    <Suspense fallback={<p role="status" aria-busy="true" className="text-ink-muted">Loading dashboard…</p>}>
+    <Suspense fallback={<DashboardSkeleton />}>
       <Dashboard />
     </Suspense>
   );
@@ -102,7 +103,7 @@ async function Dashboard() {
   return (
     <main>
       <h1 className="text-[28px] font-medium leading-tight tracking-tight sm:text-4xl">Welcome back, {m.orgName}</h1>
-      <p className="mt-2 max-w-2xl text-sm text-ink-muted">
+      <p className="mt-2.5 max-w-2xl text-sm leading-relaxed text-ink-muted">
         Match scores compare each CV with the job&apos;s requirements and keywords. They help you sort and compare — they are not a decision.
         {truncated && ` Based on the latest ${APP_LIMIT.toLocaleString("en-MY")} applications.`}
       </p>
@@ -110,24 +111,36 @@ async function Dashboard() {
       {/* Headline row: score spread as pills (left), KPI numbers (right) */}
       <div className="mt-8 flex flex-col gap-8 lg:flex-row lg:items-end lg:justify-between">
         <div className="min-w-0 lg:max-w-xl lg:flex-1">
-          <p className="mb-2 text-sm text-ink-muted">Match spread · {scoredTotal} CVs scored</p>
+          <p className="mb-2.5 text-sm font-medium text-ink-muted">Match spread · {scoredTotal} CVs scored</p>
           {scoredTotal === 0 ? (
             <p className="text-sm text-ink-muted">No CVs scored yet.</p>
           ) : (
             <>
               <div aria-hidden className="flex h-12 gap-1.5">
-                <div className="flex items-center rounded-full bg-ink px-4 text-sm text-ink-inverse" style={{ flexGrow: share(o.bands.high) }}>{o.bands.high}</div>
-                <div className="flex items-center rounded-full bg-accent-soft px-4 text-sm text-accent-ink" style={{ flexGrow: share(o.bands.mid) }}>{o.bands.mid}</div>
-                <div className="flex items-center rounded-full border border-line bg-surface px-4 text-sm" style={{ flexGrow: share(o.bands.low) }}>{o.bands.low}</div>
+                {o.bands.high > 0 && (
+                  <div className="flex min-w-10 items-center justify-center rounded-full bg-emerald-700 px-3 text-sm font-medium tabular-nums text-white dark:bg-emerald-500 dark:text-zinc-950" style={{ flexGrow: share(o.bands.high) }}>
+                    {o.bands.high}
+                  </div>
+                )}
+                {o.bands.mid > 0 && (
+                  <div className="flex min-w-10 items-center justify-center rounded-full bg-accent-soft px-3 text-sm font-medium tabular-nums text-accent-ink" style={{ flexGrow: share(o.bands.mid) }}>
+                    {o.bands.mid}
+                  </div>
+                )}
+                {o.bands.low > 0 && (
+                  <div className="flex min-w-10 items-center justify-center rounded-full border border-line bg-surface px-3 text-sm font-medium tabular-nums text-ink" style={{ flexGrow: share(o.bands.low) }}>
+                    {o.bands.low}
+                  </div>
+                )}
               </div>
-              <p className="mt-2 text-xs tabular-nums text-ink-muted">
+              <p className="mt-2.5 text-xs tabular-nums text-ink-muted">
                 {o.bands.high} high (70%+) · {o.bands.mid} mid (40–69%) · {o.bands.low} low (under 40%)
               </p>
             </>
           )}
         </div>
         <dl className="grid grid-cols-2 gap-x-8 gap-y-6 sm:grid-cols-4">
-          <Stat label="Candidates" value={<Link href="/app/candidates" className="hover:underline">{candidates.count ?? 0}</Link>} />
+          <Stat label="Candidates" value={<Link href="/app/candidates" className="rounded underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">{candidates.count ?? 0}</Link>} />
           <Stat label="Active jobs" value={jobs.length} />
           <Stat label="Average match" value={o.average === null ? "–" : `${o.average}%`} note={o.median === null ? undefined : `Median ${o.median}%`} />
           <Stat label="Meet all must-haves" value={o.mustHave.scored ? `${o.mustHave.met}/${o.mustHave.scored}` : "–"}
@@ -135,72 +148,82 @@ async function Dashboard() {
         </dl>
       </div>
 
-      <div className="mt-10 grid gap-6 lg:grid-cols-3">
-        <Card id="interviews" title="Upcoming interviews" hint="Scheduled interviews, soonest first." href="/app/candidates" hrefLabel="Open candidates to schedule more" className="lg:col-span-2">
-          {upcoming.length === 0 ? (
-            <p className="text-sm text-ink-muted">
-              No interviews scheduled. Open a candidate and choose Schedule interview to add one.
-            </p>
-          ) : (
-            <ol className="divide-y divide-line">
-              {upcoming.map((i) => {
-                const start = new Date(i.scheduled_at);
-                const part = (o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat("en-MY", { timeZone: m.orgTimezone, ...o }).format(start);
-                const app = i.applications as unknown as { candidate_id: string; candidates: { full_name: string } | null; jobs: { title: string } | null } | null;
-                return (
-                  <li key={i.id} className="flex min-h-12 items-center gap-4 py-3">
-                    <div aria-hidden className="flex size-14 shrink-0 flex-col items-center justify-center rounded-2xl bg-accent-soft text-accent-ink">
-                      <span className="text-xl font-light leading-none tabular-nums">{part({ day: "numeric" })}</span>
-                      <span className="text-xs">{part({ month: "short" })}</span>
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <Link href={`/app/candidates/${app?.candidate_id}`} className="font-medium hover:underline">{app?.candidates?.full_name ?? "Candidate"}</Link>
-                      <p className="truncate text-xs text-ink-muted">{app?.jobs?.title}{i.location ? ` · ${i.location}` : ""}</p>
-                    </div>
-                    <div className="shrink-0 text-right">
-                      <p className="text-sm tabular-nums"><span className="sr-only">{part({ day: "numeric", month: "short", year: "numeric" })}, </span>{part({ hour: "numeric", minute: "2-digit" })}</p>
-                      <Badge tone="info">{{ in_person: "In person", video: "Video", phone: "Phone" }[i.mode as string] ?? "Interview"}</Badge>
-                    </div>
-                  </li>
-                );
-              })}
-            </ol>
-          )}
-        </Card>
+      <div className="mt-10 grid items-start gap-6 lg:grid-cols-3">
+        <div className="space-y-6 lg:col-span-2">
+          <Card id="interviews" title="Upcoming interviews" hint="Scheduled interviews, soonest first." href="/app/candidates" hrefLabel="Open candidates to schedule more">
+            {upcoming.length === 0 ? (
+              <EmptyState
+                title="No interviews scheduled"
+                description="Open a candidate profile and choose Schedule interview to add one."
+                actionHref="/app/candidates"
+                actionLabel="Browse candidates"
+              />
+            ) : (
+              <ol className="divide-y divide-line">
+                {upcoming.map((i) => {
+                  const start = new Date(i.scheduled_at);
+                  const part = (o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat("en-MY", { timeZone: m.orgTimezone, ...o }).format(start);
+                  const app = i.applications as unknown as { candidate_id: string; candidates: { full_name: string } | null; jobs: { title: string } | null } | null;
+                  return (
+                    <li key={i.id} className="-mx-2 flex min-h-14 items-center gap-3 rounded-2xl px-2 py-3.5 transition-colors hover:bg-surface-muted/40 sm:gap-4">
+                      <div aria-hidden className="flex size-14 shrink-0 flex-col items-center justify-center rounded-2xl bg-accent-soft text-accent-ink">
+                        <span className="text-xl font-light leading-none tabular-nums">{part({ day: "numeric" })}</span>
+                        <span className="mt-0.5 text-xs font-medium">{part({ month: "short" })}</span>
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <Link href={`/app/candidates/${app?.candidate_id}`} className="font-medium hover:underline">{app?.candidates?.full_name ?? "Candidate"}</Link>
+                        <p className="mt-0.5 truncate text-xs text-ink-muted">{app?.jobs?.title}{i.location ? ` · ${i.location}` : ""}</p>
+                      </div>
+                      <div className="shrink-0 space-y-1 text-right">
+                        <p className="text-sm tabular-nums"><span className="sr-only">{part({ day: "numeric", month: "short", year: "numeric" })}, </span>{part({ hour: "numeric", minute: "2-digit" })}</p>
+                        <Badge tone="info">{{ in_person: "In person", video: "Video", phone: "Phone" }[i.mode as string] ?? "Interview"}</Badge>
+                      </div>
+                    </li>
+                  );
+                })}
+              </ol>
+            )}
+          </Card>
 
-        <Card id="top" title="Top matches" hint="Highest-scoring candidates still at the first stages, across all open jobs." href="/app/candidates" hrefLabel="Open all candidates" className="lg:col-span-2">
-          {o.top.length === 0 ? (
-            <p className="text-sm text-ink-muted">No scored candidates waiting for review.</p>
-          ) : (
-            <ol className="divide-y divide-line">
-              {o.top.map((t) => (
-                <li key={t.applicationId} className="flex min-h-12 items-start justify-between gap-3 py-3">
-                  <div className="min-w-0">
-                    <Link href={`/app/candidates/${t.candidateId}`} className="font-medium hover:underline">{t.name}</Link>
-                    <p className="text-xs text-ink-muted">{t.jobTitle} · {t.stageName}</p>
-                    <p className={`text-xs ${t.missingMustHaves.length ? "text-red-700 dark:text-red-400" : "text-emerald-700 dark:text-emerald-400"}`}>
-                      {t.missingMustHaves.length ? `Missing: ${t.missingMustHaves.join(", ")}` : "All must-haves met"}
-                    </p>
-                  </div>
-                  <ScoreBadge score={t.score} />
-                </li>
-              ))}
-            </ol>
-          )}
-        </Card>
+          <Card id="top" title="Top matches" hint="Highest-scoring candidates still at the first stages, across all open jobs." href="/app/candidates" hrefLabel="Open all candidates">
+            {o.top.length === 0 ? (
+              <EmptyState
+                title="No scored candidates waiting for review"
+                description="Scored applications in early pipeline stages will appear here automatically."
+                actionHref="/app/candidates"
+                actionLabel="View candidates"
+              />
+            ) : (
+              <ol className="divide-y divide-line">
+                {o.top.map((t) => (
+                  <li key={t.applicationId} className="-mx-2 flex min-h-14 items-start justify-between gap-3 rounded-2xl px-2 py-3.5 transition-colors hover:bg-surface-muted/40">
+                    <div className="min-w-0 space-y-0.5">
+                      <Link href={`/app/candidates/${t.candidateId}`} className="font-medium hover:underline">{t.name}</Link>
+                      <p className="text-xs text-ink-muted">{t.jobTitle} · {t.stageName}</p>
+                      <p className={`text-xs font-medium ${t.missingMustHaves.length ? "text-red-700 dark:text-red-400" : "text-emerald-700 dark:text-emerald-400"}`}>
+                        {t.missingMustHaves.length ? `Missing: ${t.missingMustHaves.join(", ")}` : "All must-haves met"}
+                      </p>
+                    </div>
+                    <ScoreBadge score={t.score} />
+                  </li>
+                ))}
+              </ol>
+            )}
+          </Card>
+        </div>
 
         {/* Dark block, like the reference's task list */}
-        <section aria-labelledby="attention" className="lg:row-span-2 rounded-3xl border border-line bg-ink p-5 text-ink-inverse shadow-card sm:p-6">
+        <section aria-labelledby="attention" className="rounded-3xl border border-line bg-ink p-5 text-ink-inverse shadow-card sm:p-6">
           <div className="flex items-baseline justify-between gap-3">
-            <h2 id="attention" className="text-xl font-medium tracking-tight">Needs attention</h2>
+            <h2 id="attention" className="text-xl font-medium leading-snug tracking-tight">Needs attention</h2>
             <span className="text-3xl font-light tabular-nums">{o.unread + o.unreadable + o.jobsWithoutCriteria.length}</span>
           </div>
           {!attention ? (
-            <p className="mt-5 text-sm opacity-80">Nothing right now. Every CV for an open job has been read and scored.</p>
+            <p className="mt-5 text-sm leading-relaxed text-ink-inverse/90">Nothing right now. Every CV for an open job has been read and scored.</p>
           ) : (
-            <ul className="mt-5 space-y-3 text-sm [&_a]:underline">
+            <ul className="mt-5 space-y-3 text-sm leading-relaxed [&_a]:rounded [&_a]:underline [&_a]:underline-offset-2 [&_a]:focus-visible:outline-2 [&_a]:focus-visible:outline-offset-2 [&_a]:focus-visible:outline-accent-soft">
               {o.unread > 0 && (
-                <li className="rounded-2xl bg-ink-inverse/10 p-3">
+                <li className="rounded-2xl bg-ink-inverse/10 p-3.5">
                   <span className="font-medium">{o.unread} {o.unread === 1 ? "CV hasn't" : "CVs haven't"} been read yet.</span>{" "}
                   Open the job&apos;s insights and choose Read CVs:{" "}
                   {o.jobs.filter((j) => j.unread).map((j, i) => (
@@ -209,7 +232,7 @@ async function Dashboard() {
                 </li>
               )}
               {o.unreadable > 0 && (
-                <li className="rounded-2xl bg-ink-inverse/10 p-3">
+                <li className="rounded-2xl bg-ink-inverse/10 p-3.5">
                   <span className="font-medium">{o.unreadable} {o.unreadable === 1 ? "CV has" : "CVs have"} no readable text</span>{" "}
                   (often a scanned image), so {o.unreadable === 1 ? "it isn't" : "they aren't"} scored. Open the file to read {o.unreadable === 1 ? "it" : "them"}:{" "}
                   {o.jobs.filter((j) => j.unreadable).map((j, i) => (
@@ -218,7 +241,7 @@ async function Dashboard() {
                 </li>
               )}
               {o.jobsWithoutCriteria.length > 0 && (
-                <li className="rounded-2xl bg-ink-inverse/10 p-3">
+                <li className="rounded-2xl bg-ink-inverse/10 p-3.5">
                   <span className="font-medium">{o.jobsWithoutCriteria.length} open {o.jobsWithoutCriteria.length === 1 ? "job has" : "jobs have"} no requirements</span>, so {o.jobsWithoutCriteria.length === 1 ? "its" : "their"} CVs aren&apos;t scored:{" "}
                   {o.jobsWithoutCriteria.map((j, i) => (
                     <span key={j.id}>{i > 0 && ", "}{hr ? <Link href={`/app/jobs/${j.id}/insights`}>{j.title}</Link> : j.title}</span>
@@ -232,7 +255,12 @@ async function Dashboard() {
 
       <Card id="by-job" title="Match by job" hint="How well each open job's CVs fit its requirements." href="/app/jobs" hrefLabel="Open all jobs" className="mt-6">
         {jobs.length === 0 ? (
-          <p className="text-sm text-ink-muted">No published jobs yet.</p>
+          <EmptyState
+            title="No published jobs yet"
+            description="Publish a job to start tracking CV match scores and must-have coverage."
+            actionHref={hr ? "/app/jobs/new" : "/app/jobs"}
+            actionLabel={hr ? "Create a job" : "View jobs"}
+          />
         ) : (
           <div className="-mx-5 overflow-x-auto sm:-mx-6">
             <table className="w-full min-w-[46rem] text-sm">
@@ -250,32 +278,32 @@ async function Dashboard() {
               </thead>
               <tbody>
                 {o.jobs.map((j) => (
-                  <tr key={j.id} className="min-h-12 border-t border-line align-top">
-                    <th scope="row" className="px-5 py-3 text-left font-normal sm:px-6">
+                  <tr key={j.id} className="min-h-12 border-t border-line align-middle transition-colors hover:bg-surface-muted/50">
+                    <th scope="row" className="px-5 py-3.5 text-left font-normal sm:px-6">
                       <Link href={`/app/jobs/${j.id}/insights`} className="font-medium hover:underline">{j.title}</Link>
-                      <span className="block text-xs text-ink-muted">
+                      <span className="mt-0.5 block text-xs text-ink-muted">
                         {j.location && <>{j.location} · </>}
-                        <Link href={`/app/jobs/${j.id}/pipeline`} className="underline">Pipeline</Link>
+                        <Link href={`/app/jobs/${j.id}/pipeline`} className="font-medium text-accent-ink underline-offset-2 hover:underline dark:text-accent">Pipeline</Link>
                       </span>
                     </th>
-                    <td className="px-3 py-3 text-right tabular-nums">{applicantsOf.get(j.id) ?? j.applicants}</td>
+                    <td className="px-3 py-3.5 text-right tabular-nums">{applicantsOf.get(j.id) ?? j.applicants}</td>
                     {j.hasCriteria ? (
                       <>
-                        <td className="px-3 py-3 text-right tabular-nums">
+                        <td className="px-3 py-3.5 text-right tabular-nums">
                           {j.scored}
                           {j.unread > 0 && <span className="block text-xs text-amber-800 dark:text-amber-300">{j.unread} not read yet</span>}
                         </td>
-                        <td className="px-3 py-3 text-right">{j.average === null ? "–" : <ScoreBadge score={j.average} />}</td>
-                        <td className="px-3 py-3 text-right tabular-nums">{j.median === null ? "–" : `${j.median}%`}</td>
-                        <td className="px-3 py-3 text-right tabular-nums">
+                        <td className="px-3 py-3.5 text-right">{j.average === null ? "–" : <ScoreBadge score={j.average} />}</td>
+                        <td className="px-3 py-3.5 text-right tabular-nums">{j.median === null ? "–" : `${j.median}%`}</td>
+                        <td className="px-3 py-3.5 text-right tabular-nums">
                           {j.mustHave.scored ? <>{j.mustHave.met} of {j.mustHave.scored}</> : <span className="text-ink-muted">none set</span>}
                         </td>
-                        <td className="px-5 py-3 sm:px-6"><Spread bands={j.bands} /></td>
+                        <td className="px-5 py-3.5 sm:px-6"><Spread bands={j.bands} /></td>
                       </>
                     ) : (
-                      <td colSpan={5} className="px-3 py-3 text-ink-muted">
+                      <td colSpan={5} className="px-3 py-3.5 text-ink-muted">
                         <Badge tone="warning">No requirements</Badge>{" "}
-                        {hr && <Link href={`/app/jobs/${j.id}/insights`} className="underline">Set requirements</Link>}
+                        {hr && <Link href={`/app/jobs/${j.id}/insights`} className="font-medium text-accent-ink underline dark:text-accent">Set requirements</Link>}
                       </td>
                     )}
                   </tr>
@@ -286,7 +314,7 @@ async function Dashboard() {
         )}
         {o.scored > 0 && (
           <p className="mt-4 flex flex-wrap gap-4 text-xs text-ink-muted">
-            <span><Swatch c="bg-emerald-500" />High: 70% or more</span>
+            <span><Swatch c="bg-emerald-600 dark:bg-emerald-400" />High: 70% or more</span>
             <span><Swatch c="bg-amber-400" />Mid: 40–69%</span>
             <span><Swatch c="bg-zinc-400 dark:bg-zinc-500" />Low: under 40%</span>
           </p>
@@ -306,7 +334,7 @@ function Spread({ bands }: { bands: Bands }) {
   return (
     <div className="min-w-32">
       <div aria-hidden className="flex h-2 overflow-hidden rounded-full bg-surface-muted">
-        <div className="bg-emerald-500" style={{ width: w(bands.high) }} />
+        <div className="bg-emerald-600 dark:bg-emerald-400" style={{ width: w(bands.high) }} />
         <div className="bg-amber-400" style={{ width: w(bands.mid) }} />
         <div className="bg-zinc-400 dark:bg-zinc-500" style={{ width: w(bands.low) }} />
       </div>

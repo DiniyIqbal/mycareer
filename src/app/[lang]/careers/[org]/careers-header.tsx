@@ -18,7 +18,7 @@ export async function CareersHeader({ params }: { params: Promise<{ org: string;
   return (
     <HeaderShell lang={lang}>
       <SkipLink label={t.nav.skip} />
-      <Link href={careersHref(lang, org.slug)} className="flex min-w-0 items-center gap-3">
+      <Link href={careersHref(lang, org.slug)} className="flex min-h-11 min-w-0 items-center gap-3 rounded-lg outline-offset-2 focus-visible:outline-2 focus-visible:outline-brand">
         <span aria-hidden className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-brand text-lg font-bold text-white">
           {org.name.trim().charAt(0).toUpperCase()}
         </span>

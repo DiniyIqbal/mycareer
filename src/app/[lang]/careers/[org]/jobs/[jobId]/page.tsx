@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { LangScope } from "@/app/[lang]/lang-scope";
 import { JobDescription } from "@/components/job-description";
+import { CareersSkeleton } from "@/components/ui/states";
 import { publicEnv } from "@/lib/env";
 import { careersHref, dict, formatCareersDate, formatSalary, isLang, type Lang } from "@/lib/i18n/careers";
 import { descriptionToText } from "@/lib/jobs/description";
@@ -43,14 +44,14 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
 export default function JobPage(props: Props) {
   return (
     <main>
-      <Suspense fallback={<p className="mx-auto max-w-5xl px-4 py-16 text-zinc-500 dark:text-zinc-400">…</p>}>
+      <Suspense fallback={<CareersSkeleton />}>
         <LangScope params={props.params}><JobDetails params={props.params} /></LangScope>
       </Suspense>
     </main>
   );
 }
 
-const applyClass = "block w-full rounded-lg bg-brand px-6 py-3 text-center font-semibold text-white hover:bg-brand-strong";
+const applyClass = "inline-flex min-h-12 w-full items-center justify-center rounded-lg bg-brand px-6 py-3 text-center font-semibold text-white outline-offset-2 transition-colors hover:bg-brand-strong focus-visible:outline-2 focus-visible:outline-brand";
 
 function Apply({ href, label }: { href: string; label: string }) {
   return (
@@ -81,13 +82,13 @@ async function JobDetails({ params }: Pick<Props, "params">) {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(jobPostingJsonLd(job, org, url)) }} />
       <section className="border-b border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-950">
         <div className="mx-auto w-full max-w-5xl px-4 py-8 sm:py-10">
-          <Link href={careersHref(lang, org.slug)} className="text-sm text-zinc-500 dark:text-zinc-400 hover:text-brand hover:underline">{t.job.allJobs(org.name)}</Link>
-          <h1 className="mt-3 text-3xl font-bold tracking-tight sm:text-4xl">{job.title}</h1>
+          <Link href={careersHref(lang, org.slug)} className="inline-flex min-h-11 items-center rounded-md px-1 text-sm text-zinc-600 outline-offset-2 hover:text-brand hover:underline focus-visible:outline-2 focus-visible:outline-brand dark:text-zinc-400">{t.job.allJobs(org.name)}</Link>
+          <h1 className="mt-2 text-3xl font-bold leading-tight tracking-tight sm:text-4xl">{job.title}</h1>
           <p className="mt-2 text-zinc-600 dark:text-zinc-400">{org.name} · {job.location}</p>
           <ul className="mt-4 flex flex-wrap gap-2 text-sm">
             <li className="rounded-full bg-brand-soft px-3 py-1 text-brand-ink dark:bg-teal-950 dark:text-teal-200">{t.employment[job.employment_type]}</li>
             <li className="rounded-full bg-zinc-100 px-3 py-1 dark:bg-zinc-800">{t.workplace[job.workplace_type]}</li>
-            {salary && <li className="rounded-full bg-zinc-100 px-3 py-1 font-medium dark:bg-zinc-800">{salary}</li>}
+            {salary && <li className="rounded-full bg-zinc-100 px-3 py-1 font-medium tabular-nums dark:bg-zinc-800">{salary}</li>}
           </ul>
           <div className="mt-6 lg:hidden"><Apply href={applyHref} label={t.job.apply} /></div>
         </div>
@@ -95,7 +96,7 @@ async function JobDetails({ params }: Pick<Props, "params">) {
 
       <div className="mx-auto grid w-full max-w-5xl gap-8 px-4 py-10 lg:grid-cols-[1fr_300px]">
         <article className="rounded-xl bg-white p-6 shadow-sm ring-1 ring-zinc-200 sm:p-8 dark:bg-zinc-900 dark:ring-zinc-800">
-          <JobDescription text={job.description} />
+          <JobDescription text={job.description} className="max-w-prose" />
         </article>
         <aside aria-labelledby="summary" className="lg:sticky lg:top-24 lg:self-start">
           <div className="rounded-xl bg-white p-6 shadow-sm ring-1 ring-zinc-200 dark:bg-zinc-900 dark:ring-zinc-800">
@@ -103,7 +104,7 @@ async function JobDetails({ params }: Pick<Props, "params">) {
             <dl className="mt-4 space-y-3 text-sm">
               {facts.filter(([, v]) => v).map(([k, v]) => (
                 <div key={k}>
-                  <dt className="text-zinc-500 dark:text-zinc-400">{k}</dt>
+                  <dt className="text-zinc-600 dark:text-zinc-400">{k}</dt>
                   <dd className="font-medium">{v}</dd>
                 </div>
               ))}
