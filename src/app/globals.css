@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 :root {
-  --background: #f7faf9;
+  --background: #ffffff;
   --foreground: #0f0f0f;
 }
 
@@ -16,7 +16,7 @@
 
 /* HR app design tokens (Al-Farhain Medical Centre clinical turquoise & mint palette). */
 :root {
-  --canvas: #f7faf9;
+  --canvas: #ffffff;
   --surface: #ffffff;
   --surface-muted: #edf4f3;
   --line: #d7e5e4;

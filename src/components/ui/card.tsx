@@ -13,7 +13,7 @@ export function Card({ id, title, hint, href, hrefLabel, className = "", childre
   children: ReactNode;
 }) {
   return (
-    <section aria-labelledby={id} className={`rounded-3xl border border-line bg-surface p-5 shadow-card sm:p-6 ${className}`}>
+    <section aria-labelledby={id} className={`flex flex-col rounded-3xl border border-line bg-surface p-5 shadow-card sm:p-6 ${className}`}>
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <h2 id={id} className="text-xl font-medium leading-snug tracking-tight">{title}</h2>
@@ -28,7 +28,7 @@ export function Card({ id, title, hint, href, hrefLabel, className = "", childre
           </Link>
         )}
       </div>
-      <div className="mt-5">{children}</div>
+      <div className="mt-5 flex flex-1 flex-col">{children}</div>
     </section>
   );
 }

@@ -13,7 +13,7 @@ export function GET() {
       start_url: "/app",
       scope: "/",
       display: "standalone",
-      background_color: "#F7FAF9",
+      background_color: "#ffffff",
       theme_color: "#0B7672",
       categories: ["business", "productivity"],
       icons: [
