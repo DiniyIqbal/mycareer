@@ -65,9 +65,9 @@ async function Careers(props: Props) {
 
   return (
     <>
-      <section className="border-b border-teal-100 bg-gradient-to-b from-brand-soft to-white dark:border-teal-950 dark:from-teal-950/40 dark:to-zinc-950">
+      <section className="border-b border-line bg-gradient-to-b from-brand-soft via-canvas to-surface dark:from-accent-soft/50 dark:via-canvas dark:to-surface">
         <div className="mx-auto w-full max-w-5xl px-4 pb-10 pt-12 sm:pt-16">
-          <p className="text-sm font-semibold uppercase tracking-wide text-brand dark:text-teal-400">{t.list.kicker}</p>
+          <p className="text-sm font-semibold uppercase tracking-wide text-brand dark:text-accent">{t.list.kicker}</p>
           <h1 className="mt-2 text-3xl font-bold leading-tight tracking-tight sm:text-4xl">{t.home.heading(org.name)}</h1>
           <p className="mt-3 max-w-2xl leading-relaxed text-zinc-600 dark:text-zinc-400">{t.home.sub}</p>
 
@@ -106,7 +106,7 @@ async function Careers(props: Props) {
                 <li key={job.id}>
                   <Link href={careersHref(lang, org.slug, `/jobs/${job.id}`)}
                     className="group flex h-full flex-col rounded-xl bg-white p-5 shadow-sm ring-1 ring-zinc-200 outline-offset-2 transition hover:shadow-md hover:ring-brand focus-visible:outline-2 focus-visible:outline-brand sm:p-6 dark:bg-zinc-900 dark:ring-zinc-800">
-                    <h3 className="text-lg font-semibold leading-snug group-hover:text-brand dark:group-hover:text-teal-400">{job.title}</h3>
+                    <h3 className="text-lg font-semibold leading-snug group-hover:text-brand dark:group-hover:text-accent">{job.title}</h3>
                     <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">{job.location}</p>
                     <ul className="mt-3 flex flex-wrap gap-2 text-xs">
                       <li className="rounded-full bg-zinc-100 px-2.5 py-1 dark:bg-zinc-800">{t.employment[job.employment_type]}</li>
@@ -115,7 +115,7 @@ async function Careers(props: Props) {
                     {salary && <p className="mt-3 font-medium tabular-nums text-zinc-900 dark:text-zinc-100">{salary}</p>}
                     <div className="mt-auto flex items-end justify-between gap-3 pt-4 text-sm">
                       <span className="text-zinc-600 dark:text-zinc-400">{job.closes_at ? t.home.applyBy(formatCareersDate(lang, job.closes_at)) : ""}</span>
-                      <span className="font-medium text-brand dark:text-teal-400">{t.home.view} →</span>
+                      <span className="font-medium text-brand dark:text-accent">{t.home.view} →</span>
                     </div>
                   </Link>
                 </li>

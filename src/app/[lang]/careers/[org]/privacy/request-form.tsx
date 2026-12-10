@@ -5,7 +5,7 @@ import { dict, type Lang } from "@/lib/i18n/careers";
 import { REQUEST_KINDS } from "@/lib/privacy/requests";
 import { requestData, type RequestState } from "./actions";
 
-const input = "block w-full rounded-md border border-zinc-300 bg-white px-3 py-2.5 text-base aria-[invalid=true]:border-red-600 dark:border-zinc-700 dark:bg-brand hover:bg-brand-strong";
+const input = "block w-full rounded-md border border-zinc-300 bg-white px-3 py-2.5 text-base aria-[invalid=true]:border-red-600 dark:border-zinc-700 dark:bg-zinc-900";
 
 export function RequestForm({ orgSlug, lang }: { orgSlug: string; lang: Lang }) {
   const t = dict(lang).privacy;

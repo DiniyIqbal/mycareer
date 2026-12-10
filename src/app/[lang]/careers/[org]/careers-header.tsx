@@ -23,8 +23,8 @@ export async function CareersHeader({ params }: { params: Promise<{ org: string;
           {org.name.trim().charAt(0).toUpperCase()}
         </span>
         <span className="min-w-0 leading-tight">
-          <span className="block truncate font-semibold text-zinc-900 dark:text-zinc-100">{org.name}</span>
-          <span className="block text-xs text-brand dark:text-teal-400">{t.nav.careers}</span>
+          <span className="block truncate font-semibold text-ink">{org.name}</span>
+          <span className="block text-xs text-brand dark:text-accent">{t.nav.careers}</span>
         </span>
       </Link>
       <CareersNav
@@ -44,7 +44,7 @@ export async function CareersHeader({ params }: { params: Promise<{ org: string;
 
 export function HeaderShell({ children, lang }: { children?: React.ReactNode; lang?: string }) {
   return (
-    <header lang={lang} className="sticky top-0 z-20 border-b border-zinc-200 bg-white/95 backdrop-blur dark:border-zinc-800 dark:bg-zinc-950/95">
+    <header lang={lang} className="sticky top-0 z-20 border-b border-line bg-surface/95 backdrop-blur">
       <div className="mx-auto flex h-16 w-full max-w-5xl items-center justify-between gap-4 px-4">{children}</div>
     </header>
   );

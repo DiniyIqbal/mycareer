@@ -16,7 +16,7 @@ export const metadata: Metadata = {
   appleWebApp: { capable: true, title: "MyCareer", statusBarStyle: "default" },
   icons: { apple: "/pwa/apple-touch-icon.png" },
 };
-export const viewport: Viewport = { themeColor: "#18181b" };
+export const viewport: Viewport = { themeColor: "#0b7672" };
 
 
 export default function WorkspaceLayout({ children }: LayoutProps<"/app">) {
@@ -70,7 +70,7 @@ async function WorkspaceHeader() {
   return (
     <header className="mx-auto flex w-full max-w-7xl flex-wrap items-center gap-3 px-4 pt-4 sm:px-6 sm:pt-6">
       <Link href="/app" className="inline-flex min-h-11 max-w-[13rem] items-center rounded-full border border-ink/60 bg-surface px-4 text-base font-medium tracking-tight outline-offset-2 transition-colors hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-accent sm:max-w-xs sm:px-5 sm:text-lg">
-        <span aria-hidden className="mr-2.5 size-2.5 shrink-0 rounded-full bg-accent" />
+        <span aria-hidden className="mr-2.5 size-2.5 shrink-0 rounded-full bg-accent-bright" />
         <span className="truncate">{m.orgName}</span>
       </Link>
       <nav aria-label="Main" className="order-last w-full overflow-x-auto rounded-2xl border border-line bg-surface/80 p-1.5 shadow-xs lg:order-none lg:ml-auto lg:w-auto lg:rounded-full">

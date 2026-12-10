@@ -19,8 +19,8 @@ export async function CareersFooter({ params }: { params: Promise<{ org: string;
 
 export function FooterShell({ children, poweredBy = "MyCareer", lang }: { children?: React.ReactNode; poweredBy?: React.ReactNode; lang?: string }) {
   return (
-    <footer lang={lang} className="border-t border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-950">
-      <div className="mx-auto flex w-full max-w-5xl flex-wrap items-center justify-between gap-x-5 gap-y-2 px-4 py-4 text-sm text-zinc-600 dark:text-zinc-400">
+    <footer lang={lang} className="border-t border-line bg-surface">
+      <div className="mx-auto flex w-full max-w-5xl flex-wrap items-center justify-between gap-x-5 gap-y-2 px-4 py-4 text-sm text-ink-muted">
         <span className="flex flex-wrap items-center gap-x-5 gap-y-2">{children}</span>
         <span>{poweredBy}</span>
       </div>

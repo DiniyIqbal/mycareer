@@ -9,7 +9,7 @@ import { CareersHeader, HeaderShell } from "./careers-header";
  */
 export default function CareersLayout({ children, params }: LayoutProps<"/[lang]/careers/[org]">) {
   return (
-    <div className="flex min-h-full flex-1 flex-col bg-zinc-50 font-sans text-zinc-900 dark:bg-zinc-950 dark:text-zinc-100">
+    <div className="flex min-h-full flex-1 flex-col bg-canvas font-sans text-ink">
       <Suspense fallback={<HeaderShell />}>
         <CareersHeader params={params} />
       </Suspense>

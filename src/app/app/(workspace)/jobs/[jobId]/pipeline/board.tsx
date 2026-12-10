@@ -205,7 +205,7 @@ export function Board({ jobId, stages, cards, canMove }: {
           </label>
           <div className="flex justify-end gap-3 pt-1">
             <button value="cancel" className="min-h-11 cursor-pointer rounded-full border border-line bg-surface px-5 text-sm font-medium transition-colors hover:bg-surface-muted">Cancel</button>
-            <button value="confirm" className="min-h-11 cursor-pointer rounded-full bg-red-700 px-5 text-sm font-medium text-white transition-colors hover:bg-red-800">Reject</button>
+            <button value="confirm" className="min-h-11 cursor-pointer rounded-full bg-danger px-5 text-sm font-medium text-white transition-colors hover:bg-danger-strong">Reject</button>
           </div>
         </form>
       </dialog>

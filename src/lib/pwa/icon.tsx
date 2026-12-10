@@ -16,7 +16,7 @@ export function appIcon(size: number, variant: "any" | "maskable" | "badge" = "a
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
-          background: variant === "badge" ? "transparent" : "#18181b",
+          background: variant === "badge" ? "transparent" : "#0B7672",
           borderRadius: variant === "any" ? size * 0.22 : 0,
         }}
       >
@@ -30,7 +30,7 @@ export function appIcon(size: number, variant: "any" | "maskable" | "badge" = "a
           {/* Clasp */}
           {variant !== "badge" && (
             <div style={{ position: "absolute", left: mark * 0.42, top: mark * 0.5, width: mark * 0.16, height: mark * 0.14,
-              borderRadius: mark * 0.03, background: "#0ea5e9" }} />
+              borderRadius: mark * 0.03, background: "#1BA7A1" }} />
           )}
         </div>
       </div>

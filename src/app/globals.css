@@ -1,39 +1,44 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --background: #f7faf9;
+  --foreground: #0f0f0f;
 }
 
-/* Candidate-facing brand (careers site). The HR app keeps its neutral look. */
+/* Al-Farhain Medical Centre brand tokens (careers site). */
 @theme {
-  --color-brand: #0f766e;
-  --color-brand-strong: #115e59;
-  --color-brand-soft: #f0fdfa;
-  --color-brand-ink: #134e4a;
+  --color-brand: #0b7672;
+  --color-brand-strong: #085b58;
+  --color-brand-bright: #1ba7a1;
+  --color-brand-soft: #e0f5f4;
+  --color-brand-ink: #084f4c;
 }
 
-/* HR app design tokens (see CLAUDE.md). Light values here, dark values below. */
+/* HR app design tokens (Al-Farhain Medical Centre clinical turquoise & mint palette). */
 :root {
-  --canvas: #f6f5f1;
+  --canvas: #f7faf9;
   --surface: #ffffff;
-  --surface-muted: #f1f0eb;
-  --line: #e7e5df;
-  --ink: #18181b;
-  --ink-muted: #52525b;
+  --surface-muted: #edf4f3;
+  --line: #d7e5e4;
+  --ink: #0f0f0f;
+  --ink-muted: #475453;
   --ink-inverse: #ffffff;
-  --accent: #0f766e;
-  --accent-strong: #115e59;
-  --accent-soft: #ccfbf1;
-  --accent-ink: #134e4a;
-  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.04), 0 8px 24px -12px rgb(0 0 0 / 0.08);
-  --shadow-pop: 0 12px 32px -8px rgb(0 0 0 / 0.18);
+  --accent: #0b7672;
+  --accent-strong: #085b58;
+  --accent-bright: #1ba7a1;
+  --accent-soft: #e0f5f4;
+  --accent-ink: #084f4c;
+  --danger: #c61e2f;
+  --danger-strong: #a31726;
+  --shadow-card: 0 1px 2px rgb(11 118 114 / 0.05), 0 10px 26px -14px rgb(11 118 114 / 0.12);
+  --shadow-pop: 0 14px 36px -10px rgb(8 24 24 / 0.22);
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
+  --font-sans: var(--font-inter-tight), system-ui, sans-serif;
+  --font-display: var(--font-manrope), system-ui, sans-serif;
   --font-mono: var(--font-geist-mono);
 
   --color-canvas: var(--canvas);
@@ -45,30 +50,36 @@
   --color-ink-inverse: var(--ink-inverse);
   --color-accent: var(--accent);
   --color-accent-strong: var(--accent-strong);
+  --color-accent-bright: var(--accent-bright);
   --color-accent-soft: var(--accent-soft);
   --color-accent-ink: var(--accent-ink);
+  --color-danger: var(--danger);
+  --color-danger-strong: var(--danger-strong);
   --shadow-card: var(--shadow-card);
   --shadow-pop: var(--shadow-pop);
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+    --background: #081212;
+    --foreground: #eef5f4;
 
-    --canvas: #0c0c0d;
-    --surface: #18181b;
-    --surface-muted: #222225;
-    --line: #2e2e33;
-    --ink: #f4f4f5;
-    --ink-muted: #a1a1aa;
-    --ink-inverse: #18181b;
-    --accent: #2dd4bf;
-    --accent-strong: #5eead4;
-    --accent-soft: #134e4a;
-    --accent-ink: #ccfbf1;
+    --canvas: #081212;
+    --surface: #101e1e;
+    --surface-muted: #172928;
+    --line: #233a39;
+    --ink: #eef5f4;
+    --ink-muted: #9fb5b3;
+    --ink-inverse: #081212;
+    --accent: #1fc2bb;
+    --accent-strong: #4ad4ce;
+    --accent-bright: #1ba7a1;
+    --accent-soft: #0d3836;
+    --accent-ink: #c9f5f2;
+    --danger: #e04856;
+    --danger-strong: #c61e2f;
     --shadow-card: none; /* dark mode uses borders, not shadows */
-    --shadow-pop: 0 12px 32px -8px rgb(0 0 0 / 0.6);
+    --shadow-pop: 0 14px 36px -10px rgb(0 0 0 / 0.65);
   }
 }
 
@@ -79,11 +90,15 @@ html {
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: var(--font-geist-sans), system-ui, sans-serif;
+  font-family: var(--font-sans);
   line-height: 1.5;
 }
 
 @layer base {
+  h1, h2, h3 {
+    font-family: var(--font-display);
+  }
+
   :is(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
     outline: 2px solid var(--accent);
     outline-offset: 2px;

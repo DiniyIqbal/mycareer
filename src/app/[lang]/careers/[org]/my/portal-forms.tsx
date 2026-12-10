@@ -5,7 +5,7 @@ import { RESUME_ACCEPT, resumeProblem } from "@/lib/applications/validate";
 import { dict, type Lang } from "@/lib/i18n/careers";
 import { redeemLogin, replaceResume, requestPortalLink, setTalentPool, withdrawApplication, type PortalState } from "./actions";
 
-const field = "block w-full rounded-md border border-zinc-300 bg-white px-3 py-2.5 text-base dark:border-zinc-700 dark:bg-brand hover:bg-brand-strong";
+const field = "block w-full rounded-md border border-zinc-300 bg-white px-3 py-2.5 text-base dark:border-zinc-700 dark:bg-zinc-900";
 const primary = "rounded-md bg-brand hover:bg-brand-strong px-5 py-3 font-medium text-white disabled:opacity-60";
 
 function Message({ state }: { state: PortalState }) {

@@ -118,7 +118,7 @@ async function Dashboard() {
             <>
               <div aria-hidden className="flex h-12 gap-1.5">
                 {o.bands.high > 0 && (
-                  <div className="flex min-w-10 items-center justify-center rounded-full bg-emerald-700 px-3 text-sm font-medium tabular-nums text-white dark:bg-emerald-500 dark:text-zinc-950" style={{ flexGrow: share(o.bands.high) }}>
+                  <div className="flex min-w-10 items-center justify-center rounded-full bg-accent px-3 text-sm font-medium tabular-nums text-ink-inverse" style={{ flexGrow: share(o.bands.high) }}>
                     {o.bands.high}
                   </div>
                 )}

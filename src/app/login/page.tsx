@@ -10,7 +10,7 @@ export const metadata: Metadata = {
   appleWebApp: { capable: true, title: "MyCareer", statusBarStyle: "default" },
   icons: { apple: "/pwa/apple-touch-icon.png" },
 };
-export const viewport: Viewport = { themeColor: "#18181b" };
+export const viewport: Viewport = { themeColor: "#0b7672" };
 
 export default function LoginPage(props: PageProps<"/login">) {
   return (
@@ -19,7 +19,7 @@ export default function LoginPage(props: PageProps<"/login">) {
       <main id="content" tabIndex={-1} className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center px-4 py-12 outline-none sm:px-6">
         <div className="rounded-3xl border border-line bg-surface p-6 shadow-card sm:p-8">
           <span className="inline-flex items-center gap-2 rounded-full bg-accent-soft px-3 py-1 text-xs font-semibold text-accent-ink">
-            <span aria-hidden className="size-2 rounded-full bg-accent" />
+            <span aria-hidden className="size-2 rounded-full bg-accent-bright" />
             MyCareer HR
           </span>
           <h1 className="mt-4 text-2xl font-semibold leading-tight tracking-tight sm:text-3xl">MyCareer for HR</h1>

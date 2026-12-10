@@ -21,7 +21,7 @@ type Props = {
 };
 
 const input =
-  "block w-full rounded-md border border-zinc-300 bg-white px-3 py-2.5 text-base aria-[invalid=true]:border-red-600 dark:border-zinc-700 dark:bg-brand hover:bg-brand-strong";
+  "block w-full rounded-md border border-zinc-300 bg-white px-3 py-2.5 text-base aria-[invalid=true]:border-red-600 dark:border-zinc-700 dark:bg-zinc-900";
 
 export function ApplyForm({ lang, orgSlug, orgName, jobId, jobTitle, questions, notice, poolNotice }: Props) {
   const t = dict(lang);
@@ -127,7 +127,7 @@ export function ApplyForm({ lang, orgSlug, orgName, jobId, jobTitle, questions, 
       <div className="border-t border-zinc-200 pt-6 dark:border-zinc-800">
         <h2 id="notice-heading" className="font-medium">{t.apply.notice}</h2>
         <div tabIndex={0} aria-labelledby="notice-heading"
-          className="mt-2 max-h-48 overflow-y-auto whitespace-pre-line rounded-md border border-zinc-200 bg-zinc-50 p-3 text-sm leading-6 dark:border-zinc-800 dark:bg-brand hover:bg-brand-strong">
+          className="mt-2 max-h-48 overflow-y-auto whitespace-pre-line rounded-md border border-zinc-200 bg-zinc-50 p-3 text-sm leading-6 dark:border-zinc-800 dark:bg-zinc-900">
           {notice.body}
         </div>
         <label className="mt-3 flex items-start gap-3">
