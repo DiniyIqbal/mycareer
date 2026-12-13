@@ -13,6 +13,7 @@ const eslintConfig = defineConfig([
     "build/**",
     "next-env.d.ts",
     ".agents/**",
+    ".claude/**", // installed agent skills ship their own bundled scripts
   ]),
 ]);
 

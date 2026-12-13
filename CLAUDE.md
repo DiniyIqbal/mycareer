@@ -133,3 +133,18 @@ Other pages are out of scope until approved.
 - Empty, loading, error and no-results states present.
 - Lighthouse 90+ for performance and accessibility.
 - No console errors; TypeScript and ESLint pass; `next build` succeeds.
+
+## Polish workflow
+Project-level skills live in `.claude/skills` (pinned in `skills-lock.json`).
+- Work in small passes, one page at a time, and show the changes before moving on.
+- Do not change layout, features, routes or database logic unless asked.
+- Pass order for each page:
+  1. `impeccable` critique.
+  2. Fix the top issues with `impeccable` polish.
+  3. `web-design-guidelines` review for accessibility and responsiveness.
+  4. `anti-ui-slop` as the final check.
+- Page order:
+  1. Public landing, job list, job detail, application form, success page.
+  2. HR login, dashboard, applicant pipeline, applicant detail.
+- Check mobile first on the public pages. Check empty, loading and error states on every page.
+- Keep the existing colours and logo; do not replace them with new ones.

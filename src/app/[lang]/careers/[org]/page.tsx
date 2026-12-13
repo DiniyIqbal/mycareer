@@ -32,7 +32,19 @@ function first(value: string | string[] | undefined) {
   return (Array.isArray(value) ? value[0] : value)?.trim() || undefined;
 }
 
-const field = "min-h-11 w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm outline-offset-2 focus-visible:outline-2 focus-visible:outline-brand dark:border-zinc-700 dark:bg-zinc-900";
+/** Only link to http(s) addresses; anything else (javascript:, typos) is dropped. */
+function safeWebsite(value: string | null) {
+  if (!value) return null;
+  try {
+    const url = new URL(/^https?:\/\//i.test(value) ? value : `https://${value}`);
+    return url.protocol === "https:" || url.protocol === "http:" ? url.href : null;
+  } catch {
+    return null;
+  }
+}
+
+const label = "mb-1 block text-xs font-medium text-ink";
+const field = "min-h-11 w-full rounded-lg border border-zinc-300 bg-surface px-3 py-2 text-sm text-ink outline-offset-2 focus-visible:outline-2 focus-visible:outline-brand dark:border-zinc-700";
 
 export default function CareersPage(props: Props) {
   return (
@@ -62,40 +74,80 @@ async function Careers(props: Props) {
   const jobs = await listPublishedJobs(org.id, filters);
 
   const hasFilters = !!(filters.q || filters.location || filters.type);
+  const website = safeWebsite(org.website);
 
   return (
     <>
-      <section className="border-b border-line bg-gradient-to-b from-brand-soft via-canvas to-surface dark:from-accent-soft/50 dark:via-canvas dark:to-surface">
-        <div className="mx-auto w-full max-w-5xl px-4 pb-10 pt-12 sm:pt-16">
-          <p className="text-sm font-semibold uppercase tracking-wide text-brand dark:text-accent">{t.list.kicker}</p>
-          <h1 className="mt-2 text-3xl font-bold leading-tight tracking-tight sm:text-4xl">{t.home.heading(org.name)}</h1>
-          <p className="mt-3 max-w-2xl leading-relaxed text-zinc-600 dark:text-zinc-400">{t.home.sub}</p>
+      <section className="border-b border-line bg-surface">
+        {/* Compact on phones so the first jobs show on the first screen. */}
+        <div className="mx-auto w-full max-w-5xl px-4 pb-6 pt-6 sm:pb-10 sm:pt-12">
+          <h1 className="text-2xl font-bold leading-tight tracking-tight text-balance sm:text-4xl">{t.home.heading(org.name)}</h1>
+          <p className="mt-3 hidden max-w-2xl leading-relaxed text-ink-muted sm:block">{t.home.sub}</p>
+          {website && (
+            <a href={website} rel="noopener"
+              className="mt-2 inline-flex min-h-11 items-center gap-1 rounded-lg text-sm font-medium text-brand underline-offset-4 outline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-brand sm:mt-3 dark:text-accent">
+              {t.home.website(org.name)}
+              <svg aria-hidden viewBox="0 0 20 20" className="size-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M7 13 13 7M8 7h5v5" /></svg>
+            </a>
+          )}
 
-          <form role="search" className="mt-8 grid gap-3 rounded-xl bg-white p-3 shadow-sm ring-1 ring-zinc-200 sm:grid-cols-[1.4fr_1fr_1fr_auto] dark:bg-zinc-900 dark:ring-zinc-800">
-            <label className="sr-only" htmlFor="q">{t.list.title}</label>
-            <input id="q" name="q" defaultValue={filters.q} placeholder={t.list.title} className={field} />
-            <label className="sr-only" htmlFor="location">{t.list.location}</label>
-            <input id="location" name="location" defaultValue={filters.location} placeholder={t.list.location} className={field} />
-            <label className="sr-only" htmlFor="type">{t.list.type}</label>
-            <select id="type" name="type" defaultValue={filters.type ?? ""} className={field}>
-              <option value="">{t.list.allTypes}</option>
-              {Object.entries(t.employment).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-            </select>
-            <button className="min-h-11 cursor-pointer rounded-lg bg-brand px-5 py-2 font-medium text-white outline-offset-2 transition-colors hover:bg-brand-strong focus-visible:outline-2 focus-visible:outline-brand">{t.list.search}</button>
+          <form role="search" className="mt-4 grid grid-cols-2 gap-2 rounded-xl bg-canvas p-2 ring-1 ring-line sm:mt-8 sm:grid-cols-[1.4fr_1fr_1fr_auto] sm:gap-3 sm:p-3">
+            <div className="col-span-2 sm:col-span-1">
+              <label className={label} htmlFor="q">{t.list.title}</label>
+              <input id="q" name="q" type="search" enterKeyHint="search" defaultValue={filters.q} placeholder={t.list.titleHint} className={field} />
+            </div>
+            <div>
+              <label className={label} htmlFor="location">{t.list.location}</label>
+              <input id="location" name="location" defaultValue={filters.location} placeholder={t.list.locationHint} autoComplete="address-level2" className={field} />
+            </div>
+            <div>
+              <label className={label} htmlFor="type">{t.list.type}</label>
+              <select id="type" name="type" defaultValue={filters.type ?? ""} className={field}>
+                <option value="">{t.list.allTypes}</option>
+                {Object.entries(t.employment).map(([value, name]) => <option key={value} value={value}>{name}</option>)}
+              </select>
+            </div>
+            <button className="col-span-2 min-h-11 cursor-pointer self-end rounded-lg bg-brand px-5 py-2 font-medium text-white outline-offset-2 transition-colors hover:bg-brand-strong focus-visible:outline-2 focus-visible:outline-brand sm:col-span-1">{t.list.search}</button>
           </form>
         </div>
       </section>
 
-      <section aria-labelledby="open-jobs" className="mx-auto w-full max-w-5xl px-4 py-10">
-        <h2 id="open-jobs" className="mb-4 text-sm font-medium text-zinc-600 dark:text-zinc-400">{t.home.open(jobs.length)}</h2>
+      <section aria-labelledby="open-jobs" className="mx-auto w-full max-w-5xl px-4 py-6 sm:py-10">
+        <div className={jobs.length === 0 ? "sr-only" : "mb-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-1"}>
+          <h2 id="open-jobs" className="text-sm font-medium text-ink-muted">
+            {hasFilters ? t.list.matches(jobs.length) : t.home.open(jobs.length)}
+          </h2>
+          {hasFilters && jobs.length > 0 && (
+            <Link href={careersHref(lang, org.slug)}
+              className="inline-flex min-h-11 items-center rounded-lg text-sm font-medium text-brand underline-offset-4 outline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-brand dark:text-accent">
+              {t.list.clear}
+            </Link>
+          )}
+        </div>
         {jobs.length === 0 ? (
-          <div className="rounded-xl bg-white p-8 text-center text-zinc-600 ring-1 ring-zinc-200 dark:bg-zinc-900 dark:text-zinc-400 dark:ring-zinc-800">
-            <p>{t.list.none}</p>
-            {hasFilters && (
-              <Link href={careersHref(lang, org.slug)}
-                className="mt-4 inline-flex min-h-11 items-center rounded-lg border border-zinc-300 px-4 text-sm font-medium text-zinc-900 outline-offset-2 transition-colors hover:bg-zinc-50 focus-visible:outline-2 focus-visible:outline-brand dark:border-zinc-700 dark:text-zinc-100 dark:hover:bg-zinc-800">
-                {t.job.allJobs(org.name)}
-              </Link>
+          <div className="rounded-xl bg-surface p-8 text-center text-ink-muted ring-1 ring-line">
+            {hasFilters ? (
+              // No results: the search matched nothing; offer the full list.
+              <>
+                <p>{t.list.none}</p>
+                <Link href={careersHref(lang, org.slug)}
+                  className="mt-4 inline-flex min-h-11 items-center rounded-lg border border-line px-4 text-sm font-medium text-ink outline-offset-2 transition-colors hover:bg-canvas focus-visible:outline-2 focus-visible:outline-brand">
+                  {t.list.clear}
+                </Link>
+              </>
+            ) : (
+              // Empty: the organisation has nothing published right now.
+              <>
+                <svg aria-hidden viewBox="0 0 24 24" className="mx-auto size-8 text-brand dark:text-accent" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2M4 7h16a1 1 0 0 1 1 1v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a1 1 0 0 1 1-1Z" />
+                </svg>
+                <p className="mt-3 font-medium text-ink">{t.home.noJobs(org.name)}</p>
+                <p className="mt-1 text-sm">{t.home.noJobsHint}</p>
+                <Link href={careersHref(lang, org.slug, "/my")}
+                  className="mt-4 inline-flex min-h-11 items-center rounded-lg border border-line px-4 text-sm font-medium text-ink outline-offset-2 transition-colors hover:bg-canvas focus-visible:outline-2 focus-visible:outline-brand">
+                  {t.home.checkApplications}
+                </Link>
+              </>
             )}
           </div>
         ) : (
@@ -105,17 +157,17 @@ async function Careers(props: Props) {
               return (
                 <li key={job.id}>
                   <Link href={careersHref(lang, org.slug, `/jobs/${job.id}`)}
-                    className="group flex h-full flex-col rounded-xl bg-white p-5 shadow-sm ring-1 ring-zinc-200 outline-offset-2 transition hover:shadow-md hover:ring-brand focus-visible:outline-2 focus-visible:outline-brand sm:p-6 dark:bg-zinc-900 dark:ring-zinc-800">
-                    <h3 className="text-lg font-semibold leading-snug group-hover:text-brand dark:group-hover:text-accent">{job.title}</h3>
-                    <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">{job.location}</p>
+                    className="group flex h-full flex-col rounded-xl bg-surface p-5 shadow-sm ring-1 ring-line outline-offset-2 transition hover:shadow-md hover:ring-brand focus-visible:outline-2 focus-visible:outline-brand sm:p-6 dark:shadow-none dark:hover:shadow-none dark:hover:ring-accent">
+                    <h3 className="text-lg font-semibold leading-snug break-words group-hover:text-brand dark:group-hover:text-accent">{job.title}</h3>
+                    <p className="mt-1 text-sm text-ink-muted">{job.location}</p>
                     <ul className="mt-3 flex flex-wrap gap-2 text-xs">
-                      <li className="rounded-full bg-zinc-100 px-2.5 py-1 dark:bg-zinc-800">{t.employment[job.employment_type]}</li>
-                      <li className="rounded-full bg-zinc-100 px-2.5 py-1 dark:bg-zinc-800">{t.workplace[job.workplace_type]}</li>
+                      <li className="rounded-full bg-surface-muted px-2.5 py-1">{t.employment[job.employment_type]}</li>
+                      <li className="rounded-full bg-surface-muted px-2.5 py-1">{t.workplace[job.workplace_type]}</li>
                     </ul>
-                    {salary && <p className="mt-3 font-medium tabular-nums text-zinc-900 dark:text-zinc-100">{salary}</p>}
+                    {salary && <p className="mt-3 font-medium tabular-nums text-ink">{salary}</p>}
                     <div className="mt-auto flex items-end justify-between gap-3 pt-4 text-sm">
-                      <span className="text-zinc-600 dark:text-zinc-400">{job.closes_at ? t.home.applyBy(formatCareersDate(lang, job.closes_at)) : ""}</span>
-                      <span className="font-medium text-brand dark:text-accent">{t.home.view} →</span>
+                      <span className="text-ink-muted">{job.closes_at ? t.home.applyBy(formatCareersDate(lang, job.closes_at)) : ""}</span>
+                      <span className="font-medium text-brand dark:text-accent">{t.home.view} <span aria-hidden>→</span></span>
                     </div>
                   </Link>
                 </li>
