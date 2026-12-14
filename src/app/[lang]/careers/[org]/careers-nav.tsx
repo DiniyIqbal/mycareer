@@ -13,9 +13,18 @@ function section(pathname: string): NavLink["match"] {
   return "jobs";
 }
 
-/** Candidate navigation: links + language switch; collapses to a menu on phones. */
-export function CareersNav({ lang, links, switchLabel, switchShort, menuLabel }: {
-  lang: Lang; links: NavLink[]; switchLabel: string; switchShort: string; menuLabel: string;
+const lockIcon = (
+  <svg aria-hidden viewBox="0 0 20 20" className="size-4 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+    <rect x="4" y="9" width="12" height="8" rx="2" /><path d="M7 9V6.5a3 3 0 0 1 6 0V9" />
+  </svg>
+);
+
+/**
+ * Candidate navigation: links + language switch; collapses to a menu on phones.
+ * "Staff login" (HR's way into the HR app) sits last, quieter than the applicant links.
+ */
+export function CareersNav({ lang, links, switchLabel, switchShort, menuLabel, staffLabel }: {
+  lang: Lang; links: NavLink[]; switchLabel: string; switchShort: string; menuLabel: string; staffLabel: string;
 }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
@@ -52,6 +61,10 @@ export function CareersNav({ lang, links, switchLabel, switchShort, menuLabel }:
       <nav aria-label={menuLabel} className="hidden items-center gap-2 sm:flex">
         {links.map((l) => item(l))}
         <span className="ml-1">{switcher}</span>
+        <Link href="/login"
+          className="inline-flex min-h-11 items-center gap-1.5 rounded-full px-3 text-sm text-band-ink outline-offset-2 transition-colors hover:bg-band-strong focus-visible:outline-2 focus-visible:outline-band-ink">
+          {lockIcon}{staffLabel}
+        </Link>
       </nav>
       <div className="flex items-center gap-2 sm:hidden">
         {switcher}
@@ -64,6 +77,10 @@ export function CareersNav({ lang, links, switchLabel, switchShort, menuLabel }:
         <nav id="careers-menu" aria-label={menuLabel}
           className="absolute inset-x-0 top-16 space-y-1 border-b border-line bg-surface p-3 shadow-pop sm:hidden">
           {links.map((l) => item(l, true))}
+          <Link href="/login" onClick={() => setOpen(false)}
+            className="mt-2 flex min-h-11 items-center gap-2 rounded-lg border-t border-line px-3 pt-3 text-base text-ink-muted outline-offset-2 hover:text-ink focus-visible:outline-2 focus-visible:outline-brand">
+            {lockIcon}{staffLabel}
+          </Link>
         </nav>
       )}
     </>

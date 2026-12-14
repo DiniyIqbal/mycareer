@@ -37,6 +37,7 @@ export async function CareersHeader({ params }: { params: Promise<{ org: string;
         switchLabel={t.footer.switchTo}
         switchShort={t.nav.switchShort}
         menuLabel={t.nav.menu}
+        staffLabel={t.nav.staff}
       />
     </HeaderShell>
   );

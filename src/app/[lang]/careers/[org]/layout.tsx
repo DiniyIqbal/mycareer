@@ -9,7 +9,8 @@ import { CareersHeader, HeaderShell } from "./careers-header";
  */
 export default function CareersLayout({ children, params }: LayoutProps<"/[lang]/careers/[org]">) {
   return (
-    <div className="flex min-h-full flex-1 flex-col bg-canvas font-sans text-ink">
+    // Bottom padding = the fixed copyright bar's height, so it never covers content.
+    <div className="flex min-h-full flex-1 flex-col bg-canvas pb-[calc(2.75rem+env(safe-area-inset-bottom))] font-sans text-ink">
       <Suspense fallback={<HeaderShell />}>
         <CareersHeader params={params} />
       </Suspense>

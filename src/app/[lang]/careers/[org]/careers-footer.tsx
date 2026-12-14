@@ -1,29 +1,36 @@
-import Link from "next/link";
-import { careersHref, dict, isLang } from "@/lib/i18n/careers";
-import { LanguageSwitch } from "./language-switch";
+import { io } from "next/cache";
+import { dict, isLang } from "@/lib/i18n/careers";
+import { getOrganisationBySlug } from "@/lib/jobs/queries";
 
-/** On every careers page: My applications, the PDPA "Your data" link (AP-05) and the language switch. */
+/** The year for the copyright line, read per request (not frozen into the cached page). */
+function currentYear() {
+  return new Date().getFullYear();
+}
+
+/**
+ * A slim copyright bar fixed to the bottom of the screen on every careers page.
+ * The links it used to carry live in the header (Jobs · My applications ·
+ * Your data · language · Staff login).
+ */
 export async function CareersFooter({ params }: { params: Promise<{ org: string; lang: string }> }) {
-  const { org, lang } = await params;
+  const { org: slug, lang } = await params;
   if (!isLang(lang)) return <FooterShell />;
-  const t = dict(lang);
-  const linkClass = "inline-flex min-h-11 items-center rounded-md px-1 outline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-band-ink";
+  const org = await getOrganisationBySlug(slug);
+  await io();
   return (
-    <FooterShell poweredBy={<Link href="/for-employers" className={linkClass}>{t.footer.employers}</Link>} lang={lang}>
-      <Link href={careersHref(lang, encodeURIComponent(org), "/my")} className={linkClass}>{t.footer.myApplications}</Link>
-      <Link href={careersHref(lang, encodeURIComponent(org), "/privacy")} className={linkClass}>{t.footer.privacy}</Link>
-      <LanguageSwitch lang={lang} label={t.footer.switchTo} />
+    <FooterShell lang={lang}>
+      {dict(lang).footer.copyright(currentYear(), org?.name ?? "Al-Farhain")}
     </FooterShell>
   );
 }
 
-export function FooterShell({ children, poweredBy = "MyCareer", lang }: { children?: React.ReactNode; poweredBy?: React.ReactNode; lang?: string }) {
+export function FooterShell({ children, lang }: { children?: React.ReactNode; lang?: string }) {
   return (
-    <footer lang={lang} className="bg-band text-band-ink">
-      <div className="mx-auto flex w-full max-w-5xl flex-wrap items-center justify-between gap-x-5 gap-y-2 px-4 py-5 text-sm">
-        <span className="flex flex-wrap items-center gap-x-5 gap-y-2">{children}</span>
-        <span>{poweredBy}</span>
-      </div>
+    <footer lang={lang}
+      className="fixed inset-x-0 bottom-0 z-20 bg-band pb-[env(safe-area-inset-bottom)] text-band-ink">
+      <p className="mx-auto flex min-h-11 w-full max-w-5xl items-center justify-center px-4 text-center text-sm">
+        {children ?? " "}
+      </p>
     </footer>
   );
 }
