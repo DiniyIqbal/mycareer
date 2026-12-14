@@ -14,7 +14,7 @@ export function GET() {
       scope: "/",
       display: "standalone",
       background_color: "#ffffff",
-      theme_color: "#0B7672",
+      theme_color: "#0A7C8A",
       categories: ["business", "productivity"],
       icons: [
         { src: "/pwa/icon-192.png", sizes: "192x192", type: "image/png", purpose: "any" },

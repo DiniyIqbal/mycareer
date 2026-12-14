@@ -18,13 +18,13 @@ export async function CareersHeader({ params }: { params: Promise<{ org: string;
   return (
     <HeaderShell lang={lang}>
       <SkipLink label={t.nav.skip} />
-      <Link href={careersHref(lang, org.slug)} className="flex min-h-11 min-w-0 items-center gap-3 rounded-lg outline-offset-2 focus-visible:outline-2 focus-visible:outline-brand">
-        <span aria-hidden className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-brand text-lg font-bold text-white">
+      <Link href={careersHref(lang, org.slug)} className="flex min-h-11 min-w-0 items-center gap-3 rounded-lg outline-offset-2 focus-visible:outline-2 focus-visible:outline-band-ink">
+        <span aria-hidden className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-white text-lg font-bold text-brand">
           {org.name.trim().charAt(0).toUpperCase()}
         </span>
         <span className="min-w-0 leading-tight">
-          <span className="block truncate font-semibold text-ink">{org.name}</span>
-          <span className="block text-xs text-brand dark:text-accent">{t.nav.careers}</span>
+          <span className="block truncate font-semibold">{org.name}</span>
+          <span className="block text-xs">{t.nav.careers}</span>
         </span>
       </Link>
       <CareersNav
@@ -44,7 +44,7 @@ export async function CareersHeader({ params }: { params: Promise<{ org: string;
 
 export function HeaderShell({ children, lang }: { children?: React.ReactNode; lang?: string }) {
   return (
-    <header lang={lang} className="sticky top-0 z-20 border-b border-line bg-surface/95 backdrop-blur">
+    <header lang={lang} className="sticky top-0 z-20 bg-band text-band-ink">
       <div className="mx-auto flex h-16 w-full max-w-5xl items-center justify-between gap-4 px-4">{children}</div>
     </header>
   );

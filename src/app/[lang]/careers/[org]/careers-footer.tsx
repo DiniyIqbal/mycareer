@@ -7,7 +7,7 @@ export async function CareersFooter({ params }: { params: Promise<{ org: string;
   const { org, lang } = await params;
   if (!isLang(lang)) return <FooterShell />;
   const t = dict(lang);
-  const linkClass = "inline-flex min-h-11 items-center rounded-md px-1 outline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-brand";
+  const linkClass = "inline-flex min-h-11 items-center rounded-md px-1 outline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-band-ink";
   return (
     <FooterShell poweredBy={<Link href="/for-employers" className={linkClass}>{t.footer.employers}</Link>} lang={lang}>
       <Link href={careersHref(lang, encodeURIComponent(org), "/my")} className={linkClass}>{t.footer.myApplications}</Link>
@@ -19,8 +19,8 @@ export async function CareersFooter({ params }: { params: Promise<{ org: string;
 
 export function FooterShell({ children, poweredBy = "MyCareer", lang }: { children?: React.ReactNode; poweredBy?: React.ReactNode; lang?: string }) {
   return (
-    <footer lang={lang} className="border-t border-line bg-surface">
-      <div className="mx-auto flex w-full max-w-5xl flex-wrap items-center justify-between gap-x-5 gap-y-2 px-4 py-4 text-sm text-ink-muted">
+    <footer lang={lang} className="bg-band text-band-ink">
+      <div className="mx-auto flex w-full max-w-5xl flex-wrap items-center justify-between gap-x-5 gap-y-2 px-4 py-5 text-sm">
         <span className="flex flex-wrap items-center gap-x-5 gap-y-2">{children}</span>
         <span>{poweredBy}</span>
       </div>

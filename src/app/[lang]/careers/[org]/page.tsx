@@ -78,20 +78,20 @@ async function Careers(props: Props) {
 
   return (
     <>
-      <section className="border-b border-line bg-surface">
-        {/* Compact on phones so the first jobs show on the first screen. */}
+      <section className="bg-band text-band-ink">
+        {/* Teal band continuing the header. Compact on phones so the first jobs show on the first screen. */}
         <div className="mx-auto w-full max-w-5xl px-4 pb-6 pt-6 sm:pb-10 sm:pt-12">
           <h1 className="text-2xl font-bold leading-tight tracking-tight text-balance sm:text-4xl">{t.home.heading(org.name)}</h1>
-          <p className="mt-3 hidden max-w-2xl leading-relaxed text-ink-muted sm:block">{t.home.sub}</p>
+          <p className="mt-3 hidden max-w-2xl leading-relaxed sm:block">{t.home.sub}</p>
           {website && (
             <a href={website} rel="noopener"
-              className="mt-2 inline-flex min-h-11 items-center gap-1 rounded-lg text-sm font-medium text-brand underline-offset-4 outline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-brand sm:mt-3 dark:text-accent">
+              className="mt-2 inline-flex min-h-11 items-center gap-1 rounded-lg text-sm font-medium underline underline-offset-4 outline-offset-2 focus-visible:outline-2 focus-visible:outline-band-ink sm:mt-3">
               {t.home.website(org.name)}
               <svg aria-hidden viewBox="0 0 20 20" className="size-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M7 13 13 7M8 7h5v5" /></svg>
             </a>
           )}
 
-          <form role="search" className="mt-4 grid grid-cols-2 gap-2 rounded-xl bg-canvas p-2 ring-1 ring-line sm:mt-8 sm:grid-cols-[1.4fr_1fr_1fr_auto] sm:gap-3 sm:p-3">
+          <form role="search" className="mt-4 grid grid-cols-2 gap-2 rounded-xl bg-surface p-2 text-ink shadow-pop sm:mt-8 sm:grid-cols-[1.4fr_1fr_1fr_auto] sm:gap-3 sm:p-3">
             <div className="col-span-2 sm:col-span-1">
               <label className={label} htmlFor="q">{t.list.title}</label>
               <input id="q" name="q" type="search" enterKeyHint="search" defaultValue={filters.q} placeholder={t.list.titleHint} className={field} />

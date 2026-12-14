@@ -35,14 +35,14 @@ export function CareersNav({ lang, links, switchLabel, switchShort, menuLabel }:
   const item = (l: NavLink, mobile = false) => (
     <Link key={l.href} href={l.href} aria-current={active === l.match ? "page" : undefined} onClick={() => setOpen(false)}
       className={mobile
-        ? "flex min-h-11 items-center rounded-lg px-3 py-2 text-base outline-offset-2 focus-visible:outline-2 focus-visible:outline-brand aria-[current=page]:bg-brand-soft aria-[current=page]:font-semibold aria-[current=page]:text-brand-ink dark:aria-[current=page]:bg-teal-950 dark:aria-[current=page]:text-teal-200"
-        : "inline-flex min-h-11 items-center rounded-lg px-3 text-sm text-zinc-700 outline-offset-2 transition-colors hover:bg-zinc-100 focus-visible:outline-2 focus-visible:outline-brand aria-[current=page]:font-semibold aria-[current=page]:text-brand dark:text-zinc-300 dark:hover:bg-zinc-900 dark:aria-[current=page]:text-teal-400"}>
+        ? "flex min-h-11 items-center rounded-lg px-3 py-2 text-base text-ink outline-offset-2 focus-visible:outline-2 focus-visible:outline-brand aria-[current=page]:bg-accent-soft aria-[current=page]:font-semibold aria-[current=page]:text-accent-ink"
+        : "inline-flex min-h-11 items-center rounded-full px-4 text-sm font-medium text-band-ink outline-offset-2 transition-colors hover:bg-band-strong focus-visible:outline-2 focus-visible:outline-band-ink aria-[current=page]:bg-white aria-[current=page]:font-semibold aria-[current=page]:text-brand-ink"}>
       {l.label}
     </Link>
   );
   const switcher = (
     <Link href={switchHref} hrefLang={other} lang={other} title={switchLabel} aria-label={switchLabel}
-      className="inline-flex min-h-11 items-center rounded-full border border-zinc-300 px-3.5 text-sm font-medium outline-offset-2 transition-colors hover:bg-zinc-50 focus-visible:outline-2 focus-visible:outline-brand dark:border-zinc-700 dark:hover:bg-zinc-900">
+      className="inline-flex min-h-11 items-center rounded-full border border-band-line px-3.5 text-sm font-medium text-band-ink outline-offset-2 transition-colors hover:bg-band-strong focus-visible:outline-2 focus-visible:outline-band-ink">
       {switchShort}
     </Link>
   );
@@ -56,13 +56,13 @@ export function CareersNav({ lang, links, switchLabel, switchShort, menuLabel }:
       <div className="flex items-center gap-2 sm:hidden">
         {switcher}
         <button type="button" aria-expanded={open} aria-controls="careers-menu" onClick={() => setOpen((o) => !o)}
-          className="inline-flex min-h-11 items-center rounded-lg border border-zinc-300 px-3.5 text-sm font-medium outline-offset-2 focus-visible:outline-2 focus-visible:outline-brand dark:border-zinc-700">
+          className="inline-flex min-h-11 cursor-pointer items-center rounded-full border border-band-line px-3.5 text-sm font-medium text-band-ink outline-offset-2 transition-colors hover:bg-band-strong focus-visible:outline-2 focus-visible:outline-band-ink">
           {menuLabel}
         </button>
       </div>
       {open && (
         <nav id="careers-menu" aria-label={menuLabel}
-          className="absolute inset-x-0 top-16 space-y-1 border-b border-zinc-200 bg-white p-3 shadow-sm sm:hidden dark:border-zinc-800 dark:bg-zinc-950">
+          className="absolute inset-x-0 top-16 space-y-1 border-b border-line bg-surface p-3 shadow-pop sm:hidden">
           {links.map((l) => item(l, true))}
         </nav>
       )}

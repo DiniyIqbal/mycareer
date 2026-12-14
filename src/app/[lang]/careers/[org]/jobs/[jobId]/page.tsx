@@ -52,9 +52,12 @@ export default function JobPage(props: Props) {
   );
 }
 
-const applyClass = "inline-flex min-h-12 w-full items-center justify-center rounded-lg bg-brand px-6 py-3 text-center font-semibold text-white outline-offset-2 transition-colors hover:bg-brand-strong focus-visible:outline-2 focus-visible:outline-brand";
+const applyBase = "inline-flex min-h-12 w-full items-center justify-center rounded-lg px-6 py-3 text-center font-semibold outline-offset-2 transition-colors focus-visible:outline-2";
+const applyClass = `${applyBase} bg-brand text-white hover:bg-brand-strong focus-visible:outline-brand`;
+/** On the teal band the button turns white so it does not disappear into it. */
+const applyOnBand = `${applyBase} bg-white text-brand-ink hover:bg-brand-soft focus-visible:outline-band-ink`;
 
-type ApplyProps = { href: string; label: string; closesAt: string | null; closed: { text: string; hint: string; link: string; href: string } };
+type ApplyProps = { href: string; label: string; closesAt: string | null; closed: { text: string; hint: string; link: string; href: string }; onBand?: boolean };
 
 /**
  * The Apply button, or a closed notice once the closing date has passed (the
@@ -62,7 +65,7 @@ type ApplyProps = { href: string; label: string; closesAt: string | null; closed
  * stays cached; only this block is checked against the current time.
  */
 function Apply(props: ApplyProps) {
-  const fallback = <ApplyLinkFallback href={props.href} className={applyClass} label={props.label} />;
+  const fallback = <ApplyLinkFallback href={props.href} className={props.onBand ? applyOnBand : applyClass} label={props.label} />;
   return (
     <Suspense fallback={fallback}>
       <ApplyOrClosed {...props} />
@@ -75,11 +78,12 @@ function hasClosed(closesAt: string | null) {
   return !!closesAt && Date.parse(closesAt) <= Date.now();
 }
 
-async function ApplyOrClosed({ href, label, closesAt, closed }: ApplyProps) {
+async function ApplyOrClosed({ href, label, closesAt, closed, onBand }: ApplyProps) {
+  const className = onBand ? applyOnBand : applyClass;
   await io(); // read the time per request, outside the cached shell
   if (hasClosed(closesAt)) {
     return (
-      <div className="rounded-lg bg-surface-muted p-4 text-sm">
+      <div className="rounded-lg bg-surface-muted p-4 text-sm text-ink">
         <p className="font-medium text-ink">{closed.text}</p>
         <p className="mt-1 text-ink-muted">{closed.hint}</p>
         <Link href={closed.href}
@@ -90,8 +94,8 @@ async function ApplyOrClosed({ href, label, closesAt, closed }: ApplyProps) {
     );
   }
   return (
-    <Suspense fallback={<ApplyLinkFallback href={href} className={applyClass} label={label} />}>
-      <ApplyLink href={href} className={applyClass} label={label} />
+    <Suspense fallback={<ApplyLinkFallback href={href} className={className} label={label} />}>
+      <ApplyLink href={href} className={className} label={label} />
     </Suspense>
   );
 }
@@ -124,24 +128,24 @@ async function JobDetails({ params }: Pick<Props, "params">) {
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(jobPostingJsonLd(job, org, url)) }} />
-      <section className="border-b border-line bg-surface">
+      <section className="bg-band text-band-ink">
         <div className="mx-auto w-full max-w-5xl px-4 py-8 sm:py-10">
-          <Link href={home} className="inline-flex min-h-11 items-center gap-1.5 rounded-md px-1 text-sm text-ink-muted outline-offset-2 hover:text-brand hover:underline focus-visible:outline-2 focus-visible:outline-brand dark:hover:text-accent">
+          <Link href={home} className="inline-flex min-h-11 items-center gap-1.5 rounded-md px-1 text-sm outline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-band-ink">
             <svg aria-hidden viewBox="0 0 20 20" className="size-4 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M16 10H4m5-5-5 5 5 5" /></svg>
             {t.job.allJobs(org.name)}
           </Link>
           <h1 className="mt-2 text-3xl font-bold leading-tight tracking-tight text-balance break-words sm:text-4xl">{job.title}</h1>
-          <p className="mt-2 text-ink-muted">{[org.name, job.location].filter(Boolean).join(" · ")}</p>
+          <p className="mt-2">{[org.name, job.location].filter(Boolean).join(" · ")}</p>
           <ul className="mt-4 flex flex-wrap gap-2 text-sm">
-            <li className="rounded-full bg-brand-soft px-3 py-1 text-brand-ink dark:bg-accent-soft dark:text-accent-ink">{t.employment[job.employment_type]}</li>
-            <li className="rounded-full bg-surface-muted px-3 py-1">{t.workplace[job.workplace_type]}</li>
-            {salary && <li className="rounded-full bg-surface-muted px-3 py-1 font-medium tabular-nums">{salary}</li>}
+            <li className="rounded-full bg-brand-bright px-3 py-1 font-medium text-ink">{t.employment[job.employment_type]}</li>
+            <li className="rounded-full bg-white px-3 py-1 text-brand-ink">{t.workplace[job.workplace_type]}</li>
+            {salary && <li className="rounded-full bg-white px-3 py-1 font-medium tabular-nums text-brand-ink">{salary}</li>}
           </ul>
           {/* Phones: the dates sit with the Apply button here, before the long description. */}
           {dates.length > 0 && (
-            <p className="mt-4 text-sm text-ink-muted lg:hidden">{dates.map(([k, v]) => `${k} ${v}`).join(" · ")}</p>
+            <p className="mt-4 text-sm lg:hidden">{dates.map(([k, v]) => `${k} ${v}`).join(" · ")}</p>
           )}
-          <div className="mt-4 lg:hidden"><Apply {...apply} /></div>
+          <div className="mt-4 lg:hidden"><Apply {...apply} onBand /></div>
         </div>
       </section>
 

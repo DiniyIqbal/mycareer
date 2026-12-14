@@ -9,7 +9,7 @@ export function LanguageSwitch({ lang, label }: { lang: Lang; label: string }) {
   const href = switchLangPath(usePathname(), lang);
   return (
     <Link href={href} hrefLang={lang === "ms" ? "en" : "ms"} lang={lang === "ms" ? "en" : "ms"}
-      className="rounded-full border border-zinc-300 px-3 py-1 font-medium hover:bg-zinc-50 dark:border-zinc-700 dark:hover:bg-zinc-900">
+      className="inline-flex min-h-11 items-center rounded-full border border-band-line px-4 font-medium outline-offset-2 transition-colors hover:bg-band-strong focus-visible:outline-2 focus-visible:outline-band-ink">
       {label}
     </Link>
   );

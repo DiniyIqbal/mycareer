@@ -116,17 +116,18 @@ export function ListSkeleton() {
 
 /** Loading skeleton for candidate-facing careers pages. */
 const bone = "rounded-full bg-zinc-200 dark:bg-zinc-800";
+const bandBone = "rounded-full bg-white/25";
 
 /** Loading skeleton for the careers landing page: hero, labelled search, count and job cards. */
 export function CareersSkeleton() {
   return (
     <div role="status" aria-busy="true" className="animate-pulse motion-reduce:animate-none">
       <span className="sr-only">Loading…</span>
-      <div className="border-b border-line bg-surface">
+      <div className="bg-band">
         <div className="mx-auto w-full max-w-5xl px-4 pb-6 pt-6 sm:pb-10 sm:pt-12">
-          <div className="h-8 w-72 max-w-full rounded-xl bg-zinc-200 sm:h-10 sm:w-96 dark:bg-zinc-800" />
-          <div className={`mt-4 hidden h-4 w-md max-w-full sm:block ${bone}`} />
-          <div className="mt-4 grid grid-cols-2 gap-2 rounded-xl bg-canvas p-2 ring-1 ring-line sm:mt-8 sm:grid-cols-[1.4fr_1fr_1fr_auto] sm:gap-3 sm:p-3">
+          <div className="h-8 w-72 max-w-full rounded-xl bg-white/25 sm:h-10 sm:w-96" />
+          <div className={`mt-4 hidden h-4 w-md max-w-full sm:block ${bandBone}`} />
+          <div className="mt-4 grid grid-cols-2 gap-2 rounded-xl bg-surface p-2 sm:mt-8 sm:grid-cols-[1.4fr_1fr_1fr_auto] sm:gap-3 sm:p-3">
             {["col-span-2 sm:col-span-1", "", ""].map((span, i) => (
               <div key={i} className={span}>
                 <div className={`mb-2 h-3 w-16 ${bone}`} />
@@ -176,16 +177,16 @@ export function JobDetailSkeleton() {
   return (
     <div role="status" aria-busy="true" className="animate-pulse motion-reduce:animate-none">
       <span className="sr-only">Loading…</span>
-      <div className="border-b border-line bg-surface">
+      <div className="bg-band">
         <div className="mx-auto w-full max-w-5xl px-4 py-8 sm:py-10">
-          <div className={`h-4 w-40 ${bone}`} />
-          <div className="mt-5 h-8 w-80 max-w-full rounded-xl bg-zinc-200 sm:h-10 dark:bg-zinc-800" />
-          <div className={`mt-3 h-4 w-56 ${bone}`} />
+          <div className={`h-4 w-40 ${bandBone}`} />
+          <div className="mt-5 h-8 w-80 max-w-full rounded-xl bg-white/25 sm:h-10" />
+          <div className={`mt-3 h-4 w-56 ${bandBone}`} />
           <div className="mt-4 flex gap-2">
-            {["w-20", "w-16", "w-28"].map((w) => <div key={w} className={`h-7 ${w} ${bone}`} />)}
+            {["w-20", "w-16", "w-28"].map((w) => <div key={w} className={`h-7 ${w} ${bandBone}`} />)}
           </div>
-          <div className={`mt-4 h-4 w-60 lg:hidden ${bone}`} />
-          <div className="mt-4 h-12 rounded-lg bg-zinc-200 lg:hidden dark:bg-zinc-800" />
+          <div className={`mt-4 h-4 w-60 lg:hidden ${bandBone}`} />
+          <div className="mt-4 h-12 rounded-lg bg-white/40 lg:hidden" />
         </div>
       </div>
       <div className="mx-auto grid w-full max-w-5xl gap-8 px-4 py-10 lg:grid-cols-[1fr_300px]">

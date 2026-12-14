@@ -5,32 +5,39 @@
   --foreground: #0f0f0f;
 }
 
-/* Al-Farhain Medical Centre brand tokens (careers site). */
+/* Al-Farhain Medical Centre brand: about 70% white, 30% teal blue / turquoise.
+   brand (#0a7c8a) carries white text at 4.9:1; brand-bright (#2ec4c6) is the
+   turquoise highlight, only behind dark text or as decoration. */
 @theme {
-  --color-brand: #0b7672;
-  --color-brand-strong: #085b58;
-  --color-brand-bright: #1ba7a1;
-  --color-brand-soft: #e0f5f4;
-  --color-brand-ink: #084f4c;
+  --color-brand: #0a7c8a;
+  --color-brand-strong: #086470;
+  --color-brand-bright: #2ec4c6;
+  --color-brand-soft: #e3f6f7;
+  --color-brand-ink: #07505a;
 }
 
-/* HR app design tokens (Al-Farhain Medical Centre clinical turquoise & mint palette). */
+/* Shared design tokens (Al-Farhain Medical Centre teal blue / turquoise).
+   band: the large teal areas (headers, careers hero, footer); text on it is band-ink. */
 :root {
   --canvas: #ffffff;
   --surface: #ffffff;
-  --surface-muted: #edf4f3;
-  --line: #d7e5e4;
+  --surface-muted: #f1f8f9;
+  --line: #d3e7e9;
   --ink: #0f0f0f;
-  --ink-muted: #475453;
+  --ink-muted: #45585b;
   --ink-inverse: #ffffff;
-  --accent: #0b7672;
-  --accent-strong: #085b58;
-  --accent-bright: #1ba7a1;
-  --accent-soft: #e0f5f4;
-  --accent-ink: #084f4c;
+  --accent: #0a7c8a;
+  --accent-strong: #086470;
+  --accent-bright: #2ec4c6;
+  --accent-soft: #e3f6f7;
+  --accent-ink: #07505a;
+  --band: #0a7c8a;
+  --band-strong: #086470;
+  --band-ink: #ffffff;
+  --band-line: rgb(255 255 255 / 0.4);
   --danger: #c61e2f;
   --danger-strong: #a31726;
-  --shadow-card: 0 1px 2px rgb(11 118 114 / 0.05), 0 10px 26px -14px rgb(11 118 114 / 0.12);
+  --shadow-card: 0 1px 2px rgb(10 124 138 / 0.05), 0 10px 26px -14px rgb(10 124 138 / 0.14);
   --shadow-pop: 0 14px 36px -10px rgb(8 24 24 / 0.22);
 }
 
@@ -53,6 +60,10 @@
   --color-accent-bright: var(--accent-bright);
   --color-accent-soft: var(--accent-soft);
   --color-accent-ink: var(--accent-ink);
+  --color-band: var(--band);
+  --color-band-strong: var(--band-strong);
+  --color-band-ink: var(--band-ink);
+  --color-band-line: var(--band-line);
   --color-danger: var(--danger);
   --color-danger-strong: var(--danger-strong);
   --shadow-card: var(--shadow-card);
@@ -61,21 +72,25 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --background: #081212;
-    --foreground: #eef5f4;
+    --background: #071214;
+    --foreground: #eef7f8;
 
-    --canvas: #081212;
-    --surface: #101e1e;
-    --surface-muted: #172928;
-    --line: #233a39;
-    --ink: #eef5f4;
-    --ink-muted: #9fb5b3;
-    --ink-inverse: #081212;
-    --accent: #1fc2bb;
-    --accent-strong: #4ad4ce;
-    --accent-bright: #1ba7a1;
-    --accent-soft: #0d3836;
-    --accent-ink: #c9f5f2;
+    --canvas: #071214;
+    --surface: #0f1e21;
+    --surface-muted: #16292d;
+    --line: #22393d;
+    --ink: #eef7f8;
+    --ink-muted: #9fb7ba;
+    --ink-inverse: #071214;
+    --accent: #2ec4c6;
+    --accent-strong: #5ad6d8;
+    --accent-bright: #2ec4c6;
+    --accent-soft: #0d3a40;
+    --accent-ink: #c9f3f4;
+    --band: #0b4a52;
+    --band-strong: #083a41;
+    --band-ink: #eef7f8;
+    --band-line: rgb(255 255 255 / 0.25);
     --danger: #e04856;
     --danger-strong: #c61e2f;
     --shadow-card: none; /* dark mode uses borders, not shadows */

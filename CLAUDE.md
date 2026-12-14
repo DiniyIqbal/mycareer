@@ -22,24 +22,37 @@ Applicant tracking system for Malaysian small and mid-size companies.
 - `supabase/migrations/`: one new file per schema change (never edit an applied one), with checks in `supabase/tests/schema.test.mjs`.
 - Do not change the schema, RLS, auth or data logic without asking.
 
-## Design tokens (HR app) — use these, never raw hex or palette colours
-Defined in `globals.css` (CSS variables mapped in `@theme inline`), each with a light value and a dark value. Use them as Tailwind classes, e.g. `bg-canvas`, `bg-surface`, `text-ink-muted`, `border-line`, `bg-accent-soft text-accent-ink`, `shadow-card`.
+## Design tokens (HR app and careers site) — use these, never raw hex or palette colours
+Defined in `globals.css` (CSS variables mapped in `@theme inline`), each with a light value and a dark value. Use them as Tailwind classes, e.g. `bg-canvas`, `bg-surface`, `text-ink-muted`, `border-line`, `bg-accent-soft text-accent-ink`, `bg-band text-band-ink`, `shadow-card`.
 
-The HR app's teal is `accent-*`. The older `brand-*` tokens belong to the careers site (light-only) and must not be changed while it is out of scope.
+**Brand: Al-Farhain Medical Centre, about 70% white and 30% teal blue / turquoise.**
+- Pages, cards and content stay white. Teal fills the large areas: the `band` (HR header and nav; careers header, landing hero, job title area and footer).
+- Teal blue `#0a7c8a` carries white text (4.9:1). Turquoise `#2ec4c6` (`accent-bright` / `brand-bright`) is a highlight only: behind dark `ink` text or decorative, never with white text (2.1:1).
+- On a `band`, text is `band-ink`, borders are `band-line`, hover is `band-strong`, the focus outline is `outline-band-ink` (white), and a main button turns white with `brand-ink` text so it doesn't vanish into the teal.
+- `accent-*` (light and dark) is used across both sides. `brand-*` holds the same light values as static colours and is used on the careers site with `dark:` overrides.
 
 | Token | Light | Dark | Use |
 |---|---|---|---|
-| `canvas` | #f6f5f1 (warm off-white) | #0c0c0d | page background |
-| `surface` | #ffffff | #18181b | cards, panels |
-| `surface-muted` | #f1f0eb | #222225 | table headers, inputs, chips |
-| `line` | #e7e5df | #2e2e33 | borders, dividers |
-| `ink` | #18181b | #f4f4f5 | primary text, dark pills/blocks |
-| `ink-muted` | #52525b | #a1a1aa | secondary text (≥4.5:1 on canvas and surface) |
-| `ink-inverse` | #ffffff | #18181b | text on `ink` |
-| `accent` | #0f766e | #2dd4bf | links, primary actions, focus ring |
-| `accent-strong` | #115e59 | #5eead4 | hover/pressed |
-| `accent-soft` | #ccfbf1 | #134e4a | accent fills (the reference's yellow role) |
-| `accent-ink` | #134e4a | #ccfbf1 | text on `accent-soft` |
+| `canvas` | #ffffff | #071214 | page background |
+| `surface` | #ffffff | #0f1e21 | cards, panels |
+| `surface-muted` | #f1f8f9 | #16292d | table headers, inputs, chips |
+| `line` | #d3e7e9 | #22393d | borders, dividers |
+| `ink` | #0f0f0f | #eef7f8 | primary text |
+| `ink-muted` | #45585b | #9fb7ba | secondary text (≥4.5:1 on canvas, surface and surface-muted) |
+| `ink-inverse` | #ffffff | #071214 | text on `ink` |
+| `accent` | #0a7c8a | #2ec4c6 | links, primary actions, focus ring |
+| `accent-strong` | #086470 | #5ad6d8 | hover/pressed |
+| `accent-bright` | #2ec4c6 | #2ec4c6 | turquoise highlight (dark text or decoration only) |
+| `accent-soft` | #e3f6f7 | #0d3a40 | accent fills, selected states |
+| `accent-ink` | #07505a | #c9f3f4 | text on `accent-soft` |
+| `band` | #0a7c8a | #0b4a52 | the large teal areas (header, nav, hero, footer) |
+| `band-strong` | #086470 | #083a41 | nav strip and hover on a `band` |
+| `band-ink` | #ffffff | #eef7f8 | text, icons and focus outline on a `band` |
+| `band-line` | white / 40% | white / 25% | borders of controls on a `band` |
+
+Careers-site `brand-*` (static, light values): `brand` #0a7c8a, `brand-strong` #086470, `brand-bright` #2ec4c6, `brand-soft` #e3f6f7, `brand-ink` #07505a.
+
+The browser/PWA theme colour is #0a7c8a (HR layout, login page, `pwa/manifest.webmanifest`).
 
 Status colours (badge background / text):
 - success: emerald-100 / emerald-900
@@ -62,7 +75,7 @@ Other tokens:
   - `rounded-xl` (12) for inputs and small tiles
   - `rounded-3xl` (24) for cards
 - **Shadows:**
-  - `shadow-card`: 0 1px 2px rgb(0 0 0/.04), 0 8px 24px -12px rgb(0 0 0/.08)
+  - `shadow-card`: 0 1px 2px rgb(10 124 138/.05), 0 10px 26px -14px rgb(10 124 138/.14) (teal-tinted)
   - `shadow-pop`: menus and dialogs
   - No shadows in dark mode (use `line` borders).
 
@@ -147,4 +160,4 @@ Project-level skills live in `.claude/skills` (pinned in `skills-lock.json`).
   1. Public landing, job list, job detail, application form, success page.
   2. HR login, dashboard, applicant pipeline, applicant detail.
 - Check mobile first on the public pages. Check empty, loading and error states on every page.
-- Keep the existing colours and logo; do not replace them with new ones.
+- Keep the Al-Farhain teal palette above (about 70% white, 30% teal) and the logo; do not replace them with new ones.

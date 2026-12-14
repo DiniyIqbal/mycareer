@@ -16,7 +16,7 @@ export const metadata: Metadata = {
   appleWebApp: { capable: true, title: "MyCareer", statusBarStyle: "default" },
   icons: { apple: "/pwa/apple-touch-icon.png" },
 };
-export const viewport: Viewport = { themeColor: "#0b7672" };
+export const viewport: Viewport = { themeColor: "#0a7c8a" };
 
 
 export default function WorkspaceLayout({ children }: LayoutProps<"/app">) {
@@ -24,19 +24,22 @@ export default function WorkspaceLayout({ children }: LayoutProps<"/app">) {
     <div className="flex min-h-full flex-1 flex-col bg-canvas text-ink">
       <PwaRegister />
       <SkipLink />
+      {/* The teal band (Al-Farhain brand): header and navigation. */}
+      <div className="bg-band pb-4 text-band-ink sm:pb-6">
       <Suspense
         fallback={
           <header className="mx-auto flex h-20 w-full max-w-7xl items-center justify-between px-4 pt-4 sm:px-6 sm:pt-6">
-            <div className="h-11 w-36 animate-pulse rounded-full bg-surface-muted" />
+            <div className="h-11 w-36 animate-pulse rounded-full bg-white/25" />
             <div className="flex gap-2">
-              <div className="h-11 w-11 animate-pulse rounded-full bg-surface-muted" />
-              <div className="h-11 w-24 animate-pulse rounded-full bg-surface-muted" />
+              <div className="h-11 w-11 animate-pulse rounded-full bg-white/25" />
+              <div className="h-11 w-24 animate-pulse rounded-full bg-white/25" />
             </div>
           </header>
         }
       >
         <WorkspaceHeader />
       </Suspense>
+      </div>
       <div id="content" tabIndex={-1} className="mx-auto w-full max-w-7xl flex-1 px-4 pb-12 pt-6 outline-none sm:px-6 sm:pt-10">
         <Suspense fallback={<ListSkeleton />}>{children}</Suspense>
       </div>
@@ -44,8 +47,9 @@ export default function WorkspaceLayout({ children }: LayoutProps<"/app">) {
   );
 }
 
-const iconBtn = "relative inline-flex size-11 shrink-0 items-center justify-center rounded-full border border-line bg-surface text-ink outline-offset-2 transition-colors hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-accent";
-const pillBtn = "inline-flex min-h-11 shrink-0 items-center rounded-full border border-line bg-surface px-4 text-sm font-medium outline-offset-2 transition-colors hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-accent";
+// Controls on the teal band: white text, light outline, darker teal on hover.
+const iconBtn = "relative inline-flex size-11 shrink-0 items-center justify-center rounded-full border border-band-line text-band-ink outline-offset-2 transition-colors hover:bg-band-strong focus-visible:outline-2 focus-visible:outline-band-ink";
+const pillBtn = "inline-flex min-h-11 shrink-0 items-center rounded-full border border-band-line px-4 text-sm font-medium text-band-ink outline-offset-2 transition-colors hover:bg-band-strong focus-visible:outline-2 focus-visible:outline-band-ink";
 
 async function WorkspaceHeader() {
   const m = await requireMembership();
@@ -69,11 +73,11 @@ async function WorkspaceHeader() {
   ];
   return (
     <header className="mx-auto flex w-full max-w-7xl flex-wrap items-center gap-3 px-4 pt-4 sm:px-6 sm:pt-6">
-      <Link href="/app" className="inline-flex min-h-11 max-w-[13rem] items-center rounded-full border border-ink/60 bg-surface px-4 text-base font-medium tracking-tight outline-offset-2 transition-colors hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-accent sm:max-w-xs sm:px-5 sm:text-lg">
+      <Link href="/app" className="inline-flex min-h-11 max-w-[13rem] items-center rounded-full border border-band-line px-4 text-base font-medium tracking-tight outline-offset-2 transition-colors hover:bg-band-strong focus-visible:outline-2 focus-visible:outline-band-ink sm:max-w-xs sm:px-5 sm:text-lg">
         <span aria-hidden className="mr-2.5 size-2.5 shrink-0 rounded-full bg-accent-bright" />
         <span className="truncate">{m.orgName}</span>
       </Link>
-      <nav aria-label="Main" className="order-last w-full overflow-x-auto rounded-2xl border border-line bg-surface/80 p-1.5 shadow-xs lg:order-none lg:ml-auto lg:w-auto lg:rounded-full">
+      <nav aria-label="Main" className="order-last w-full overflow-x-auto rounded-2xl bg-band-strong p-1.5 lg:order-none lg:ml-auto lg:w-auto lg:rounded-full">
         <NavLinks items={items} />
       </nav>
       <div className="ml-auto flex items-center gap-2 lg:ml-0">
@@ -88,7 +92,7 @@ async function WorkspaceHeader() {
             <path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.94 1.94 0 0 0 3.4 0" strokeLinecap="round" strokeLinejoin="round" />
           </svg>
           {unread > 0 && (
-            <span className="absolute -right-1 -top-1 min-w-5 rounded-full bg-accent px-1.5 text-center text-[11px] font-semibold leading-5 tabular-nums text-ink-inverse">
+            <span className="absolute -right-1 -top-1 min-w-5 rounded-full bg-brand-bright px-1.5 text-center text-[11px] font-semibold leading-5 tabular-nums text-ink">
               {unread > 99 ? "99+" : unread}
             </span>
           )}

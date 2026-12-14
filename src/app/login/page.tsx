@@ -10,7 +10,7 @@ export const metadata: Metadata = {
   appleWebApp: { capable: true, title: "MyCareer", statusBarStyle: "default" },
   icons: { apple: "/pwa/apple-touch-icon.png" },
 };
-export const viewport: Viewport = { themeColor: "#0b7672" };
+export const viewport: Viewport = { themeColor: "#0a7c8a" };
 
 export default function LoginPage(props: PageProps<"/login">) {
   return (
