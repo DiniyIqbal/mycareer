@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ForgotForm } from "./forgot-form";
 
-export const metadata: Metadata = { title: "Forgot password · MyCareer", robots: { index: false } };
+export const metadata: Metadata = { title: "Forgot password · Al-Farhain Career", robots: { index: false } };
 
 export default function ForgotPasswordPage() {
   return (

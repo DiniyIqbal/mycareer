@@ -9,7 +9,7 @@ import { ROLE_LABEL, ROLE_DESCRIPTION } from "@/lib/team/roles";
 import { hashInviteToken, isTokenShaped } from "@/lib/team/tokens";
 import { AcceptButton } from "./accept-button";
 
-export const metadata: Metadata = { title: "Team invitation · MyCareer", robots: { index: false } };
+export const metadata: Metadata = { title: "Team invitation · Al-Farhain Career", robots: { index: false } };
 
 export default function InvitePage(props: PageProps<"/invite/[token]">) {
   return (
@@ -72,7 +72,7 @@ async function Invite({ params }: Pick<PageProps<"/invite/[token]">, "params">) 
 
   const intro = (
     <>
-      <p>You have been invited to join <strong>{orgName}</strong> on MyCareer as <strong>{ROLE_LABEL[role]}</strong>.</p>
+      <p>You have been invited to join <strong>{orgName}</strong> on Al-Farhain Career as <strong>{ROLE_LABEL[role]}</strong>.</p>
       <p className="text-sm text-zinc-600 dark:text-zinc-400">{ROLE_DESCRIPTION[role]}</p>
     </>
   );

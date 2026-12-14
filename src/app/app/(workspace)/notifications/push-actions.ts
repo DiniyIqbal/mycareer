@@ -45,6 +45,6 @@ export async function sendTestPush(): Promise<PushResult> {
   const supabase = await createClient();
   const { count } = await supabase.from("push_subscriptions").select("id", { count: "exact", head: true }).eq("user_id", m.userId);
   if (!count) return { ok: false, error: "Turn on notifications first." };
-  await sendPush(m.userId, { title: "MyCareer", body: "Test notification: push is working on this device.", url: "/app/notifications" });
+  await sendPush(m.userId, { title: "Al-Farhain Career", body: "Test notification: push is working on this device.", url: "/app/notifications" });
   return { ok: true, message: "Test sent. It should appear in a few seconds." };
 }

@@ -4,10 +4,10 @@ import { SkipLink } from "@/components/skip-link";
 import { LoginForm } from "./login-form";
 
 export const metadata: Metadata = {
-  title: "Sign in · MyCareer",
+  title: "Sign in · Al-Farhain Career",
   // The installed HR app (PWA) can be added from here too.
   manifest: "/pwa/manifest.webmanifest",
-  appleWebApp: { capable: true, title: "MyCareer", statusBarStyle: "default" },
+  appleWebApp: { capable: true, title: "Al-Farhain Career", statusBarStyle: "default" },
   icons: { apple: "/pwa/apple-touch-icon.png" },
 };
 export const viewport: Viewport = { themeColor: "#0a7c8a" };
@@ -20,9 +20,9 @@ export default function LoginPage(props: PageProps<"/login">) {
         <div className="rounded-3xl border border-line bg-surface p-6 shadow-card sm:p-8">
           <span className="inline-flex items-center gap-2 rounded-full bg-accent-soft px-3 py-1 text-xs font-semibold text-accent-ink">
             <span aria-hidden className="size-2 rounded-full bg-accent-bright" />
-            MyCareer HR
+            Staff sign in
           </span>
-          <h1 className="mt-4 text-2xl font-semibold leading-tight tracking-tight sm:text-3xl">MyCareer for HR</h1>
+          <h1 className="mt-4 text-2xl font-semibold leading-tight tracking-tight sm:text-3xl">Al-Farhain Career</h1>
           <p className="mt-1.5 text-sm leading-relaxed text-ink-muted">Sign in to manage jobs, candidates, and interviews.</p>
           <div className="mt-6">
             <Suspense fallback={<LoginForm />}>

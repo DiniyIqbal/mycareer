@@ -4,7 +4,7 @@ import { Suspense } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { ResetForm } from "./reset-form";
 
-export const metadata: Metadata = { title: "Choose a new password · MyCareer", robots: { index: false } };
+export const metadata: Metadata = { title: "Choose a new password · Al-Farhain Career", robots: { index: false } };
 
 export default function ResetPasswordPage(props: PageProps<"/reset-password">) {
   return (

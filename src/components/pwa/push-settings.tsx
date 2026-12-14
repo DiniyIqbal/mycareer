@@ -85,7 +85,7 @@ export function PushSettings() {
 
       {!installed && (
         <p className="mt-1 text-zinc-600 dark:text-zinc-400">
-          Install MyCareer on your phone or computer to open it like an app.{" "}
+          Install Al-Farhain Career on your phone or computer to open it like an app.{" "}
           {installEvent ? (
             <button type="button" className="font-medium underline" onClick={() => installEvent.prompt().then(() => setInstallEvent(null))}>
               Install now
@@ -100,7 +100,7 @@ export function PushSettings() {
         {status === "checking" && <p className="text-zinc-500 dark:text-zinc-400">Checking this device…</p>}
         {status === "unsupported" && <p className="text-zinc-600 dark:text-zinc-400">This browser does not support push notifications. You will still see them here.</p>}
         {status === "ios-install" && (
-          <p className="text-zinc-600 dark:text-zinc-400">On iPhone and iPad, push notifications work once MyCareer is installed (Share → Add to Home Screen). Open it from your home screen and come back here.</p>
+          <p className="text-zinc-600 dark:text-zinc-400">On iPhone and iPad, push notifications work once Al-Farhain Career is installed (Share → Add to Home Screen). Open it from your home screen and come back here.</p>
         )}
         {status === "denied" && (
           <p className="text-amber-700 dark:text-amber-400">Notifications are blocked for this site. Allow them in your browser or phone settings, then reload.</p>

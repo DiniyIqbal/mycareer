@@ -30,16 +30,16 @@ export async function requestPasswordReset(_prev: ForgotState, formData: FormDat
   try {
     await sendEmail({
       to: email.data,
-      subject: "Reset your MyCareer password",
+      subject: "Reset your Al-Farhain Career password",
       text: [
         "Hi,",
         "",
-        "Someone asked to reset the password for your MyCareer account. To choose a new password, open this link and follow the steps:",
+        "Someone asked to reset the password for your Al-Farhain Career account. To choose a new password, open this link and follow the steps:",
         link,
         "",
         "The link works once and expires in 1 hour. If you did not ask for this, you can ignore this email; your password stays the same.",
         "",
-        "MyCareer",
+        "Al-Farhain Career",
       ].join("\n"),
     });
   } catch (e) {

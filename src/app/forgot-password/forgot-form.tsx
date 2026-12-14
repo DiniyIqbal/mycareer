@@ -10,7 +10,7 @@ export function ForgotForm() {
   if (state.status === "sent") {
     return (
       <p role="status" className="rounded-md border border-green-300 bg-green-50 p-4 text-sm dark:border-green-900 dark:bg-green-950">
-        If <strong>{state.email}</strong> has a MyCareer account, we have sent it a reset link. It works once and expires in
+        If <strong>{state.email}</strong> has an Al-Farhain Career account, we have sent it a reset link. It works once and expires in
         1 hour. Check your spam folder if it does not arrive.
       </p>
     );

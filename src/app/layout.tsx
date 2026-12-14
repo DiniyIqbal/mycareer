@@ -20,7 +20,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "MyCareer",
+  title: "Al-Farhain Career",
   description: "Post jobs, receive applications and hire in one pipeline.",
 };
 

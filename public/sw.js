@@ -5,7 +5,7 @@
 // connection, HR pages show a small offline page instead of the browser error.
 // It also shows push notifications and opens the right page when one is tapped.
 
-const CACHE = "mycareer-shell-v1";
+const CACHE = "mycareer-shell-v3"; // v3: Al-Farhain name and flame icons (offline page renamed)
 const OFFLINE_URL = "/offline.html";
 const PRECACHE = [OFFLINE_URL, "/pwa/icon-192.png", "/pwa/badge-96.png"];
 
@@ -35,11 +35,11 @@ self.addEventListener("push", (event) => {
   try {
     data = event.data ? event.data.json() : {};
   } catch {
-    data = { title: "MyCareer", body: event.data ? event.data.text() : "" };
+    data = { title: "Al-Farhain Career", body: event.data ? event.data.text() : "" };
   }
   const url = typeof data.url === "string" && data.url.startsWith("/") ? data.url : "/app/notifications";
   event.waitUntil(
-    self.registration.showNotification(data.title || "MyCareer", {
+    self.registration.showNotification(data.title || "Al-Farhain Career", {
       body: data.body || "",
       icon: "/pwa/icon-192.png",
       badge: "/pwa/badge-96.png",

@@ -1,8 +1,10 @@
 import type { Metadata, Viewport } from "next";
+import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
 import { signOut } from "@/app/login/actions";
 import { isHr, requireMembership } from "@/lib/auth/membership";
+import { orgLogo } from "@/lib/branding";
 import { createClient } from "@/lib/supabase/server";
 import { ROLE_LABEL } from "@/lib/team/roles";
 import { PwaRegister } from "@/components/pwa/register";
@@ -13,7 +15,7 @@ import { NavLinks, type NavItem } from "./nav-links";
 /** Installable HR app (PWA): manifest and icons on HR pages only. */
 export const metadata: Metadata = {
   manifest: "/pwa/manifest.webmanifest",
-  appleWebApp: { capable: true, title: "MyCareer", statusBarStyle: "default" },
+  appleWebApp: { capable: true, title: "Al-Farhain Career", statusBarStyle: "default" },
   icons: { apple: "/pwa/apple-touch-icon.png" },
 };
 export const viewport: Viewport = { themeColor: "#0a7c8a" };
@@ -60,6 +62,7 @@ async function WorkspaceHeader() {
     supabase.from("data_requests").select("id", { count: "exact", head: true }).eq("org_id", m.orgId).eq("status", "open"),
   ]);
   const unread = count ?? 0;
+  const logo = orgLogo(m.orgSlug);
   const items: NavItem[] = [
     { href: "/app", label: "Dashboard" },
     { href: "/app/jobs", label: "Jobs" },
@@ -73,10 +76,18 @@ async function WorkspaceHeader() {
   ];
   return (
     <header className="mx-auto flex w-full max-w-7xl flex-wrap items-center gap-3 px-4 pt-4 sm:px-6 sm:pt-6">
-      <Link href="/app" className="inline-flex min-h-11 max-w-[13rem] items-center rounded-full border border-band-line px-4 text-base font-medium tracking-tight outline-offset-2 transition-colors hover:bg-band-strong focus-visible:outline-2 focus-visible:outline-band-ink sm:max-w-xs sm:px-5 sm:text-lg">
-        <span aria-hidden className="mr-2.5 size-2.5 shrink-0 rounded-full bg-accent-bright" />
-        <span className="truncate">{m.orgName}</span>
-      </Link>
+      {logo ? (
+        // White badge: the teal wordmark would disappear on the teal band.
+        <Link href="/app" className="inline-flex min-h-11 shrink-0 items-center rounded-full bg-white px-4 outline-offset-2 transition-colors hover:bg-brand-soft focus-visible:outline-2 focus-visible:outline-band-ink">
+          <Image src={logo.src} width={logo.width} height={logo.height} alt={`${m.orgName} dashboard`} priority
+            sizes="172px" className="h-7 w-auto" />
+        </Link>
+      ) : (
+        <Link href="/app" className="inline-flex min-h-11 max-w-[13rem] items-center rounded-full border border-band-line px-4 text-base font-medium tracking-tight outline-offset-2 transition-colors hover:bg-band-strong focus-visible:outline-2 focus-visible:outline-band-ink sm:max-w-xs sm:px-5 sm:text-lg">
+          <span aria-hidden className="mr-2.5 size-2.5 shrink-0 rounded-full bg-accent-bright" />
+          <span className="truncate">{m.orgName}</span>
+        </Link>
+      )}
       <nav aria-label="Main" className="order-last w-full overflow-x-auto rounded-2xl bg-band-strong p-1.5 lg:order-none lg:ml-auto lg:w-auto lg:rounded-full">
         <NavLinks items={items} />
       </nav>

@@ -6,8 +6,8 @@
 export function GET() {
   return Response.json(
     {
-      name: "MyCareer for HR",
-      short_name: "MyCareer",
+      name: "Al-Farhain Career",
+      short_name: "Al-Farhain Career",
       description: "Jobs, candidates and your hiring pipeline.",
       id: "/app",
       start_url: "/app",

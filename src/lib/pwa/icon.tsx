@@ -1,12 +1,29 @@
+import { readFile } from "node:fs/promises";
+import { join } from "node:path";
 import { ImageResponse } from "next/og";
 
 /**
- * MyCareer app icon, drawn in code (no image files to keep in sync).
- * `maskable` keeps the mark inside the safe zone that Android crops to;
- * `badge` is the white-on-transparent mark Android shows in the status bar.
+ * HR app icon: the Al-Farhain flame symbol (cut from public/brand/al-farhain-logo.png)
+ * on white. The routes are static, so these files are read at build time only.
+ *
+ * - `any`: rounded white tile, flame large.
+ * - `maskable`: full-bleed white; the flame stays inside the central safe zone
+ *   that Android (and iOS for apple-touch-icon) crop to.
+ * - `badge`: white silhouette on transparent, the status-bar icon Android tints.
  */
+const FLAME_RATIO = 170 / 238; // width / height of the symbol
+
+// Read once when the module loads (at build), as in Next's opengraph-image docs,
+// so the icon routes stay prerendered instead of reading files per request.
+const read = (file: string) =>
+  readFile(join(process.cwd(), "src/lib/pwa", file), "base64").then((d) => `data:image/png;base64,${d}`);
+const [FLAME, FLAME_BADGE] = await Promise.all([read("flame.png"), read("flame-badge.png")]);
+
 export function appIcon(size: number, variant: "any" | "maskable" | "badge" = "any") {
-  const mark = variant === "maskable" ? size * 0.42 : size * 0.56;
+  const badge = variant === "badge";
+  const src = badge ? FLAME_BADGE : FLAME;
+  const height = Math.round(size * (variant === "any" ? 0.74 : variant === "maskable" ? 0.6 : 0.84));
+  const width = Math.round(height * FLAME_RATIO);
   return new ImageResponse(
     (
       <div
@@ -16,23 +33,12 @@ export function appIcon(size: number, variant: "any" | "maskable" | "badge" = "a
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
-          background: variant === "badge" ? "transparent" : "#0B7672",
+          background: badge ? "transparent" : "#ffffff",
           borderRadius: variant === "any" ? size * 0.22 : 0,
         }}
       >
-        <div style={{ position: "relative", display: "flex", width: mark, height: mark }}>
-          {/* Briefcase body */}
-          <div style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: mark * 0.68,
-            borderRadius: mark * 0.12, background: "#ffffff" }} />
-          {/* Handle */}
-          <div style={{ position: "absolute", left: mark * 0.3, top: mark * 0.06, width: mark * 0.4, height: mark * 0.3,
-            borderRadius: mark * 0.08, border: `${Math.max(2, mark * 0.08)}px solid #ffffff` }} />
-          {/* Clasp */}
-          {variant !== "badge" && (
-            <div style={{ position: "absolute", left: mark * 0.42, top: mark * 0.5, width: mark * 0.16, height: mark * 0.14,
-              borderRadius: mark * 0.03, background: "#1BA7A1" }} />
-          )}
-        </div>
+        {/* eslint-disable-next-line @next/next/no-img-element -- ImageResponse renders plain <img> */}
+        <img src={src} width={width} height={height} alt="" />
       </div>
     ),
     { width: size, height: size },

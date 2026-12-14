@@ -62,11 +62,11 @@ export async function inviteMember(input: { email: string; role: string }): Prom
   try {
     await sendEmail({
       to: email,
-      subject: `${inviter} invited you to ${m.orgName} on MyCareer`,
+      subject: `${inviter} invited you to ${m.orgName} on Al-Farhain Career`,
       text: [
         `Hi,`,
         ``,
-        `${inviter} has invited you to join ${m.orgName} on MyCareer as ${ROLE_LABEL[memberRole]}.`,
+        `${inviter} has invited you to join ${m.orgName} on Al-Farhain Career as ${ROLE_LABEL[memberRole]}.`,
         ``,
         `Accept the invitation: ${link}`,
         ``,
