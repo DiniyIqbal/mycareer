@@ -1,5 +1,10 @@
 @import "tailwindcss";
 
+/* Light only: the Al-Farhain look is 70% white, so the site no longer follows
+   the device's dark mode. `dark:` classes apply only under a .dark class,
+   which nothing sets today; it is kept for a possible opt-in toggle later. */
+@custom-variant dark (&:where(.dark, .dark *));
+
 :root {
   --background: #ffffff;
   --foreground: #0f0f0f;
@@ -70,35 +75,35 @@
   --shadow-pop: var(--shadow-pop);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #071214;
-    --foreground: #eef7f8;
+/* Dark palette: only under .dark (not used today, see the note at the top). */
+.dark {
+  --background: #071214;
+  --foreground: #eef7f8;
 
-    --canvas: #071214;
-    --surface: #0f1e21;
-    --surface-muted: #16292d;
-    --line: #22393d;
-    --ink: #eef7f8;
-    --ink-muted: #9fb7ba;
-    --ink-inverse: #071214;
-    --accent: #2ec4c6;
-    --accent-strong: #5ad6d8;
-    --accent-bright: #2ec4c6;
-    --accent-soft: #0d3a40;
-    --accent-ink: #c9f3f4;
-    --band: #0b4a52;
-    --band-strong: #083a41;
-    --band-ink: #eef7f8;
-    --band-line: rgb(255 255 255 / 0.25);
-    --danger: #e04856;
-    --danger-strong: #c61e2f;
-    --shadow-card: none; /* dark mode uses borders, not shadows */
-    --shadow-pop: 0 14px 36px -10px rgb(0 0 0 / 0.65);
-  }
+  --canvas: #071214;
+  --surface: #0f1e21;
+  --surface-muted: #16292d;
+  --line: #22393d;
+  --ink: #eef7f8;
+  --ink-muted: #9fb7ba;
+  --ink-inverse: #071214;
+  --accent: #2ec4c6;
+  --accent-strong: #5ad6d8;
+  --accent-bright: #2ec4c6;
+  --accent-soft: #0d3a40;
+  --accent-ink: #c9f3f4;
+  --band: #0b4a52;
+  --band-strong: #083a41;
+  --band-ink: #eef7f8;
+  --band-line: rgb(255 255 255 / 0.25);
+  --danger: #e04856;
+  --danger-strong: #c61e2f;
+  --shadow-card: none; /* dark mode uses borders, not shadows */
+  --shadow-pop: 0 14px 36px -10px rgb(0 0 0 / 0.65);
 }
 
 html {
+  color-scheme: light; /* native controls and scrollbars stay light too */
   scroll-padding-top: 5rem;
 }
 

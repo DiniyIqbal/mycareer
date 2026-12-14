@@ -25,6 +25,8 @@ Applicant tracking system for Malaysian small and mid-size companies.
 ## Design tokens (HR app and careers site) — use these, never raw hex or palette colours
 Defined in `globals.css` (CSS variables mapped in `@theme inline`), each with a light value and a dark value. Use them as Tailwind classes, e.g. `bg-canvas`, `bg-surface`, `text-ink-muted`, `border-line`, `bg-accent-soft text-accent-ink`, `bg-band text-band-ink`, `shadow-card`.
 
+**Light only.** The site does not follow the device's dark mode: `color-scheme: light` on `html`, and `dark:` classes apply only under a `.dark` class that nothing sets (`@custom-variant dark` in `globals.css`). The Dark column below is kept for a possible opt-in toggle later; do not switch it back to `prefers-color-scheme`.
+
 **Brand: Al-Farhain Medical Centre, about 70% white and 30% teal blue / turquoise.**
 - Pages, cards and content stay white. Teal fills the large areas: the `band` (HR header and nav; careers header, landing hero, job title area and footer).
 - Teal blue `#0a7c8a` carries white text (4.9:1). Turquoise `#2ec4c6` (`accent-bright` / `brand-bright`) is a highlight only: behind dark `ink` text or decorative, never with white text (2.1:1).
