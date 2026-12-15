@@ -10,6 +10,7 @@ import { sourceLabel, StageBadge } from "../stage-badge";
 import { Interviews, type InterviewView } from "./interviews";
 import { Notes, type NoteView } from "./notes";
 import { ResumeMatch, type MatchSummary } from "./resume-match";
+import { StageSelect } from "./stage-select";
 import { hasCriteria, readCriteria, scoreText } from "@/lib/resume/scores";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -19,6 +20,7 @@ type Props = PageProps<"/app/candidates/[candidateId]">;
 type Application = {
   id: string;
   job_id: string;
+  stage_id: string;
   source: string;
   answers: Record<string, StoredAnswer>;
   submitted_at: string;
@@ -66,14 +68,14 @@ async function Candidate({ params }: Pick<Props, "params">) {
     supabase
       .from("applications")
       .select(
-        `id, job_id, source, answers, submitted_at, stage_changed_at, rejection_reason, resume_file_id,
+        `id, job_id, stage_id, source, answers, submitted_at, stage_changed_at, rejection_reason, resume_file_id,
          jobs(title, status, keywords, requirements), pipeline_stages(name, kind),
          candidate_files(id, original_name, mime_type, size_bytes, scan_status)`,
       )
       .eq("candidate_id", candidateId)
       .eq("org_id", m.orgId)
       .order("submitted_at", { ascending: false }),
-    supabase.from("pipeline_stages").select("id, name").eq("org_id", m.orgId),
+    supabase.from("pipeline_stages").select("id, name, kind").eq("org_id", m.orgId).order("position"),
     supabase.from("members").select("user_id, full_name, email").eq("org_id", m.orgId),
   ]);
   for (const r of [candidateRes, appsRes, stagesRes, membersRes]) if (r.error) throw r.error;
@@ -204,7 +206,16 @@ async function Candidate({ params }: Pick<Props, "params">) {
                     Applied {formatDate(a.submitted_at, tz)} via {sourceLabel(a.source)}
                   </p>
                 </div>
-                {a.pipeline_stages && <StageBadge name={a.pipeline_stages.name} kind={a.pipeline_stages.kind} />}
+                <div className="flex flex-wrap items-center gap-3">
+                  {a.pipeline_stages && <StageBadge name={a.pipeline_stages.name} kind={a.pipeline_stages.kind} />}
+                  {isHr(m) && (
+                    <StageSelect
+                      applicationId={a.id}
+                      currentStageId={a.stage_id}
+                      stages={(stagesRes.data ?? []) as { id: string; name: string; kind: string }[]}
+                    />
+                  )}
+                </div>
               </div>
 
               <div className="grid gap-6 px-5 py-5 md:grid-cols-2">

@@ -1,11 +1,15 @@
 "use server";
 
 import { refresh } from "next/cache";
+import { after } from "next/server";
 import { z } from "zod";
 import { writeAudit } from "@/lib/audit";
 import { isHr, requireMembership } from "@/lib/auth/membership";
 import { zonedTimeToIso } from "@/lib/dates";
+import { deliverDueForApplication } from "@/lib/messages/deliver";
 import { createClient } from "@/lib/supabase/server";
+
+const PRE_INTERVIEW_STAGES = new Set(["new", "under_review", "assessment", "shortlisted"]);
 
 export type InterviewResult = { ok: true } | { ok: false; error: string };
 
@@ -36,7 +40,11 @@ export async function scheduleInterview(input: z.input<typeof scheduleInput>): P
   const supabase = await createClient();
   // RLS: only returns applications in this organisation.
   const { data: app, error: appError } = await supabase
-    .from("applications").select("id").eq("id", v.applicationId).eq("org_id", m.orgId).maybeSingle();
+    .from("applications")
+    .select("id, stage_id, pipeline_stages(kind)")
+    .eq("id", v.applicationId)
+    .eq("org_id", m.orgId)
+    .maybeSingle();
   if (appError) throw appError;
   if (!app) return { ok: false, error: "This application is no longer available." };
 
@@ -51,6 +59,40 @@ export async function scheduleInterview(input: z.input<typeof scheduleInput>): P
     console.error("[interviews] insert failed:", error);
     return { ok: false, error: "The interview could not be saved. Check the details and try again." };
   }
+
+  // Keep pipeline stage in sync: if the candidate is still in an earlier stage,
+  // advance them to the Interview stage so they appear under Candidates → Interview.
+  const currentKind = (app.pipeline_stages as unknown as { kind: string } | null)?.kind ?? "";
+  if (PRE_INTERVIEW_STAGES.has(currentKind)) {
+    const { data: interviewStage } = await supabase
+      .from("pipeline_stages")
+      .select("id")
+      .eq("org_id", m.orgId)
+      .eq("kind", "interview")
+      .order("position", { ascending: true })
+      .limit(1)
+      .maybeSingle();
+    if (interviewStage && interviewStage.id !== app.stage_id) {
+      const { error: moveError } = await supabase
+        .from("applications")
+        .update({ stage_id: interviewStage.id })
+        .eq("id", v.applicationId)
+        .eq("org_id", m.orgId)
+        .eq("stage_id", app.stage_id);
+      if (moveError) {
+        console.error("[interviews] stage advance failed:", moveError);
+      } else {
+        after(async () => {
+          try {
+            await deliverDueForApplication(v.applicationId);
+          } catch (e) {
+            console.error("[interviews] stage email failed:", e);
+          }
+        });
+      }
+    }
+  }
+
   await writeAudit({ orgId: m.orgId, actorId: m.userId, action: "interview.scheduled", entity: "interview", entityId: data.id });
   refresh();
   return { ok: true };
