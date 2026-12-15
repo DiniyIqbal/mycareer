@@ -15,6 +15,7 @@ export type PortalApplication = {
   closed: boolean;
   resumeName: string | null;
   emails: { subject: string; sentAt: string }[];
+  interviews: { scheduledAt: string; mode: string; location: string | null }[];
 };
 
 /**
@@ -36,7 +37,8 @@ export async function loadPortal(orgId: string, email: string): Promise<{
     .select(`id, job_id, submitted_at, stage_changed_at,
              jobs(title), pipeline_stages(kind, public_label, is_terminal),
              candidate_files(original_name),
-             messages(subject, status, sent_at, template_key)`)
+             messages(subject, status, sent_at, template_key),
+             interviews(scheduled_at, ends_at, mode, location, status)`)
     .eq("org_id", orgId)
     .eq("candidate_id", candidate.id)
     .order("submitted_at", { ascending: false });
@@ -55,6 +57,7 @@ export async function loadPortal(orgId: string, email: string): Promise<{
     applications: (apps ?? []).map((a) => {
       const stage = a.pipeline_stages as unknown as { kind: string; public_label: string; is_terminal: boolean };
       const msgs = (a.messages ?? []) as { subject: string | null; status: string; sent_at: string | null; template_key: string | null }[];
+      const rawInterviews = (a.interviews ?? []) as { scheduled_at: string; ends_at: string; mode: string; location: string | null; status: string }[];
       // A rejection is shown only once its email has gone out (or the undo
       // window has passed), so HR can still take back a mistaken move.
       const rejectionPending = stage.kind === "rejected"
@@ -76,6 +79,10 @@ export async function loadPortal(orgId: string, email: string): Promise<{
           .filter((m) => m.status === "sent" && m.sent_at)
           .sort((x, y) => Date.parse(y.sent_at!) - Date.parse(x.sent_at!))
           .map((m) => ({ subject: m.subject ?? "", sentAt: m.sent_at! })),
+        interviews: rawInterviews
+          .filter((i) => i.status === "scheduled" && Date.parse(i.ends_at) >= Date.now())
+          .sort((x, y) => Date.parse(x.scheduled_at) - Date.parse(y.scheduled_at))
+          .map((i) => ({ scheduledAt: i.scheduled_at, mode: i.mode, location: i.location })),
       };
     }),
   };

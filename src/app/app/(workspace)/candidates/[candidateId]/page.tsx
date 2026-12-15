@@ -233,7 +233,13 @@ async function Candidate({ params }: Pick<Props, "params">) {
                   </Block>
 
                   <Block title="Interviews">
-                    <Interviews applicationId={a.id} interviews={interviewViews(a.id)} members={mentionable} canSchedule={isHr(m)} />
+                    <Interviews
+                      applicationId={a.id}
+                      interviews={interviewViews(a.id)}
+                      members={mentionable}
+                      canSchedule={isHr(m)}
+                      inInterviewStage={a.pipeline_stages?.kind === "interview"}
+                    />
                   </Block>
 
                   <Block title="Notes">

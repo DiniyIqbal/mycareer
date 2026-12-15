@@ -56,17 +56,29 @@ export async function scheduleInterview(input: z.input<typeof scheduleInput>): P
   return { ok: true };
 }
 
-/** Cancel a scheduled interview (kept on record with status "cancelled"). */
-export async function cancelInterview(input: { interviewId: string }): Promise<InterviewResult> {
+const statusInput = z.object({
+  interviewId: z.uuid(),
+  status: z.enum(["completed", "no_show", "cancelled"]),
+});
+
+/** Update a scheduled interview to completed, no_show, or cancelled. */
+export async function updateInterviewStatus(input: z.input<typeof statusInput>): Promise<InterviewResult> {
   const m = await requireMembership();
-  if (!isHr(m)) return { ok: false, error: "Only recruiters and admins can cancel interviews." };
-  if (!z.uuid().safeParse(input.interviewId).success) return { ok: false, error: "Invalid interview." };
+  if (!isHr(m)) return { ok: false, error: "Only recruiters and admins can update interviews." };
+  const parsed = statusInput.safeParse(input);
+  if (!parsed.success) return { ok: false, error: "Invalid interview update." };
+  const { interviewId, status } = parsed.data;
   const supabase = await createClient();
   const { data, error } = await supabase
-    .from("interviews").update({ status: "cancelled" })
-    .eq("id", input.interviewId).eq("org_id", m.orgId).eq("status", "scheduled").select("id");
-  if (error || !data?.length) return { ok: false, error: "The interview could not be cancelled. Refresh and try again." };
-  await writeAudit({ orgId: m.orgId, actorId: m.userId, action: "interview.cancelled", entity: "interview", entityId: input.interviewId });
+    .from("interviews").update({ status })
+    .eq("id", interviewId).eq("org_id", m.orgId).eq("status", "scheduled").select("id");
+  if (error || !data?.length) return { ok: false, error: "The interview could not be updated. Refresh and try again." };
+  await writeAudit({ orgId: m.orgId, actorId: m.userId, action: `interview.${status}`, entity: "interview", entityId: interviewId });
   refresh();
   return { ok: true };
+}
+
+/** Cancel a scheduled interview (kept on record with status "cancelled"). */
+export async function cancelInterview(input: { interviewId: string }): Promise<InterviewResult> {
+  return updateInterviewStatus({ interviewId: input.interviewId, status: "cancelled" });
 }

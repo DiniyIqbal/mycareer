@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { isHr, requireMembership } from "@/lib/auth/membership";
 import { formatDate } from "@/lib/dates";
+import { memberName } from "@/lib/notes/mentions";
 import { hasCriteria, readCriteria, scoreApplications, type AppScore } from "@/lib/resume/scores";
 import { createClient } from "@/lib/supabase/server";
 import { PipelineSkeleton } from "@/components/ui/states";
@@ -55,7 +56,7 @@ async function Pipeline({ params }: Pick<Props, "params">) {
 
   const m = await requireMembership();
   const supabase = await createClient();
-  const [jobRes, stagesRes, appsRes] = await Promise.all([
+  const [jobRes, stagesRes, appsRes, membersRes] = await Promise.all([
     supabase.from("jobs").select("id, title, status, automations_paused, keywords, requirements").eq("id", jobId).eq("org_id", m.orgId).maybeSingle(),
     supabase.from("pipeline_stages").select("id, name, kind").eq("org_id", m.orgId).order("position"),
     supabase
@@ -65,14 +66,16 @@ async function Pipeline({ params }: Pick<Props, "params">) {
       .eq("org_id", m.orgId)
       .order("stage_changed_at", { ascending: true })
       .limit(2000),
+    supabase.from("members").select("user_id, full_name, email").eq("org_id", m.orgId),
   ]);
-  for (const r of [jobRes, stagesRes, appsRes]) if (r.error) throw r.error;
+  for (const r of [jobRes, stagesRes, appsRes, membersRes]) if (r.error) throw r.error;
   const job = jobRes.data;
   if (!job) notFound(); // also covers jobs a hiring manager is not assigned to
 
   const criteria = readCriteria(job);
   const scores = hasCriteria(criteria) ? await scoreApplications(supabase, appsRes.data ?? [], criteria, new Date()) : new Map<string, AppScore>();
   const cards = toCards(appsRes.data ?? [], m.orgTimezone, scores);
+  const members = (membersRes.data ?? []).map((x) => ({ id: x.user_id, name: memberName(x) }));
 
   return (
     <main>
@@ -89,7 +92,7 @@ async function Pipeline({ params }: Pick<Props, "params">) {
           Automatic emails are paused for this job. Moving candidates will not email them.
         </p>
       )}
-      <Board jobId={job.id} stages={stagesRes.data ?? []} cards={cards} canMove={isHr(m)} />
+      <Board jobId={job.id} stages={stagesRes.data ?? []} cards={cards} members={members} canMove={isHr(m)} />
     </main>
   );
 }

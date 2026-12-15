@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useState, useTransition } from "react";
-import { cancelInterview, scheduleInterview } from "./interview-actions";
+import { scheduleInterview, updateInterviewStatus } from "./interview-actions";
 
 export type InterviewView = {
   id: string;
@@ -14,18 +14,26 @@ export type InterviewView = {
 
 const MODE: Record<InterviewView["mode"], string> = { in_person: "In person", video: "Video call", phone: "Phone call" };
 const STATUS: Record<InterviewView["status"], string> = { scheduled: "Scheduled", completed: "Completed", cancelled: "Cancelled", no_show: "No-show" };
+const STATUS_TONE: Record<InterviewView["status"], string> = {
+  scheduled: "bg-sky-100 text-sky-900 dark:bg-sky-950 dark:text-sky-200",
+  completed: "bg-emerald-100 text-emerald-900 dark:bg-emerald-950 dark:text-emerald-200",
+  no_show: "bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-200",
+  cancelled: "bg-surface-muted text-ink-muted",
+};
 const field = "block min-h-11 w-full rounded-xl border border-line bg-surface px-3 text-sm outline-offset-2 focus-visible:outline-2 focus-visible:outline-accent";
 
-export function Interviews({ applicationId, interviews, members, canSchedule }: {
+export function Interviews({ applicationId, interviews, members, canSchedule, inInterviewStage = false }: {
   applicationId: string;
   interviews: InterviewView[];
   members: { id: string; name: string }[];
   canSchedule: boolean;
+  inInterviewStage?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
   const uid = useId();
+  const hasScheduled = interviews.some((i) => i.status === "scheduled");
 
   function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -43,9 +51,22 @@ export function Interviews({ applicationId, interviews, members, canSchedule }: 
     });
   }
 
+  function setStatus(interviewId: string, status: "completed" | "no_show" | "cancelled") {
+    setError(null);
+    start(async () => {
+      const r = await updateInterviewStatus({ interviewId, status });
+      if (!r.ok) setError(r.error);
+    });
+  }
+
   return (
     <div className="space-y-3 text-sm">
-      {interviews.length === 0 && <p className="text-ink-muted">No interviews yet.</p>}
+      {inInterviewStage && !hasScheduled && (
+        <p className="rounded-2xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-900 dark:border-amber-900 dark:bg-amber-950/60 dark:text-amber-200">
+          This candidate is in the Interview stage — schedule a date and time below so it appears with a slot on the dashboard.
+        </p>
+      )}
+      {interviews.length === 0 && !inInterviewStage && <p className="text-ink-muted">No interviews yet.</p>}
       <ul className="space-y-2">
         {interviews.map((i) => (
           <li key={i.id} className="flex flex-wrap items-start justify-between gap-2 rounded-2xl border border-line bg-surface p-3">
@@ -55,14 +76,26 @@ export function Interviews({ applicationId, interviews, members, canSchedule }: 
                 {MODE[i.mode]}{i.location ? ` · ${i.location}` : ""}{i.interviewerName ? ` · with ${i.interviewerName}` : ""}
               </p>
             </div>
-            <div className="flex items-center gap-2">
-              <span className="rounded-full bg-surface-muted px-2.5 py-0.5 text-xs font-semibold">{STATUS[i.status]}</span>
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${STATUS_TONE[i.status]}`}>{STATUS[i.status]}</span>
               {canSchedule && i.status === "scheduled" && (
-                <button type="button" disabled={pending} aria-disabled={pending}
-                  className="min-h-11 rounded-full px-3 text-xs underline disabled:opacity-50"
-                  onClick={() => start(async () => { const r = await cancelInterview({ interviewId: i.id }); if (!r.ok) setError(r.error); })}>
-                  Cancel interview
-                </button>
+                <>
+                  <button type="button" disabled={pending} aria-disabled={pending}
+                    className="min-h-11 cursor-pointer rounded-full px-2.5 text-xs font-medium text-emerald-800 underline underline-offset-2 disabled:opacity-50 dark:text-emerald-300"
+                    onClick={() => setStatus(i.id, "completed")}>
+                    Completed
+                  </button>
+                  <button type="button" disabled={pending} aria-disabled={pending}
+                    className="min-h-11 cursor-pointer rounded-full px-2.5 text-xs text-ink-muted underline underline-offset-2 disabled:opacity-50"
+                    onClick={() => setStatus(i.id, "no_show")}>
+                    No-show
+                  </button>
+                  <button type="button" disabled={pending} aria-disabled={pending}
+                    className="min-h-11 cursor-pointer rounded-full px-2.5 text-xs text-red-700 underline underline-offset-2 disabled:opacity-50 dark:text-red-400"
+                    onClick={() => setStatus(i.id, "cancelled")}>
+                    Cancel
+                  </button>
+                </>
               )}
             </div>
           </li>
@@ -71,7 +104,11 @@ export function Interviews({ applicationId, interviews, members, canSchedule }: 
 
       {canSchedule && !open && (
         <button type="button" onClick={() => setOpen(true)}
-          className="min-h-11 rounded-full bg-ink px-5 font-medium text-ink-inverse outline-offset-2 focus-visible:outline-2 focus-visible:outline-accent">
+          className={`min-h-11 cursor-pointer rounded-full px-5 font-medium outline-offset-2 transition-colors focus-visible:outline-2 focus-visible:outline-accent ${
+            inInterviewStage && !hasScheduled
+              ? "bg-accent text-ink-inverse hover:bg-accent-strong"
+              : "bg-ink text-ink-inverse hover:opacity-90"
+          }`}>
           Schedule interview
         </button>
       )}

@@ -68,6 +68,17 @@ export async function moveApplication(input: z.input<typeof moveInput>): Promise
     return { ok: false, error: "Someone else moved this candidate first. The board has been updated." };
   }
 
+  // Cancel any open scheduled interviews if the application is rejected or withdrawn.
+  if (stage.kind === "rejected" || stage.kind === "withdrawn") {
+    const { error: cancelErr } = await supabase
+      .from("interviews")
+      .update({ status: "cancelled" })
+      .eq("application_id", applicationId)
+      .eq("org_id", m.orgId)
+      .eq("status", "scheduled");
+    if (cancelErr) console.error("[pipeline] cancelling interviews failed:", cancelErr);
+  }
+
   // What the move queued, so HR knows what the candidate will receive.
   const { data: queued } = await supabase
     .from("messages")

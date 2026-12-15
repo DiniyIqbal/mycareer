@@ -6,6 +6,7 @@ import { useEffect, useOptimistic, useRef, useState, useTransition } from "react
 import { scoreTone } from "@/lib/resume/keywords";
 import { getBrowserClient } from "@/lib/supabase/browser";
 import { StageBadge } from "../../../candidates/stage-badge";
+import { scheduleInterview } from "../../../candidates/[candidateId]/interview-actions";
 import { moveApplication } from "./actions";
 
 export type BoardCard = {
@@ -20,13 +21,17 @@ export type BoardCard = {
   score: number | null;
 };
 type Stage = { id: string; name: string; kind: string };
+type Member = { id: string; name: string };
 type Move = { id: string; from: string; to: string };
-type Toast = { tone: "ok" | "error"; text: string; undo?: Move };
+type Toast = { tone: "ok" | "error"; text: string; undo?: Move; action?: { href: string; label: string } };
 
-export function Board({ jobId, stages, cards, canMove }: {
+const fieldClass = "block min-h-11 w-full rounded-xl border border-line bg-surface px-3 text-sm text-ink outline-offset-2 focus-visible:outline-2 focus-visible:outline-accent";
+
+export function Board({ jobId, stages, cards, members, canMove }: {
   jobId: string;
   stages: Stage[];
   cards: BoardCard[];
+  members: Member[];
   canMove: boolean;
 }) {
   const router = useRouter();
@@ -38,7 +43,11 @@ export function Board({ jobId, stages, cards, canMove }: {
   const [dragging, setDragging] = useState<string | null>(null);
   const [dropTarget, setDropTarget] = useState<string | null>(null);
   const [rejecting, setRejecting] = useState<Move | null>(null);
+  const [scheduling, setScheduling] = useState<Move | null>(null);
+  const [scheduleError, setScheduleError] = useState<string | null>(null);
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const interviewDialogRef = useRef<HTMLDialogElement>(null);
+  const interviewFormRef = useRef<HTMLFormElement>(null);
   const reasonRef = useRef<HTMLTextAreaElement>(null);
 
   const stageById = new Map(stages.map((s) => [s.id, s]));
@@ -65,14 +74,24 @@ export function Board({ jobId, stages, cards, canMove }: {
     else dialogRef.current?.close();
   }, [rejecting]);
 
+  useEffect(() => {
+    if (scheduling) interviewDialogRef.current?.showModal();
+    else interviewDialogRef.current?.close();
+  }, [scheduling]);
+
   function request(move: Move) {
     if (!canMove || move.from === move.to) return;
-    if (stageById.get(move.to)?.kind === "rejected") setRejecting(move);
-    else perform(move);
+    const targetKind = stageById.get(move.to)?.kind;
+    if (targetKind === "rejected") setRejecting(move);
+    else if (targetKind === "interview") {
+      setScheduleError(null);
+      setScheduling(move);
+    } else perform(move);
   }
 
   function perform(move: Move, reason?: string, isUndo = false) {
     const card = optimistic.find((c) => c.id === move.id);
+    const target = stageById.get(move.to);
     startTransition(async () => {
       applyMove(move);
       const result = await moveApplication({
@@ -82,11 +101,65 @@ export function Board({ jobId, stages, cards, canMove }: {
         setToast({ tone: "error", text: result.error });
         return;
       }
-      const to = stageById.get(move.to)?.name ?? "the new stage";
+      const to = target?.name ?? "the new stage";
       setToast({
         tone: "ok",
         text: `${card?.name ?? "Candidate"} moved to ${to}.${result.notice ? ` ${result.notice}` : ""}`,
         undo: isUndo ? undefined : { id: move.id, from: move.to, to: move.from },
+        action: !isUndo && target?.kind === "interview" && card
+          ? { href: `/app/candidates/${card.candidateId}#application-${card.id}`, label: "Schedule interview →" }
+          : undefined,
+      });
+    });
+  }
+
+  function performInterviewMove(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (!scheduling) return;
+    const move = scheduling;
+    const card = optimistic.find((c) => c.id === move.id);
+    const f = new FormData(e.currentTarget);
+    const get = (k: string) => String(f.get(k) ?? "");
+    const date = get("date");
+    const time = get("time");
+    if (!date || !time) {
+      setScheduleError("Choose both a date and start time, or select Move without scheduling.");
+      return;
+    }
+    setScheduleError(null);
+    startTransition(async () => {
+      applyMove(move);
+      const moved = await moveApplication({ applicationId: move.id, fromStageId: move.from, toStageId: move.to });
+      if (!moved.ok) {
+        setScheduleError(moved.error);
+        return;
+      }
+      const scheduled = await scheduleInterview({
+        applicationId: move.id,
+        date,
+        time,
+        minutes: Number(get("minutes")) || 60,
+        mode: (get("mode") as "in_person" | "video" | "phone") || "in_person",
+        location: get("location") || undefined,
+        interviewerId: get("interviewer") || undefined,
+      });
+      const to = stageById.get(move.to)?.name ?? "Interview";
+      if (!scheduled.ok) {
+        setScheduling(null);
+        interviewFormRef.current?.reset();
+        setToast({
+          tone: "error",
+          text: `${card?.name ?? "Candidate"} moved to ${to}, but the interview was not saved: ${scheduled.error}`,
+          action: card ? { href: `/app/candidates/${card.candidateId}#application-${card.id}`, label: "Schedule interview →" } : undefined,
+        });
+        return;
+      }
+      setScheduling(null);
+      interviewFormRef.current?.reset();
+      setToast({
+        tone: "ok",
+        text: `${card?.name ?? "Candidate"} moved to ${to} and interview scheduled.${moved.notice ? ` ${moved.notice}` : ""}`,
+        undo: { id: move.id, from: move.to, to: move.from },
       });
     });
   }
@@ -101,7 +174,13 @@ export function Board({ jobId, stages, cards, canMove }: {
                 ? "border-red-300 bg-red-50 text-red-800 dark:border-red-900 dark:bg-red-950 dark:text-red-200"
                 : "border-line bg-surface"}`}>
             <span>{toast.text}</span>
-            <span className="flex items-center gap-2">
+            <span className="flex flex-wrap items-center gap-2">
+              {toast.action && (
+                <Link href={toast.action.href}
+                  className="inline-flex min-h-11 items-center rounded-full bg-accent px-4 font-medium text-ink-inverse transition-colors hover:bg-accent-strong">
+                  {toast.action.label}
+                </Link>
+              )}
               {toast.undo && (
                 <button type="button" className="inline-flex min-h-11 cursor-pointer items-center rounded-full px-3 font-medium underline underline-offset-2 transition-colors hover:bg-surface-muted" disabled={pending}
                   onClick={() => toast.undo && perform(toast.undo, undefined, true)}>
@@ -206,6 +285,68 @@ export function Board({ jobId, stages, cards, canMove }: {
           <div className="flex justify-end gap-3 pt-1">
             <button value="cancel" className="min-h-11 cursor-pointer rounded-full border border-line bg-surface px-5 text-sm font-medium transition-colors hover:bg-surface-muted">Cancel</button>
             <button value="confirm" className="min-h-11 cursor-pointer rounded-full bg-danger px-5 text-sm font-medium text-white transition-colors hover:bg-danger-strong">Reject</button>
+          </div>
+        </form>
+      </dialog>
+
+      <dialog ref={interviewDialogRef} onClose={() => { setScheduling(null); setScheduleError(null); }}
+        aria-labelledby="interview-dialog-title" aria-describedby="interview-dialog-desc"
+        className="mx-4 my-auto w-[calc(100%-2rem)] max-w-lg rounded-3xl border border-line bg-surface p-0 text-ink shadow-pop backdrop:bg-black/40 sm:mx-auto">
+        <form ref={interviewFormRef} onSubmit={performInterviewMove} className="space-y-4 p-5 sm:p-6">
+          <div>
+            <h2 id="interview-dialog-title" className="text-lg font-semibold leading-snug">
+              Schedule interview for {optimistic.find((c) => c.id === scheduling?.id)?.name ?? "candidate"}
+            </h2>
+            <p id="interview-dialog-desc" className="mt-1 text-sm leading-relaxed text-ink-muted">
+              Set a date and time so this candidate appears with a scheduled slot on the dashboard, or move them now and schedule later.
+            </p>
+          </div>
+          <div className="grid gap-3 sm:grid-cols-3 text-sm">
+            <label className="block"><span className="mb-1 block font-medium">Date</span>
+              <input name="date" type="date" className={fieldClass} /></label>
+            <label className="block"><span className="mb-1 block font-medium">Start time</span>
+              <input name="time" type="time" className={fieldClass} /></label>
+            <label className="block"><span className="mb-1 block font-medium">Length</span>
+              <select name="minutes" defaultValue="60" className={fieldClass}>
+                {[30, 45, 60, 90, 120].map((n) => <option key={n} value={n}>{n} minutes</option>)}
+              </select></label>
+          </div>
+          <div className="grid gap-3 sm:grid-cols-2 text-sm">
+            <label className="block"><span className="mb-1 block font-medium">Type</span>
+              <select name="mode" defaultValue="in_person" className={fieldClass}>
+                <option value="in_person">In person</option>
+                <option value="video">Video call</option>
+                <option value="phone">Phone call</option>
+              </select></label>
+            <label className="block"><span className="mb-1 block font-medium">Interviewer (optional)</span>
+              <select name="interviewer" defaultValue="" className={fieldClass}>
+                <option value="">Not set</option>
+                {members.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
+              </select></label>
+          </div>
+          <label className="block text-sm"><span className="mb-1 block font-medium">Location or meeting link (optional)</span>
+            <input name="location" maxLength={300} placeholder="Clinic room, address, or meeting URL" className={fieldClass} /></label>
+          {scheduleError && <p role="alert" className="text-sm text-red-700 dark:text-red-400">{scheduleError}</p>}
+          <div className="flex flex-wrap justify-end gap-2 pt-1">
+            <button type="button" onClick={() => setScheduling(null)}
+              className="min-h-11 cursor-pointer rounded-full border border-line bg-surface px-4 text-sm font-medium transition-colors hover:bg-surface-muted">
+              Cancel
+            </button>
+            <button type="button" disabled={pending}
+              onClick={() => {
+                if (!scheduling) return;
+                const move = scheduling;
+                setScheduling(null);
+                interviewFormRef.current?.reset();
+                perform(move);
+              }}
+              className="min-h-11 cursor-pointer rounded-full border border-line bg-surface-muted px-4 text-sm font-medium text-ink transition-colors hover:bg-surface disabled:opacity-50">
+              Move without scheduling
+            </button>
+            <button type="submit" disabled={pending}
+              className="min-h-11 cursor-pointer rounded-full bg-accent px-5 text-sm font-medium text-ink-inverse transition-colors hover:bg-accent-strong disabled:opacity-50">
+              {pending ? "Saving…" : "Move & schedule"}
+            </button>
           </div>
         </form>
       </dialog>

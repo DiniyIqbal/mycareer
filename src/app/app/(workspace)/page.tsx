@@ -47,7 +47,7 @@ async function Dashboard() {
   // Upcoming interviews: RLS limits hiring managers to their assigned jobs.
   const interviewsRes = await supabase
     .from("interviews")
-    .select("id, scheduled_at, mode, location, applications(candidate_id, candidates(full_name), jobs(title))")
+    .select("id, application_id, scheduled_at, mode, location, applications(candidate_id, candidates(full_name), jobs(title))")
     .eq("org_id", m.orgId)
     .eq("status", "scheduled")
     .gte("ends_at", new Date().toISOString())
@@ -94,6 +94,11 @@ async function Dashboard() {
   });
   const o = buildOverview(jobs.map((j) => ({ id: j.id, title: j.title, location: j.location, hasCriteria: !!j.criteria })), apps);
   const applicantsOf = new Map(jobs.map((j) => [j.id, j.applicants]));
+  const jobTitleOf = new Map(jobs.map((j) => [j.id, j.title]));
+  const scheduledAppIds = new Set(upcoming.map((i) => i.application_id));
+  const unscheduledInterviews = apps
+    .filter((a) => a.stageKind === "interview" && !scheduledAppIds.has(a.id))
+    .slice(0, 6);
   const pct = (n: number, d: number) => (d ? `${Math.round((100 * n) / d)}%` : "–");
 
   const scoredTotal = o.bands.high + o.bands.mid + o.bands.low;
@@ -263,11 +268,11 @@ async function Dashboard() {
 
       {/* Row 4: Side-by-side equal-height activity boxes */}
       <div className="mt-6 grid grid-cols-1 items-stretch gap-6 lg:grid-cols-2">
-        <Card id="interviews" title="Upcoming interviews" hint="Scheduled interviews, soonest first." href="/app/candidates" hrefLabel="Open candidates to schedule more" className="h-full">
-          {upcoming.length === 0 ? (
+        <Card id="interviews" title="Upcoming interviews" hint="Scheduled interviews and candidates in the Interview stage awaiting a time." href="/app/candidates" hrefLabel="Open candidates to schedule more" className="h-full">
+          {upcoming.length === 0 && unscheduledInterviews.length === 0 ? (
             <EmptyState
               title="No interviews scheduled"
-              description="Open a candidate profile and choose Schedule interview to add one."
+              description="Move a candidate to the Interview stage or open a candidate profile to schedule one."
               actionHref="/app/candidates"
               actionLabel="Browse candidates"
             />
@@ -284,7 +289,7 @@ async function Dashboard() {
                       <span className="mt-0.5 text-xs font-medium">{part({ month: "short" })}</span>
                     </div>
                     <div className="min-w-0 flex-1">
-                      <Link href={`/app/candidates/${app?.candidate_id}`} className="font-medium hover:underline">{app?.candidates?.full_name ?? "Candidate"}</Link>
+                      <Link href={`/app/candidates/${app?.candidate_id}#application-${i.application_id}`} className="font-medium hover:underline">{app?.candidates?.full_name ?? "Candidate"}</Link>
                       <p className="mt-0.5 truncate text-xs text-ink-muted">{app?.jobs?.title}{i.location ? ` · ${i.location}` : ""}</p>
                     </div>
                     <div className="shrink-0 space-y-1 text-right">
@@ -294,6 +299,23 @@ async function Dashboard() {
                   </li>
                 );
               })}
+              {unscheduledInterviews.map((a) => (
+                <li key={`pending-${a.id}`} className="-mx-2 flex min-h-14 items-center gap-3 rounded-2xl px-2 py-3.5 transition-colors hover:bg-surface-muted/40 sm:gap-4">
+                  <div aria-hidden className="flex size-14 shrink-0 flex-col items-center justify-center rounded-2xl border border-dashed border-line bg-surface-muted/60 text-ink-muted">
+                    <span className="text-xs font-semibold uppercase tracking-wide">TBD</span>
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <Link href={`/app/candidates/${a.candidateId}#application-${a.id}`} className="font-medium hover:underline">{a.name}</Link>
+                    <p className="mt-0.5 truncate text-xs text-ink-muted">{jobTitleOf.get(a.jobId) ?? "Open role"} · {a.stageName}</p>
+                  </div>
+                  <div className="flex shrink-0 flex-col items-end gap-1">
+                    <Badge tone="warning">Needs scheduling</Badge>
+                    <Link href={`/app/candidates/${a.candidateId}#application-${a.id}`} className="text-xs font-medium text-accent-ink underline-offset-2 hover:underline dark:text-accent">
+                      Schedule →
+                    </Link>
+                  </div>
+                </li>
+              ))}
             </ol>
           )}
         </Card>

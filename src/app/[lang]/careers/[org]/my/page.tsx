@@ -38,7 +38,12 @@ async function Portal({ params }: Pick<Props, "params">) {
   if (!org) notFound();
   const session = await getPortalSession(org.slug);
   const fmt = new Intl.DateTimeFormat(dateLocale(lang), { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kuala_Lumpur" });
+  const fmtTime = new Intl.DateTimeFormat(dateLocale(lang), { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit", timeZone: "Asia/Kuala_Lumpur" });
   const date = (iso: string) => fmt.format(new Date(iso));
+  const dateTime = (iso: string) => fmtTime.format(new Date(iso));
+  const modeLabel = (mode: string) => (lang === "ms"
+    ? { in_person: "Bersemuka", video: "Panggilan video", phone: "Panggilan telefon" }[mode] ?? "Temu duga"
+    : { in_person: "In person", video: "Video call", phone: "Phone call" }[mode] ?? "Interview");
 
   if (!session) {
     return (
@@ -92,6 +97,22 @@ async function Portal({ params }: Pick<Props, "params">) {
                     <span className="mt-1 block text-xs text-zinc-500 dark:text-zinc-400">{t.portal.updated(date(a.shownSince))}</span>
                   </p>
                 </div>
+
+                {a.interviews.length > 0 && (
+                  <div className="mt-4 rounded-xl border border-line bg-accent-soft/50 p-4 text-sm">
+                    <h3 className="font-semibold text-accent-ink">
+                      {lang === "ms" ? "Temu duga akan datang" : "Upcoming interview"}
+                    </h3>
+                    <ul className="mt-2 space-y-1.5">
+                      {a.interviews.map((iv, idx) => (
+                        <li key={idx} className="text-ink">
+                          <span className="font-medium tabular-nums">{dateTime(iv.scheduledAt)}</span>
+                          <span className="text-ink-muted"> · {modeLabel(iv.mode)}{iv.location ? ` · ${iv.location}` : ""}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
 
                 <div className="mt-4 grid gap-4 text-sm sm:grid-cols-2">
                   <div>
