@@ -499,5 +499,19 @@ await as('authenticated', A, () => one(`delete from interviews where id=$1`, [iv
 await one(`delete from applications where id=$1`, [appId]);
 ok((await one(`select 1 from interviews`)).length === 0, 'deleting an application deletes its interviews');
 
+// ---- email sender schedule ----
+// PGlite has no pg_cron, pg_net or Vault: the migration must still apply, skip
+// scheduling, and leave a sender that does nothing instead of failing.
+ok((await one(`select 1 from pg_proc where proname = 'run_email_sender' and pronamespace = 'private'::regnamespace`)).length === 1,
+  'email sender function exists');
+ok((await one(`select 1 from pg_extension where extname in ('pg_cron','pg_net')`)).length === 0,
+  'without pg_cron/pg_net the migration skips scheduling');
+ok(await one(`select private.run_email_sender()`).then(() => true, () => false),
+  'without Vault the sender does nothing instead of failing');
+ok(await errCode(() => as('authenticated', A, () => one(`select private.run_email_sender()`))) === '42501',
+  'signed-in users cannot run the email sender');
+ok(await errCode(() => as('anon', null, () => one(`select private.run_email_sender()`))) === '42501',
+  'visitors cannot run the email sender');
+
 console.log(failures ? `\n${failures} FAILED` : '\nALL PASSED');
 process.exit(failures ? 1 : 0);

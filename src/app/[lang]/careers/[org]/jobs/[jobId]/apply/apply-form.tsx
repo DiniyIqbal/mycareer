@@ -69,9 +69,15 @@ export function ApplyForm({ lang, orgSlug, orgName, jobId, jobTitle, questions, 
 
   const size = new Intl.NumberFormat(lang === "ms" ? "ms-MY" : "en-MY", { maximumFractionDigits: 1 });
 
+  // KB below 1 MB, so a small file never reads as "0 MB".
+  function fileSize(bytes: number) {
+    const mb = bytes / 1024 / 1024;
+    return mb >= 1 ? `${size.format(mb)} MB` : `${size.format(Math.max(1, Math.round(bytes / 1024)))} KB`;
+  }
+
   function pickFile(f: File | null) {
     setFileError(f ? resumeProblem(f, t.errors) : null);
-    setFile(f ? { name: f.name, size: `${size.format(f.size / 1024 / 1024)} MB` } : null);
+    setFile(f ? { name: f.name, size: fileSize(f.size) } : null);
   }
 
   function removeFile() {
@@ -99,16 +105,7 @@ export function ApplyForm({ lang, orgSlug, orgName, jobId, jobTitle, questions, 
   }
 
   if (state.status === "success") {
-    return (
-      <section aria-live="polite" className="rounded-lg border border-green-300 bg-green-50 p-6 dark:border-green-900 dark:bg-green-950">
-        <h2 ref={doneRef} tabIndex={-1} className="text-xl font-semibold outline-none">{t.apply.sentHeading}</h2>
-        <p className="mt-2">{t.apply.sentBody(jobTitle, orgName, state.email)}</p>
-        <p className="mt-4 flex flex-wrap gap-4">
-          <Link href={careersHref(lang, orgSlug, "/my")} className="font-medium underline">{t.apply.track}</Link>
-          <Link href={careersHref(lang, orgSlug)} className="underline">{t.apply.otherJobs(orgName)}</Link>
-        </p>
-      </section>
-    );
+    return <ApplySent lang={lang} orgSlug={orgSlug} orgName={orgName} jobTitle={jobTitle} email={state.email} headingRef={doneRef} />;
   }
 
   const resumeError = errorFor("resume");
@@ -229,6 +226,86 @@ export function ApplyForm({ lang, orgSlug, orgName, jobId, jobTitle, questions, 
         {pending ? t.apply.sending : t.apply.submit}
       </button>
     </form>
+  );
+}
+
+/** Shown in place of the form once the application is in. */
+export function ApplySent({ lang, orgSlug, orgName, jobTitle, email, headingRef }: {
+  lang: Lang; orgSlug: string; orgName: string; jobTitle: string; email: string;
+  headingRef?: React.Ref<HTMLHeadingElement>;
+}) {
+  const t = dict(lang);
+  const steps = [
+    { title: t.apply.stepReceived, body: t.apply.stepReceivedBody(orgName), done: true },
+    { title: t.apply.stepReview, body: t.apply.stepReviewBody, done: false },
+    { title: t.apply.stepReply, body: t.apply.stepReplyBody, done: false },
+  ];
+  return (
+    // Sits inside the apply page's own card, so it needs no panel of its own.
+    <section aria-live="polite" aria-labelledby="sent-heading" className="border-t border-line pt-8">
+      <div className="flex items-start gap-4">
+        <span aria-hidden="true" className="grid size-12 shrink-0 place-items-center rounded-full bg-accent-soft text-brand">
+          <svg viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M5 12.5l4.5 4.5L19 7.5" pathLength={24} strokeDasharray={24}
+              className="motion-safe:animate-[draw-check_450ms_ease-out_150ms_both]" />
+          </svg>
+        </span>
+        <div className="min-w-0">
+          <h2 id="sent-heading" ref={headingRef} tabIndex={-1} className="text-xl font-semibold tracking-tight outline-none sm:text-2xl">
+            {t.apply.sentHeading}
+          </h2>
+          <p className="mt-1 text-ink-muted">{t.apply.sentThanks(jobTitle, orgName)}</p>
+        </div>
+      </div>
+
+      <p className="mt-6 max-w-prose">
+        {t.apply.sentEmailBefore}
+        <span className="font-semibold break-words">{email}</span>
+        {t.apply.sentEmailAfter}
+      </p>
+
+      <div className="mt-8 border-t border-line pt-6">
+        <h3 className="font-semibold">{t.apply.nextHeading}</h3>
+        <ol className="mt-4">
+          {steps.map((s, i) => (
+            <li key={s.title} className="relative flex gap-4 pb-6 last:pb-0">
+              {/* The line joining this step to the next. */}
+              {i < steps.length - 1 && (
+                <span aria-hidden="true" className={`absolute left-[11px] top-7 -bottom-1 w-0.5 rounded-full ${s.done ? "bg-brand" : "bg-line"}`} />
+              )}
+              <span aria-hidden="true"
+                className={`relative mt-0.5 grid size-6 shrink-0 place-items-center rounded-full ${s.done ? "bg-brand text-white" : "border-2 border-line bg-surface"}`}>
+                {s.done && (
+                  <svg viewBox="0 0 24 24" className="size-3.5" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M5 12.5l4.5 4.5L19 7.5" />
+                  </svg>
+                )}
+              </span>
+              <div className="min-w-0">
+                <p className="font-medium">
+                  {s.title}
+                  <span className="sr-only"> ({s.done ? t.apply.stepDone : t.apply.stepUpcoming})</span>
+                </p>
+                <p className="mt-0.5 text-sm text-ink-muted">{s.body}</p>
+              </div>
+            </li>
+          ))}
+        </ol>
+      </div>
+
+      {/* Phone: button, its hint, then the link. Wider: button and link side by side, hint below. */}
+      <div className="mt-8 grid gap-x-6 gap-y-2 sm:grid-cols-[auto_1fr] sm:items-center">
+        <Link href={careersHref(lang, orgSlug, "/my")} aria-describedby="track-hint"
+          className={`inline-flex min-h-12 items-center justify-center rounded-lg bg-brand px-6 py-3 text-base font-semibold text-white transition-colors hover:bg-brand-strong ${focusRing}`}>
+          {t.apply.track}
+        </Link>
+        <p id="track-hint" className="text-sm text-ink-muted sm:col-span-2 sm:row-start-2">{t.apply.trackHint}</p>
+        <Link href={careersHref(lang, orgSlug)}
+          className={`mt-2 inline-flex min-h-12 items-center justify-center justify-self-center font-medium text-brand sm:col-start-2 sm:row-start-1 sm:mt-0 sm:justify-self-start ${link}`}>
+          {t.apply.otherJobs(orgName)}
+        </Link>
+      </div>
+    </section>
   );
 }
 

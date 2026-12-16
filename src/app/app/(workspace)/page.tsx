@@ -99,38 +99,44 @@ async function Dashboard() {
   const unscheduledInterviews = apps
     .filter((a) => a.stageKind === "interview" && !scheduledAppIds.has(a.id))
     .slice(0, 6);
+  // The interviews card opens Candidates filtered to the Interview stage. The filter takes one
+  // stage, so with zero or several interview-kind stages it opens the unfiltered list instead.
+  const interviewStages = (stagesRes.data ?? []).filter((s) => s.kind === "interview");
+  const interviewsHref = interviewStages.length === 1 ? `/app/candidates?stage=${interviewStages[0].id}` : "/app/candidates";
+  // Today in the organisation's time zone, e.g. "Wednesday, 16 Dec 2026".
+  const now = new Date();
+  const today = {
+    label: new Intl.DateTimeFormat("en-MY", { timeZone: m.orgTimezone, weekday: "long", day: "numeric", month: "short", year: "numeric" }).format(now),
+    iso: new Intl.DateTimeFormat("en-CA", { timeZone: m.orgTimezone }).format(now), // YYYY-MM-DD
+  };
   const pct = (n: number, d: number) => (d ? `${Math.round((100 * n) / d)}%` : "–");
 
   const scoredTotal = o.bands.high + o.bands.mid + o.bands.low;
-  const share = (n: number) => (scoredTotal ? Math.max(8, Math.round((100 * n) / scoredTotal)) : 0);
   const attention = o.unread > 0 || o.unreadable > 0 || o.jobsWithoutCriteria.length > 0;
 
   return (
     <main>
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="text-[28px] font-medium leading-tight tracking-tight sm:text-4xl">Welcome back, {m.orgName}</h1>
+          {/* What this page is (today's overview), not a greeting to the company. */}
+          <h1 className="text-[28px] font-medium leading-tight tracking-tight text-balance sm:text-4xl">Today at {m.orgName}</h1>
+          <p className="mt-1.5 text-sm font-medium text-ink">
+            <time dateTime={today.iso}>{today.label}</time>
+          </p>
           <p className="mt-2.5 max-w-2xl text-sm leading-relaxed text-ink-muted">
             Match scores compare each CV with the job&apos;s requirements and keywords. They help you sort and compare — they are not a decision.
             {truncated && ` Based on the latest ${APP_LIMIT.toLocaleString("en-MY")} applications.`}
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-2 shrink-0">
+        {/* Candidates is already in the main nav and the first figure below. */}
+        {hr && (
           <Link
-            href="/app/candidates"
-            className="inline-flex min-h-11 items-center rounded-full border border-line bg-surface px-4 text-sm font-medium text-ink transition-colors hover:bg-surface-muted"
+            href="/app/jobs/new"
+            className="inline-flex min-h-11 shrink-0 items-center self-start rounded-full bg-accent px-5 text-sm font-medium text-ink-inverse transition-colors hover:bg-accent-strong sm:self-auto"
           >
-            Candidates
+            New job
           </Link>
-          {hr && (
-            <Link
-              href="/app/jobs/new"
-              className="inline-flex min-h-11 items-center rounded-full bg-accent px-5 text-sm font-medium text-ink-inverse transition-colors hover:bg-accent-strong"
-            >
-              New job
-            </Link>
-          )}
-        </div>
+        )}
       </div>
 
       {/* Row 2: 4 uniform KPI boxes */}
@@ -182,36 +188,26 @@ async function Dashboard() {
             />
           ) : (
             <div className="flex flex-1 flex-col justify-between gap-5">
-              <div aria-hidden className="flex h-12 gap-1.5">
-                {o.bands.high > 0 && (
-                  <div className="flex min-w-10 items-center justify-center rounded-full bg-accent px-3 text-sm font-medium tabular-nums text-ink-inverse" style={{ flexGrow: share(o.bands.high) }}>
-                    {o.bands.high}
-                  </div>
-                )}
-                {o.bands.mid > 0 && (
-                  <div className="flex min-w-10 items-center justify-center rounded-full bg-accent-soft px-3 text-sm font-medium tabular-nums text-accent-ink" style={{ flexGrow: share(o.bands.mid) }}>
-                    {o.bands.mid}
-                  </div>
-                )}
-                {o.bands.low > 0 && (
-                  <div className="flex min-w-10 items-center justify-center rounded-full border border-line bg-surface-muted px-3 text-sm font-medium tabular-nums text-ink" style={{ flexGrow: share(o.bands.low) }}>
-                    {o.bands.low}
-                  </div>
-                )}
+              {/* Proportions only: the counts and percentages are written out once, in the tiles below.
+                  Widths are the true shares; min-w-2 keeps a band with a single CV visible. */}
+              <div aria-hidden className="flex h-3 gap-1">
+                {o.bands.high > 0 && <div className={`min-w-2 basis-0 rounded-full ${BAND.high.fill}`} style={{ flexGrow: o.bands.high }} />}
+                {o.bands.mid > 0 && <div className={`min-w-2 basis-0 rounded-full ${BAND.mid.fill}`} style={{ flexGrow: o.bands.mid }} />}
+                {o.bands.low > 0 && <div className={`min-w-2 basis-0 rounded-full ${BAND.low.fill}`} style={{ flexGrow: o.bands.low }} />}
               </div>
               <div className="grid grid-cols-3 gap-3">
                 <div className="rounded-2xl border border-line bg-surface-muted/50 p-3">
-                  <p className="text-xs text-ink-muted">High (70%+)</p>
+                  <p className="text-xs text-ink-muted"><Swatch c={BAND.high.fill} />High (70%+)</p>
                   <p className="mt-1 text-lg font-medium tabular-nums text-ink">{o.bands.high}</p>
                   <p className="text-xs tabular-nums text-ink-muted">{pct(o.bands.high, scoredTotal)}</p>
                 </div>
                 <div className="rounded-2xl border border-line bg-surface-muted/50 p-3">
-                  <p className="text-xs text-ink-muted">Mid (40–69%)</p>
+                  <p className="text-xs text-ink-muted"><Swatch c={BAND.mid.fill} />Mid (40–69%)</p>
                   <p className="mt-1 text-lg font-medium tabular-nums text-ink">{o.bands.mid}</p>
                   <p className="text-xs tabular-nums text-ink-muted">{pct(o.bands.mid, scoredTotal)}</p>
                 </div>
                 <div className="rounded-2xl border border-line bg-surface-muted/50 p-3">
-                  <p className="text-xs text-ink-muted">Low (&lt;40%)</p>
+                  <p className="text-xs text-ink-muted"><Swatch c={BAND.low.fill} />Low (&lt;40%)</p>
                   <p className="mt-1 text-lg font-medium tabular-nums text-ink">{o.bands.low}</p>
                   <p className="text-xs tabular-nums text-ink-muted">{pct(o.bands.low, scoredTotal)}</p>
                 </div>
@@ -220,19 +216,17 @@ async function Dashboard() {
           )}
         </Card>
 
-        {/* Dark block, stretched to match Match spread */}
-        <section aria-labelledby="attention" className="flex h-full flex-col justify-between rounded-3xl border border-line bg-ink p-5 text-ink-inverse shadow-card sm:p-6 lg:col-span-5">
+        {/* The brand teal marks the one panel to act on; stretched to match Match spread.
+            Each item leads with its own count (CVs and jobs are not added together). */}
+        <section aria-labelledby="attention" className="flex h-full flex-col justify-between rounded-3xl bg-band p-5 text-band-ink shadow-card sm:p-6 lg:col-span-5">
           <div>
-            <div className="flex items-baseline justify-between gap-3">
-              <h2 id="attention" className="text-xl font-medium leading-snug tracking-tight">Needs attention</h2>
-              <span className="text-3xl font-light tabular-nums">{o.unread + o.unreadable + o.jobsWithoutCriteria.length}</span>
-            </div>
+            <h2 id="attention" className="text-xl font-medium leading-snug tracking-tight">Needs attention</h2>
             {!attention ? (
-              <p className="mt-5 text-sm leading-relaxed text-ink-inverse/90">Nothing right now. Every CV for an open job has been read and scored.</p>
+              <p className="mt-5 text-sm leading-relaxed">Nothing right now. Every CV for an open job has been read and scored.</p>
             ) : (
-              <ul className="mt-5 space-y-3 text-sm leading-relaxed [&_a]:rounded [&_a]:underline [&_a]:underline-offset-2 [&_a]:focus-visible:outline-2 [&_a]:focus-visible:outline-offset-2 [&_a]:focus-visible:outline-accent-soft">
+              <ul className="mt-5 space-y-3 text-sm leading-relaxed [&_a]:rounded [&_a]:font-medium [&_a]:underline [&_a]:underline-offset-2 [&_a]:hover:decoration-2 [&_a]:focus-visible:outline-2 [&_a]:focus-visible:outline-offset-2 [&_a]:focus-visible:outline-band-ink">
                 {o.unread > 0 && (
-                  <li className="rounded-2xl bg-ink-inverse/10 p-3.5">
+                  <li className="rounded-2xl bg-band-strong p-3.5">
                     <span className="font-medium">{o.unread} {o.unread === 1 ? "CV hasn't" : "CVs haven't"} been read yet.</span>{" "}
                     Open the job&apos;s insights and choose Read CVs:{" "}
                     {o.jobs.filter((j) => j.unread).map((j, i) => (
@@ -241,7 +235,7 @@ async function Dashboard() {
                   </li>
                 )}
                 {o.unreadable > 0 && (
-                  <li className="rounded-2xl bg-ink-inverse/10 p-3.5">
+                  <li className="rounded-2xl bg-band-strong p-3.5">
                     <span className="font-medium">{o.unreadable} {o.unreadable === 1 ? "CV has" : "CVs have"} no readable text</span>{" "}
                     (often a scanned image), so {o.unreadable === 1 ? "it isn't" : "they aren't"} scored. Open the file to read {o.unreadable === 1 ? "it" : "them"}:{" "}
                     {o.jobs.filter((j) => j.unreadable).map((j, i) => (
@@ -250,7 +244,7 @@ async function Dashboard() {
                   </li>
                 )}
                 {o.jobsWithoutCriteria.length > 0 && (
-                  <li className="rounded-2xl bg-ink-inverse/10 p-3.5">
+                  <li className="rounded-2xl bg-band-strong p-3.5">
                     <span className="font-medium">{o.jobsWithoutCriteria.length} open {o.jobsWithoutCriteria.length === 1 ? "job has" : "jobs have"} no requirements</span>, so {o.jobsWithoutCriteria.length === 1 ? "its" : "their"} CVs aren&apos;t scored:{" "}
                     {o.jobsWithoutCriteria.map((j, i) => (
                       <span key={j.id}>{i > 0 && ", "}{hr ? <Link href={`/app/jobs/${j.id}/insights`}>{j.title}</Link> : j.title}</span>
@@ -260,7 +254,7 @@ async function Dashboard() {
               </ul>
             )}
           </div>
-          <p className="mt-5 border-t border-ink-inverse/15 pt-3 text-xs text-ink-inverse/75">
+          <p className="mt-5 border-t border-band-line pt-3 text-xs">
             {attention ? "Resolve items above so every candidate gets a complete match score." : "All published jobs and readable CVs are up to date."}
           </p>
         </section>
@@ -268,7 +262,7 @@ async function Dashboard() {
 
       {/* Row 4: Side-by-side equal-height activity boxes */}
       <div className="mt-6 grid grid-cols-1 items-stretch gap-6 lg:grid-cols-2">
-        <Card id="interviews" title="Upcoming interviews" hint="Scheduled interviews and candidates in the Interview stage awaiting a time." href="/app/candidates" hrefLabel="Open candidates to schedule more" className="h-full">
+        <Card id="interviews" title="Upcoming interviews" hint="Scheduled interviews and candidates in the Interview stage awaiting a time." href={interviewsHref} hrefLabel={interviewStages.length === 1 ? `Open candidates in the ${interviewStages[0].name} stage` : "Open candidates to schedule more"} className="h-full">
           {upcoming.length === 0 && unscheduledInterviews.length === 0 ? (
             <EmptyState
               title="No interviews scheduled"
@@ -283,7 +277,7 @@ async function Dashboard() {
                 const part = (o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat("en-MY", { timeZone: m.orgTimezone, ...o }).format(start);
                 const app = i.applications as unknown as { candidate_id: string; candidates: { full_name: string } | null; jobs: { title: string } | null } | null;
                 return (
-                  <li key={i.id} className="-mx-2 flex min-h-14 items-center gap-3 rounded-2xl px-2 py-3.5 transition-colors hover:bg-surface-muted/40 sm:gap-4">
+                  <li key={i.id} className="flex min-h-14 items-center gap-3 py-3.5 sm:gap-4">
                     <div aria-hidden className="flex size-14 shrink-0 flex-col items-center justify-center rounded-2xl bg-accent-soft text-accent-ink">
                       <span className="text-xl font-light leading-none tabular-nums">{part({ day: "numeric" })}</span>
                       <span className="mt-0.5 text-xs font-medium">{part({ month: "short" })}</span>
@@ -300,20 +294,29 @@ async function Dashboard() {
                 );
               })}
               {unscheduledInterviews.map((a) => (
-                <li key={`pending-${a.id}`} className="-mx-2 flex min-h-14 items-center gap-3 rounded-2xl px-2 py-3.5 transition-colors hover:bg-surface-muted/40 sm:gap-4">
+                <li key={`pending-${a.id}`} className="flex min-h-14 items-center gap-3 py-3.5 sm:gap-4">
                   <div aria-hidden className="flex size-14 shrink-0 flex-col items-center justify-center rounded-2xl border border-dashed border-line bg-surface-muted/60 text-ink-muted">
-                    <span className="text-xs font-semibold uppercase tracking-wide">TBD</span>
+                    {/* No date yet: an empty clock, where scheduled rows show the date. The
+                        "Needs scheduling" badge carries the meaning in words. */}
+                    <svg viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                      <circle cx="12" cy="12" r="8.5" />
+                      <path d="M12 7.5V12l3 2" />
+                    </svg>
                   </div>
                   <div className="min-w-0 flex-1">
                     <Link href={`/app/candidates/${a.candidateId}#application-${a.id}`} className="font-medium hover:underline">{a.name}</Link>
                     <p className="mt-0.5 truncate text-xs text-ink-muted">{jobTitleOf.get(a.jobId) ?? "Open role"} · {a.stageName}</p>
                   </div>
-                  <div className="flex shrink-0 flex-col items-end gap-1">
-                    <Badge tone="warning">Needs scheduling</Badge>
-                    <Link href={`/app/candidates/${a.candidateId}#application-${a.id}`} className="text-xs font-medium text-accent-ink underline-offset-2 hover:underline dark:text-accent">
-                      Schedule →
-                    </Link>
-                  </div>
+                  {/* One control that names the action (and so the state): no separate
+                      "Needs scheduling" badge saying the same thing. */}
+                  <Link href={`/app/candidates/${a.candidateId}#application-${a.id}`}
+                    className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full border border-line bg-surface px-3.5 text-sm font-medium text-accent-ink transition-colors hover:bg-accent-soft">
+                    <svg aria-hidden viewBox="0 0 20 20" className="size-5 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+                      <rect x="3" y="4" width="14" height="13" rx="2" />
+                      <path d="M3 8h14M7 2.5v3M13 2.5v3M10 10.5v4M8 12.5h4" />
+                    </svg>
+                    Schedule<span className="sr-only"> an interview with {a.name}</span>
+                  </Link>
                 </li>
               ))}
             </ol>
@@ -331,7 +334,7 @@ async function Dashboard() {
           ) : (
             <ol className="divide-y divide-line">
               {o.top.map((t) => (
-                <li key={t.applicationId} className="-mx-2 flex min-h-14 items-start justify-between gap-3 rounded-2xl px-2 py-3.5 transition-colors hover:bg-surface-muted/40">
+                <li key={t.applicationId} className="flex min-h-14 items-start justify-between gap-3 py-3.5">
                   <div className="min-w-0 space-y-0.5">
                     <Link href={`/app/candidates/${t.candidateId}`} className="font-medium hover:underline">{t.name}</Link>
                     <p className="text-xs text-ink-muted">{t.jobTitle} · {t.stageName}</p>
@@ -372,7 +375,7 @@ async function Dashboard() {
               </thead>
               <tbody>
                 {o.jobs.map((j) => (
-                  <tr key={j.id} className="min-h-12 border-t border-line align-middle transition-colors hover:bg-surface-muted/50">
+                  <tr key={j.id} className="min-h-12 border-t border-line align-middle">
                     <th scope="row" className="px-5 py-3.5 text-left font-normal sm:px-6">
                       <Link href={`/app/jobs/${j.id}/insights`} className="font-medium hover:underline">{j.title}</Link>
                       <span className="mt-0.5 block text-xs text-ink-muted">
@@ -408,15 +411,26 @@ async function Dashboard() {
         )}
         {o.scored > 0 && (
           <p className="mt-4 flex flex-wrap gap-4 text-xs text-ink-muted">
-            <span><Swatch c="bg-emerald-600 dark:bg-emerald-400" />High: 70% or more</span>
-            <span><Swatch c="bg-amber-400" />Mid: 40–69%</span>
-            <span><Swatch c="bg-zinc-400 dark:bg-zinc-500" />Low: under 40%</span>
+            <span><Swatch c={BAND.high.fill} />High: 70% or more</span>
+            <span><Swatch c={BAND.mid.fill} />Mid: 40–69%</span>
+            <span><Swatch c={BAND.low.fill} />Low: under 40%</span>
           </p>
         )}
       </Card>
     </main>
   );
 }
+
+/**
+ * One colour set for the match bands everywhere on this page, matching the
+ * score badges: green high, amber mid, grey low. `fill` for bars and swatches;
+ * bars are decorative and never carry text.
+ */
+const BAND = {
+  high: { fill: "bg-emerald-600" },
+  mid: { fill: "bg-amber-400" },
+  low: { fill: "bg-zinc-400" },
+} as const;
 
 const Swatch = ({ c }: { c: string }) => <span aria-hidden className={`mr-1 inline-block h-2 w-3 rounded-full align-middle ${c}`} />;
 
@@ -428,9 +442,9 @@ function Spread({ bands }: { bands: Bands }) {
   return (
     <div className="min-w-32">
       <div aria-hidden className="flex h-2 overflow-hidden rounded-full bg-surface-muted">
-        <div className="bg-emerald-600 dark:bg-emerald-400" style={{ width: w(bands.high) }} />
-        <div className="bg-amber-400" style={{ width: w(bands.mid) }} />
-        <div className="bg-zinc-400 dark:bg-zinc-500" style={{ width: w(bands.low) }} />
+        <div className={BAND.high.fill} style={{ width: w(bands.high) }} />
+        <div className={BAND.mid.fill} style={{ width: w(bands.mid) }} />
+        <div className={BAND.low.fill} style={{ width: w(bands.low) }} />
       </div>
       <p className="mt-1 text-xs tabular-nums text-ink-muted">
         {bands.high} high · {bands.mid} mid · {bands.low} low

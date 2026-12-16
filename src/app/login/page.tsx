@@ -1,6 +1,9 @@
 import type { Metadata, Viewport } from "next";
+import Image from "next/image";
+import Link from "next/link";
 import { Suspense } from "react";
 import { SkipLink } from "@/components/skip-link";
+import { orgLogo } from "@/lib/branding";
 import { LoginForm } from "./login-form";
 
 export const metadata: Metadata = {
@@ -12,25 +15,56 @@ export const metadata: Metadata = {
 };
 export const viewport: Viewport = { themeColor: "#0a7c8a" };
 
+/** The organisation whose careers site opens at "/" (same check as next.config.ts). */
+function homeOrg() {
+  const slug = process.env.DEFAULT_CAREERS_ORG ?? "";
+  return /^[a-z0-9][a-z0-9-]{1,62}$/.test(slug) ? slug : null;
+}
+
+const onBand = "rounded-full outline-offset-2 focus-visible:outline-2 focus-visible:outline-band-ink";
+
 export default function LoginPage(props: PageProps<"/login">) {
+  const home = homeOrg();
+  const logo = home ? orgLogo(home) : null;
   return (
     <div className="flex min-h-full flex-1 flex-col bg-canvas text-ink">
       <SkipLink />
-      <main id="content" tabIndex={-1} className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center px-4 py-12 outline-none sm:px-6">
-        <div className="rounded-3xl border border-line bg-surface p-6 shadow-card sm:p-8">
-          <span className="inline-flex items-center gap-2 rounded-full bg-accent-soft px-3 py-1 text-xs font-semibold text-accent-ink">
-            <span aria-hidden className="size-2 rounded-full bg-accent-bright" />
-            Staff sign in
-          </span>
-          <h1 className="mt-4 text-2xl font-semibold leading-tight tracking-tight sm:text-3xl">Al-Farhain Career</h1>
-          <p className="mt-1.5 text-sm leading-relaxed text-ink-muted">Sign in to manage jobs, candidates, and interviews.</p>
-          <div className="mt-6">
+      <header className="bg-band text-band-ink">
+        <div className="mx-auto flex h-16 w-full max-w-5xl items-center justify-between gap-4 px-4">
+          {logo ? (
+            <Link href="/" translate="no" className="flex min-h-11 items-center rounded-lg outline-offset-2 focus-visible:outline-2 focus-visible:outline-band-ink">
+              {/* White badge: the teal wordmark would disappear on the teal band. */}
+              <span className="flex h-11 items-center rounded-lg bg-white px-2.5">
+                <Image src={logo.src} width={logo.width} height={logo.height} alt="Al-Farhain careers" priority
+                  sizes="(min-width: 640px) 172px, 140px" className="h-[26px] w-auto sm:h-8" />
+              </span>
+            </Link>
+          ) : (
+            <span translate="no" className="font-semibold">Al-Farhain Career</span>
+          )}
+          {home && (
+            <Link href="/" className={`inline-flex min-h-11 items-center gap-1.5 px-3 text-sm font-medium transition-colors hover:bg-band-strong ${onBand}`}>
+              <svg aria-hidden viewBox="0 0 20 20" className="size-5 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M16 10H4m5-5-5 5 5 5" />
+              </svg>
+              Back to careers
+            </Link>
+          )}
+        </div>
+      </header>
+
+      <div className="relative flex flex-1 flex-col">
+        {/* The teal carries on behind the top of the card, like the careers hero. */}
+        <div aria-hidden className="absolute inset-x-0 top-0 h-36 bg-band sm:h-44" />
+        <main id="content" tabIndex={-1} className="relative mx-auto w-full max-w-md px-4 pb-12 pt-6 outline-none sm:px-6 sm:pt-10">
+          {/* The heading and form live together in LoginForm: both change with the mode. */}
+          <div className="rounded-3xl bg-surface p-6 shadow-pop sm:p-8">
             <Suspense fallback={<LoginForm />}>
               <LoginWithNext searchParams={props.searchParams} />
             </Suspense>
           </div>
-        </div>
-      </main>
+        </main>
+      </div>
     </div>
   );
 }
