@@ -26,19 +26,22 @@ const onBand = "rounded-full outline-offset-2 focus-visible:outline-2 focus-visi
 export default function LoginPage(props: PageProps<"/login">) {
   const home = homeOrg();
   const logo = home ? orgLogo(home) : null;
+  const logoChip = logo && (
+    // White chip: the teal wordmark would disappear on the teal band.
+    <span className="flex h-11 items-center rounded-full bg-white px-4">
+      <Image src={logo.src} width={logo.width} height={logo.height} alt="Al-Farhain careers" priority
+        sizes="(min-width: 640px) 172px, 140px" className="h-[24px] w-auto sm:h-7" />
+    </span>
+  );
   return (
-    <div className="flex min-h-full flex-1 flex-col bg-canvas text-ink">
+    <div className="flex min-h-full flex-1 flex-col bg-canvas text-ink lg:grid lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
       <SkipLink />
-      <header className="bg-band text-band-ink">
-        <div className="mx-auto flex h-16 w-full max-w-5xl items-center justify-between gap-4 px-4">
+
+      {/* Phones and tablets: a compact teal header. */}
+      <header className="bg-band text-band-ink lg:hidden">
+        <div className="mx-auto flex h-[4.5rem] w-full max-w-5xl items-center justify-between gap-4 px-4 sm:px-6">
           {logo ? (
-            <Link href="/" translate="no" className="flex min-h-11 items-center rounded-lg outline-offset-2 focus-visible:outline-2 focus-visible:outline-band-ink">
-              {/* White badge: the teal wordmark would disappear on the teal band. */}
-              <span className="flex h-11 items-center rounded-lg bg-white px-2.5">
-                <Image src={logo.src} width={logo.width} height={logo.height} alt="Al-Farhain careers" priority
-                  sizes="(min-width: 640px) 172px, 140px" className="h-[26px] w-auto sm:h-8" />
-              </span>
-            </Link>
+            <Link href="/" translate="no" className={`flex min-h-11 items-center ${onBand}`}>{logoChip}</Link>
           ) : (
             <span translate="no" className="font-semibold">Al-Farhain Career</span>
           )}
@@ -53,18 +56,42 @@ export default function LoginPage(props: PageProps<"/login">) {
         </div>
       </header>
 
-      <div className="relative flex flex-1 flex-col">
-        {/* The teal carries on behind the top of the card, like the careers hero. */}
-        <div aria-hidden className="absolute inset-x-0 top-0 h-36 bg-band sm:h-44" />
-        <main id="content" tabIndex={-1} className="relative mx-auto w-full max-w-md px-4 pb-12 pt-6 outline-none sm:px-6 sm:pt-10">
-          {/* The heading and form live together in LoginForm: both change with the mode. */}
-          <div className="rounded-3xl bg-surface p-6 shadow-pop sm:p-8">
-            <Suspense fallback={<LoginForm />}>
-              <LoginWithNext searchParams={props.searchParams} />
-            </Suspense>
-          </div>
-        </main>
-      </div>
+      {/* Desktop: the brand panel fills the left. */}
+      <aside aria-label="About MyCareer" className="hidden flex-col bg-band px-10 py-10 text-band-ink lg:flex xl:px-14">
+        <div>
+          {logo ? (
+            <Link href="/" translate="no" className={`inline-flex min-h-11 items-center ${onBand}`}>{logoChip}</Link>
+          ) : (
+            <span translate="no" className="font-semibold">Al-Farhain Career</span>
+          )}
+          <p className="mt-4 text-sm"><span className="font-semibold">MyCareer</span> for HR</p>
+        </div>
+        <div className="my-auto max-w-md py-12">
+          <p className="text-[40px] font-medium leading-[1.1] tracking-tight text-balance xl:text-5xl">
+            Every applicant read. Every reply sent. Every record kept.
+          </p>
+          <ul className="mt-10 divide-y divide-band-line rounded-3xl bg-band-strong px-6 py-2 text-[15px]">
+            {["Hiring pipeline per job", "CV match to help you sort — not decide", "PDPA consent, data requests and audit log"].map((f) => (
+              <li key={f} className="flex items-center justify-between gap-4 py-3.5">
+                {f}
+                <svg aria-hidden viewBox="0 0 20 20" className="size-5 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="m4.5 10.5 3.5 3.5 7.5-8" /></svg>
+              </li>
+            ))}
+          </ul>
+        </div>
+        {home && (
+          <p className="text-sm">
+            Looking for a job? <Link href="/" className="font-medium underline underline-offset-4 outline-offset-2 focus-visible:outline-2 focus-visible:outline-band-ink">Open the careers site</Link>
+          </p>
+        )}
+      </aside>
+
+      <main id="content" tabIndex={-1} className="mx-auto flex w-full max-w-md flex-1 flex-col px-4 py-10 outline-none sm:px-6 sm:py-16 lg:justify-center">
+        {/* The heading and form live together in LoginForm: both change with the mode. */}
+        <Suspense fallback={<LoginForm />}>
+          <LoginWithNext searchParams={props.searchParams} />
+        </Suspense>
+      </main>
     </div>
   );
 }

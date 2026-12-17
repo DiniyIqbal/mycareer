@@ -41,9 +41,10 @@ export function isPast(iso: string): boolean {
   return Date.parse(iso) < Date.now();
 }
 
+/** "7 Dec 2026, 10:30": 24-hour time in the given zone. */
 export function formatDateTime(iso: string, timeZone: string): string {
   return new Intl.DateTimeFormat("en-MY", {
-    timeZone, day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit",
+    timeZone, day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23",
   }).format(new Date(iso));
 }
 

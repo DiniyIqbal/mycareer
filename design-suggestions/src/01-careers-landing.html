@@ -1,0 +1,139 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><link rel="stylesheet" href="style.css">
+<style>
+.hero { background: var(--band); color:#fff; position:relative; overflow:hidden; }
+.hero .wrap { padding-top: 48px; padding-bottom: 0; display:grid; grid-template-columns: 1.25fr .75fr; gap: 48px; }
+.eyebrow { font-family:"Geist Mono"; font-size:12px; letter-spacing:.08em; text-transform:uppercase; color: rgb(255 255 255 / .85); }
+.hero h1 { font-size: 56px; line-height: 1.02; letter-spacing: -.035em; font-weight: 500; margin-top: 14px; max-width: 620px; }
+.hero p.sub { font-size: 17px; line-height:1.55; margin-top: 18px; max-width: 540px; color: rgb(255 255 255 / .9); }
+.facts { border-left: 1px solid var(--band-line); padding-left: 32px; align-self: end; margin-bottom: 8px; }
+.facts div { padding: 14px 0; border-bottom: 1px solid var(--band-line); display:flex; justify-content:space-between; align-items:baseline; }
+.facts div:last-child { border-bottom: 0; }
+.facts strong { font-size: 32px; font-weight: 300; letter-spacing:-.02em; font-variant-numeric: tabular-nums; }
+.facts span { font-size: 14px; color: rgb(255 255 255 / .88); }
+.search { margin-top: 36px; background:#fff; color:var(--ink); border-radius: 24px 24px 0 0; padding: 20px 24px; display:grid; grid-template-columns: 1.5fr 1fr 1fr auto; gap: 14px; align-items:end; box-shadow: 0 -10px 30px -18px rgb(0 0 0 / .4); }
+.search .input { background: var(--surface-muted); border-color: transparent; }
+.list-head { display:flex; justify-content:space-between; align-items:center; padding: 24px 0 14px; border-bottom: 1px solid var(--line); }
+.chips { display:flex; gap:8px; }
+.chip { border:1px solid var(--line); border-radius:999px; padding: 7px 14px; font-size: 13px; font-weight:500; display:flex; gap:6px; align-items:center; }
+.chip.on { background: var(--accent-soft); color: var(--accent-ink); border-color: transparent; }
+.chip em { font-style:normal; color: var(--ink-muted); font-variant-numeric: tabular-nums; }
+.chip.on em { color: var(--accent-ink); }
+.job { display:grid; grid-template-columns: 1fr 180px 150px 150px 44px; gap: 24px; align-items:center; padding: 22px 8px; border-bottom: 1px solid var(--line); }
+.job h3 { font-size: 18px; font-weight: 500; letter-spacing:-.01em; }
+.job .tags { display:flex; gap:6px; margin-top:8px; }
+.job .loc { display:flex; gap:8px; align-items:center; color: var(--ink-muted); }
+.job .pay { font-weight: 500; font-variant-numeric: tabular-nums; }
+.job .go { width:44px; height:44px; border-radius:99px; border:1px solid var(--line); display:grid; place-items:center; color: var(--accent-ink); }
+.job.hover { background: var(--surface-muted); border-radius: 16px; border-color: transparent; }
+.job.hover .go { background: var(--accent); color:#fff; border-color: transparent; }
+.job.hover h3 { color: var(--accent-ink); }
+.closing { color: var(--warn); font-weight:500; }
+.side { display:grid; grid-template-columns: 1fr 340px; gap: 48px; }
+.aside-card { background: var(--surface-muted); border-radius: 24px; padding: 24px; }
+.aside-card h3 { font-size: 16px; font-weight: 600; }
+.steps { list-style:none; margin-top: 16px; }
+.steps li { display:flex; gap: 12px; padding: 10px 0; }
+.steps .k { width: 26px; height: 26px; border-radius: 99px; background:#fff; border:1px solid var(--line); display:grid; place-items:center; font-size:12px; font-weight:600; color: var(--accent-ink); flex:none; }
+</style></head><body>
+<div class="board"><div class="ui">
+<header class="c-head"><div class="bar">
+  <span class="logo-chip"><img src="al-farhain-logo.png" alt="Al-Farhain"></span>
+  <span style="font-weight:500;opacity:.9">Careers</span>
+  <nav class="links"><a>Open jobs</a><a>My applications</a><a>Privacy</a>
+    <div class="lang" style="margin-left:10px"><span class="on">EN</span><span>BM</span></div></nav>
+</div></header>
+<section class="hero"><div class="wrap">
+  <div>
+    <div class="eyebrow">Al-Farhain Medical Centre · Open 24 hours</div>
+    <h1>Care for patients, day and night, with a team that knows your name.</h1>
+    <p class="sub">We're a 24-hour clinic in Shah Alam and Klang. Apply in English or Bahasa Melayu — it takes about five minutes and you'll hear back by email.</p>
+  </div>
+  <div class="facts">
+    <div><span>Open jobs</span><strong>12</strong></div>
+    <div><span>Locations</span><strong>3</strong></div>
+    <div><span>Average reply</span><strong>5 days</strong></div>
+  </div>
+</div>
+<div class="wrap" style="display:block;padding-top:0"><form class="search">
+  <div class="field"><label>Job title or keyword</label><div class="input ph"><svg class="i"><circle cx="9" cy="9" r="6"/><path d="m14 14 4 4"/></svg>e.g. nurse, pharmacist</div></div>
+  <div class="field"><label>Location</label><div class="input">Any location <svg class="i s" style="margin-left:auto"><path d="m5 7 3 3 3-3"/></svg></div></div>
+  <div class="field"><label>Job type</label><div class="input">All types <svg class="i s" style="margin-left:auto"><path d="m5 7 3 3 3-3"/></svg></div></div>
+  <button class="btn btn-accent btn-lg">Search jobs</button>
+</form></div></section>
+
+<div class="wrap side">
+<section>
+  <div class="list-head">
+    <h2 style="font-size:20px;font-weight:500">12 open jobs</h2>
+    <div class="chips"><span class="chip on">All <em>12</em></span><span class="chip">Full-time <em>8</em></span><span class="chip">Part-time <em>3</em></span><span class="chip">Locum <em>1</em></span></div>
+  </div>
+  <div class="job hover">
+    <div><h3>Staff Nurse (Night shift)</h3><div class="tags"><span class="badge b-plain">Full-time</span><span class="badge b-plain">On-site</span></div></div>
+    <div class="loc"><svg class="i s"><path d="M8 14s5-4.5 5-8A5 5 0 0 0 3 6c0 3.5 5 8 5 8Z"/><circle cx="8" cy="6" r="1.6"/></svg>Shah Alam, Selangor</div>
+    <div class="pay">RM 3,200 – 4,100<div class="meta">a month</div></div>
+    <div class="meta"><span class="closing">Closes in 3 days</span><br>Apply by 20 Dec 2026</div>
+    <span class="go"><svg class="i"><path d="M5 10h10m-4-4 4 4-4 4"/></svg></span>
+  </div>
+  <div class="job">
+    <div><h3>Medical Officer</h3><div class="tags"><span class="badge b-plain">Full-time</span><span class="badge b-plain">On-site</span></div></div>
+    <div class="loc"><svg class="i s"><path d="M8 14s5-4.5 5-8A5 5 0 0 0 3 6c0 3.5 5 8 5 8Z"/><circle cx="8" cy="6" r="1.6"/></svg>Klang, Selangor</div>
+    <div class="pay">RM 7,500 – 9,800<div class="meta">a month</div></div>
+    <div class="meta">Apply by 15 Jan 2027</div>
+    <span class="go"><svg class="i"><path d="M5 10h10m-4-4 4 4-4 4"/></svg></span>
+  </div>
+  <div class="job">
+    <div><h3>Pharmacy Assistant</h3><div class="tags"><span class="badge b-plain">Part-time</span><span class="badge b-plain">On-site</span></div></div>
+    <div class="loc"><svg class="i s"><path d="M8 14s5-4.5 5-8A5 5 0 0 0 3 6c0 3.5 5 8 5 8Z"/><circle cx="8" cy="6" r="1.6"/></svg>Shah Alam, Selangor</div>
+    <div class="pay">RM 12 – 15<div class="meta">an hour</div></div>
+    <div class="meta">Apply by 9 Jan 2027</div>
+    <span class="go"><svg class="i"><path d="M5 10h10m-4-4 4 4-4 4"/></svg></span>
+  </div>
+  <div class="job">
+    <div><h3>Clinic Receptionist</h3><div class="tags"><span class="badge b-plain">Full-time</span><span class="badge b-plain">On-site</span></div></div>
+    <div class="loc"><svg class="i s"><path d="M8 14s5-4.5 5-8A5 5 0 0 0 3 6c0 3.5 5 8 5 8Z"/><circle cx="8" cy="6" r="1.6"/></svg>Setia Alam, Selangor</div>
+    <div class="pay">RM 2,000 – 2,400<div class="meta">a month</div></div>
+    <div class="meta">Apply by 31 Jan 2027</div>
+    <span class="go"><svg class="i"><path d="M5 10h10m-4-4 4 4-4 4"/></svg></span>
+  </div>
+  <div class="job">
+    <div><h3>Radiographer</h3><div class="tags"><span class="badge b-plain">Locum</span><span class="badge b-plain">On-site</span></div></div>
+    <div class="loc"><svg class="i s"><path d="M8 14s5-4.5 5-8A5 5 0 0 0 3 6c0 3.5 5 8 5 8Z"/><circle cx="8" cy="6" r="1.6"/></svg>Klang, Selangor</div>
+    <div class="pay muted" style="font-weight:400">Salary not listed</div>
+    <div class="meta">Apply by 28 Feb 2027</div>
+    <span class="go"><svg class="i"><path d="M5 10h10m-4-4 4 4-4 4"/></svg></span>
+  </div>
+</section>
+<aside style="padding-top:24px">
+  <div class="aside-card">
+    <h3>How applying works</h3>
+    <ol class="steps">
+      <li><span class="k">1</span><div><b style="font-weight:500">Send your CV</b><div class="meta">PDF or Word, up to 5 MB. No account needed.</div></div></li>
+      <li><span class="k">2</span><div><b style="font-weight:500">We read every application</b><div class="meta">A person on our HR team reviews it.</div></div></li>
+      <li><span class="k">3</span><div><b style="font-weight:500">Hear back by email</b><div class="meta">Usually within 5 working days.</div></div></li>
+    </ol>
+  </div>
+  <a class="aside-card" style="display:flex;margin-top:16px;background:#fff;border:1px solid var(--line);align-items:center;gap:14px">
+    <svg class="i" style="color:var(--accent)"><rect x="3" y="4" width="14" height="13" rx="2"/><path d="M7 9h6M7 12h4"/></svg>
+    <div style="flex:1"><b style="font-weight:500">Already applied?</b><div class="meta">Check your applications with your email.</div></div>
+    <svg class="i s"><path d="M5 10h10m-4-4 4 4-4 4"/></svg></a>
+</aside>
+</div>
+<footer class="c-foot"><div class="wrap"><div><span class="logo-chip" style="display:inline-flex"><img src="al-farhain-logo.png" alt=""></span><p style="margin-top:12px;opacity:.9">Al-Farhain Medical Centre · Equal opportunity employer</p></div><div style="display:flex;gap:24px"><a>Privacy notice (PDPA)</a><a>Request your data</a><a>Bahasa Melayu</a></div></div></footer>
+<span class="pin" style="left:120px;top:160px">1</span>
+<span class="pin" style="left:1310px;top:180px">2</span>
+<span class="pin" style="left:150px;top:448px">3</span>
+<span class="pin" style="left:118px;top:592px">4</span>
+<span class="pin" style="left:668px;top:690px">5</span>
+<span class="pin" style="left:968px;top:578px">6</span>
+</div>
+<aside class="rail"><div class="tag">Careers · 01</div><h1>Landing &amp; job list</h1><p class="lede">One page that proves "this is a real 24-hour clinic hiring real people", then gets out of the way so applicants reach jobs.</p>
+<ol>
+<li><b>A headline with a point of view</b>Replace the generic "Join our team" with a sentence only Al-Farhain could say. Mono eyebrow gives the clinic's identity without decoration.</li>
+<li><b>Honest numbers, no hype</b>Open jobs and locations come straight from published jobs. "Average reply" only shows once there's data to compute it.</li>
+<li><b>Search tab grows out of the band</b>The white search panel tucks into the teal hero like a file tab, instead of floating as a card. Keeps the 70/30 white/teal balance.</li>
+<li><b>Jobs as a ledger, not a card grid</b>Rows scan faster on desktop: title, place, pay, deadline, all in fixed columns with tabular numbers. Cards return on mobile.</li>
+<li><b>Urgency in words and colour</b>"Closes in 3 days" uses the warning tone plus text — never colour alone.</li>
+<li><b>Set expectations</b>A three-step "How applying works" panel lowers drop-off and answers the #1 applicant question: will anyone reply?</li>
+</ol>
+<div class="slop"><h3>Removed slop</h3><p>Stock photo of smiling doctors</p><p>Gradient blob behind the hero</p><p>Three identical "Why join us" icon cards</p><p>Fake testimonials and invented perks</p></div>
+</aside></div></body></html>

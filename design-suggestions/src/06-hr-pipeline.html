@@ -1,0 +1,112 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><link rel="stylesheet" href="style.css">
+<style>
+.jobbar { display:flex; justify-content:space-between; align-items:flex-end; gap: 24px; }
+.tabs { display:flex; gap: 2px; border-bottom: 1px solid var(--line); margin-top: 20px; }
+.tabs a { padding: 12px 16px; font-weight: 500; color: var(--ink-muted); border-bottom: 2px solid transparent; margin-bottom: -1px; }
+.tabs a.on { color: var(--ink); border-color: var(--accent); }
+.tools { display:flex; gap: 10px; align-items:center; margin: 18px 0; }
+.seg { display:flex; background: var(--surface-muted); border-radius: 999px; padding: 4px; }
+.seg span { padding: 6px 14px; border-radius: 999px; font-size: 13px; font-weight: 500; color: var(--ink-muted); display:flex; gap:6px; align-items:center; }
+.seg .on { background:#fff; color: var(--ink); box-shadow: 0 1px 2px rgb(0 0 0 / .08); }
+.fchip { border: 1px solid var(--line); border-radius: 999px; padding: 0 14px; min-height: 36px; display:flex; align-items:center; gap: 6px; font-size: 13px; font-weight: 500; }
+.fchip.on { background: var(--accent-soft); border-color: transparent; color: var(--accent-ink); }
+.funnel { display:grid; grid-template-columns: repeat(4, 1fr) 0.8fr 190px; gap: 12px; }
+.col { background: var(--surface-muted); border-radius: 24px; padding: 12px; min-height: 640px; }
+.colh { display:flex; align-items:center; gap: 8px; padding: 6px 6px 12px; }
+.colh b { font-weight: 600; }
+.count { font-variant-numeric: tabular-nums; font-size: 12px; font-weight: 600; background:#fff; border-radius: 999px; padding: 1px 8px; color: var(--ink-muted); }
+.conv { margin-left:auto; font-size: 12px; color: var(--ink-muted); }
+.kcard { background:#fff; border-radius: 16px; border: 1px solid var(--line); padding: 14px; box-shadow: 0 1px 2px rgb(10 124 138 / .05); }
+.kcard + .kcard { margin-top: 8px; }
+.kcard .top { display:flex; justify-content:space-between; gap: 8px; align-items:flex-start; }
+.kcard b { font-weight: 500; line-height: 1.3; }
+.kcard .foot { display:flex; justify-content:space-between; align-items:center; margin-top: 12px; }
+.req-dots { display:flex; gap: 3px; align-items:center; font-size: 12px; color: var(--ink-muted); }
+.req-dots i { width: 14px; height: 6px; border-radius: 9px; background: var(--line); }
+.req-dots i.y { background: var(--accent); }
+.kcard.sel { outline: 2px solid var(--accent); outline-offset: 2px; }
+.kcard.drag { transform: rotate(-2deg); box-shadow: var(--shadow-pop); }
+.menu { position:absolute; background:#fff; border-radius: 16px; box-shadow: var(--shadow-pop); border:1px solid var(--line); padding: 6px; width: 220px; z-index: 5; }
+.menu div { padding: 10px 12px; border-radius: 10px; display:flex; justify-content:space-between; font-size: 14px; }
+.menu .hi { background: var(--accent-soft); color: var(--accent-ink); font-weight: 500; }
+.menu hr { border:0; border-top: 1px solid var(--line); margin: 4px 0; }
+.drop-hint { border: 2px dashed var(--accent); border-radius: 16px; height: 70px; display:grid; place-items:center; color: var(--accent-ink); font-size: 13px; font-weight: 500; background: rgb(255 255 255 / .6); margin-top: 8px; }
+.closed { background:#fff; border: 1px dashed var(--line); border-radius: 24px; padding: 16px; }
+.closed .r { display:flex; justify-content:space-between; padding: 10px 0; border-top: 1px solid var(--line); font-size: 13px; }
+.age-warn { color: var(--warn); font-weight: 500; }
+</style></head><body>
+<div class="board"><div class="ui">
+<header class="hh"><div class="bar">
+  <span class="logo-chip"><img src="al-farhain-logo.png" alt="Al-Farhain dashboard"></span>
+  <p class="prod"><b>MyCareer</b> <span>for HR</span></p>
+  <div class="right"><a class="pill-band">Careers page <svg class="i s"><path d="M5.5 10.5 10.5 5.5M6.5 5.5h4v4"/></svg></a>
+    <a class="icon-band" aria-label="Notifications, 3 unread"><svg class="i" viewBox="0 0 24 24"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><span class="cnt">3</span></a>
+    <button class="acct" aria-expanded="false"><span class="ini">AF</span>Account<svg class="i s"><path d="m4 6 4 4 4-4"/></svg></button></div>
+</div></header>
+<nav class="strip" aria-label="Main"><ul><li><a class=""><svg class="i" viewBox="0 0 20 20" style="stroke-width:1.6"><path d="M3.5 9.2 10 3.8l6.5 5.4V16a1 1 0 0 1-1 1h-3.25v-4.5h-4.5V17H4.5a1 1 0 0 1-1-1Z"/></svg>Dashboard</a></li><li><a class="on" aria-current="page"><svg class="i" viewBox="0 0 20 20" style="stroke-width:1.6"><rect x="2.75" y="6" width="14.5" height="10.5" rx="2"/><path d="M7 6V4.75A1.25 1.25 0 0 1 8.25 3.5h3.5A1.25 1.25 0 0 1 13 4.75V6M2.75 10.5h14.5"/></svg>Jobs</a></li><li><a class=""><svg class="i" viewBox="0 0 20 20" style="stroke-width:1.6"><circle cx="8" cy="7" r="2.75"/><path d="M2.75 16.5c.6-2.9 2.7-4.5 5.25-4.5s4.65 1.6 5.25 4.5M13 4.6a2.6 2.6 0 0 1 0 4.8M15 12.4c1.2.6 2 1.9 2.25 4.1"/></svg>Candidates</a></li><li><a class=""><svg class="i" viewBox="0 0 20 20" style="stroke-width:1.6"><circle cx="10" cy="10" r="2.5"/><path d="M10 2.75v2M10 15.25v2M17.25 10h-2M4.75 10h-2M15.1 4.9l-1.4 1.4M6.3 13.7l-1.4 1.4M15.1 15.1l-1.4-1.4M6.3 6.3 4.9 4.9"/></svg>Settings<span class="amb">1</span></a></li></ul></nav>
+<main class="hr-main" style="padding-top:24px">
+  <div class="crumbs"><a>Jobs</a><svg class="i s"><path d="m8 5 5 5-5 5"/></svg><span>Staff Nurse (Night shift)</span></div>
+  <div class="jobbar">
+    <div><h1 class="page-title">Staff Nurse (Night shift)</h1>
+      <p class="muted" style="margin-top:4px"><span class="badge b-ok" style="margin-right:8px"><span class="dot"></span>Published</span>Shah Alam · 46 candidates · closes 20 Dec 2026 (in 3 days)</p></div>
+    <div class="row"><a class="btn btn-secondary"><svg class="i s"><path d="M8 4H4v12h12v-4M11 3h6v6M17 3l-8 8"/></svg>View on careers site</a><a class="btn btn-secondary">Edit job</a></div>
+  </div>
+  <nav class="tabs" aria-label="Job"><a>Overview</a><a class="on">Pipeline</a><a>Resume insights</a></nav>
+  <div class="tools">
+    <div class="seg" role="group" aria-label="View"><span class="on"><svg class="i s"><rect x="3" y="4" width="4" height="12" rx="1"/><rect x="8" y="4" width="4" height="8" rx="1"/><rect x="13" y="4" width="4" height="10" rx="1"/></svg>Board</span><span><svg class="i s"><path d="M4 6h12M4 10h12M4 14h12"/></svg>List</span></div>
+    <div class="input" style="min-height:36px;width:240px;border-radius:999px"><svg class="i s"><circle cx="9" cy="9" r="6"/><path d="m14 14 4 4"/></svg><span class="muted">Filter by name</span></div>
+    <span class="fchip on">Match: High <svg class="i s"><path d="M6 6l8 8M14 6l-8 8"/></svg></span>
+    <span class="fchip">Meets all must-haves</span>
+    <span class="fchip">Not read yet</span>
+    <span class="meta" style="margin-left:auto">Sorted by match, highest first · Showing 14 of 46</span>
+  </div>
+  <div class="funnel">
+    <section class="col" aria-label="Applied, 6 candidates"><div class="colh"><b>Applied</b><span class="count">6</span><span class="conv">of 21</span></div>
+      <div class="kcard"><div class="top"><b>Siti Nurhaliza Omar</b><span class="badge b-ok">92</span></div><div class="meta">Applied 2 days ago</div><div class="foot"><span class="req-dots"><i class="y"></i><i class="y"></i><i class="y"></i>&nbsp;3/3</span><span class="meta">CV read</span></div></div>
+      <div class="kcard sel" style="position:relative"><div class="top"><b>Kavitha Subramaniam</b><span class="badge b-ok">81</span></div><div class="meta">Applied 3 days ago</div><div class="foot"><span class="req-dots"><i class="y"></i><i class="y"></i><i></i>&nbsp;2/3</span><button class="btn btn-secondary" style="min-height:32px;padding:0 10px;font-size:12px">Move to <svg class="i s"><path d="m5 8 5 5 5-5"/></svg></button></div></div>
+      <div class="kcard"><div class="top"><b>Ahmad Faiz Hassan</b><span class="badge b-ok">74</span></div><div class="meta">Applied 6 days ago</div><div class="foot"><span class="req-dots"><i class="y"></i><i class="y"></i><i class="y"></i>&nbsp;3/3</span><span class="badge b-plain">Not read</span></div></div>
+      <div class="kcard"><div class="top"><b>Priya Nair</b><span class="badge b-ok">71</span></div><div class="meta">Applied today</div><div class="foot"><span class="req-dots"><i class="y"></i><i class="y"></i><i></i>&nbsp;2/3</span><span class="meta">CV read</span></div></div>
+    </section>
+    <section class="col" aria-label="Screening, 4 candidates"><div class="colh"><b>Screening</b><span class="count">4</span><span class="conv">of 9</span></div>
+      <div class="kcard drag"><div class="top"><b>Nurul Izzah Kamal</b><span class="badge b-ok">86</span></div><div class="meta">In stage 2 days</div><div class="foot"><span class="req-dots"><i class="y"></i><i class="y"></i><i class="y"></i>&nbsp;3/3</span><span class="meta">Screened</span></div></div>
+      <div class="kcard"><div class="top"><b>Ong Jia Hui</b><span class="badge b-ok">78</span></div><div class="meta age-warn">In stage 9 days</div><div class="foot"><span class="req-dots"><i class="y"></i><i class="y"></i><i class="y"></i>&nbsp;3/3</span><span class="meta">2 notes</span></div></div>
+      <div class="kcard"><div class="top"><b>Zulkifli Yusof</b><span class="badge b-ok">72</span></div><div class="meta">In stage 1 day</div><div class="foot"><span class="req-dots"><i class="y"></i><i class="y"></i><i></i>&nbsp;2/3</span><span class="meta"></span></div></div>
+    </section>
+    <section class="col" aria-label="Interview, 3 candidates"><div class="colh"><b>Interview</b><span class="count">3</span><span class="conv">of 5</span></div>
+      <div class="kcard"><div class="top"><b>Nur Aisyah Rahman</b><span class="badge b-ok">89</span></div><div class="meta">Today, 10:30 · In person</div><div class="foot"><span class="req-dots"><i class="y"></i><i class="y"></i><i class="y"></i>&nbsp;3/3</span><span class="badge b-info">Scheduled</span></div></div>
+      <div class="kcard"><div class="top"><b>Hafiz Ismail</b><span class="badge b-ok">76</span></div><div class="meta">No time set</div><div class="foot"><span class="req-dots"><i class="y"></i><i class="y"></i><i class="y"></i>&nbsp;3/3</span><a class="btn btn-secondary" style="min-height:32px;padding:0 10px;font-size:12px;color:var(--accent-ink)">Schedule</a></div></div>
+      <div class="drop-hint">Drop to move to Interview</div>
+    </section>
+    <section class="col" aria-label="Offer, 1 candidate"><div class="colh"><b>Offer</b><span class="count">1</span><span class="conv">of 2</span></div>
+      <div class="kcard"><div class="top"><b>Lim Siew Ling</b><span class="badge b-ok">84</span></div><div class="meta">Offer sent 15 Dec</div><div class="foot"><span class="req-dots"><i class="y"></i><i class="y"></i><i class="y"></i>&nbsp;3/3</span><span class="badge b-warn">Awaiting reply</span></div></div>
+    </section>
+    <section class="col" aria-label="Hired, 0 candidates"><div class="colh"><b>Hired</b><span class="count">0</span></div>
+      <div style="text-align:center;padding:40px 12px;color:var(--ink-muted)"><svg class="i" style="width:28px;height:28px;color:var(--accent)"><circle cx="10" cy="7" r="3"/><path d="M4 17c1-3.5 3.5-5 6-5s5 1.5 6 5"/></svg><p style="margin-top:8px;font-size:13px">No one hired yet. Move a candidate here when they accept.</p></div>
+    </section>
+    <aside class="closed" aria-label="Closed"><b style="font-weight:600">Not taken forward</b><p class="meta" style="margin:2px 0 8px">Deleted after your retention period (PDPA)</p>
+      <div class="r"><span>Rejected</span><span class="num">22</span></div><div class="r"><span>Withdrew</span><span class="num">3</span></div><div class="r"><span>Talent pool</span><span class="num">4</span></div>
+      <a class="btn btn-ghost" style="padding:0;margin-top:6px;color:var(--accent-ink)">Show these candidates</a></aside>
+  </div>
+  <div class="menu" style="left:150px;top:684px" role="menu" aria-label="Move Kavitha Subramaniam to">
+    <div class="meta" style="padding:6px 12px">Move Kavitha to…</div><div>Screening<span class="kbd" style="border-color:var(--line);color:var(--ink-muted)">2</span></div><div class="hi">Interview<span class="kbd" style="border-color:var(--accent);">3</span></div><div>Offer<span class="kbd" style="border-color:var(--line);color:var(--ink-muted)">4</span></div><hr><div style="color:var(--bad)">Reject…</div></div>
+</main>
+<span class="pin" style="left:20px;top:251px">1</span>
+<span class="pin" style="left:20px;top:388px">2</span>
+<span class="pin" style="left:20px;top:448px">3</span>
+<span class="pin" style="left:20px;top:706px">4</span>
+<span class="pin" style="left:20px;top:636px">5</span>
+<span class="pin" style="left:296px;top:486px">6</span>
+<span class="pin" style="left:1150px;top:391px">7</span>
+</div>
+<aside class="rail"><div class="tag">HR · 06</div><h1>Kanban pipeline</h1><p class="lede">The board should answer "who's next?" at a glance, and every move should work without a mouse.</p>
+<ol>
+<li><b>Job context stays on top</b>Status in words and colour, location, candidate count and "closes in 3 days". Overview / Pipeline / Insights tabs keep the job's three views together.</li>
+<li><b>Filters as chips, sort stated in words</b>"Showing 14 of 46" makes it clear that filters are hiding people. Removing a chip clears that filter.</li>
+<li><b>Column counts with flow</b>"3 of 5" shows how many are filtered in out of the stage total. Applied, Screening, Interview, Offer, Hired read left to right like the hiring path.</li>
+<li><b>Dense, scannable cards</b>Name, match number with its band colour, must-haves as a 3-segment bar plus "2/3" in text, and one status cue. Stale cards ("In stage 9 days") turn amber.</li>
+<li><b>Keyboard and touch "Move to"</b>The selected card has a focus ring and a Move to menu with number shortcuts 2–4, so drag and drop is never the only way. Reject sits apart, in red.</li>
+<li><b>Drag feedback that's calm</b>A slight tilt on the dragged card and a dashed drop zone that names the target stage.</li>
+<li><b>Closed outcomes collapsed</b>Rejected, Withdrew and Talent pool sit aside with counts and the retention rule, so they don't crowd the active flow.</li>
+</ol>
+<div class="slop"><h3>Removed slop</h3><p>Rainbow colour per column</p><p>Avatar photos with random initials colours</p><p>Star ratings next to match %</p></div>
+</aside></div></body></html>

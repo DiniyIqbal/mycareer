@@ -1,0 +1,92 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><link rel="stylesheet" href="style.css">
+<style>
+.jh { background: var(--band); color:#fff; }
+.jh .wrap { padding-top: 28px; padding-bottom: 44px; }
+.back { display:inline-flex; gap:6px; align-items:center; font-size:13px; font-weight:500; opacity:.9; }
+.jh h1 { font-size: 48px; font-weight: 500; letter-spacing: -.03em; line-height:1.05; margin-top: 22px; }
+.spec { display:grid; grid-template-columns: repeat(4, auto) 1fr; gap: 0; margin-top: 28px; border-top: 1px solid var(--band-line); }
+.spec div { padding: 16px 32px 0 0; margin-right: 32px; border-right: 1px solid var(--band-line); }
+.spec div:nth-child(4) { border-right: 0; }
+.spec dt { font-size: 12px; opacity: .85; } .spec dd { font-size: 16px; font-weight: 500; margin-top: 2px; font-variant-numeric: tabular-nums; }
+.body { display:grid; grid-template-columns: 1fr 380px; gap: 64px; margin-top: 48px; }
+.prose h2 { font-size: 20px; font-weight: 500; margin: 36px 0 12px; letter-spacing:-.01em; }
+.prose h2:first-child { margin-top: 0; }
+.prose p, .prose li { font-size: 16px; line-height: 1.7; color: #1d2a2c; max-width: 64ch; }
+.prose ul { padding-left: 0; list-style: none; }
+.prose li { padding-left: 28px; position: relative; margin-bottom: 8px; }
+.prose li::before { content:""; position:absolute; left: 4px; top: 11px; width: 10px; height: 6px; border-left: 2px solid var(--accent); border-bottom: 2px solid var(--accent); transform: rotate(-45deg); }
+.req { display:grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.req div { border: 1px solid var(--line); border-radius: 16px; padding: 14px 16px; }
+.req b { font-weight: 500; display:block; } .req span { font-size: 12px; color: var(--ink-muted); }
+.req .must { border-color: var(--accent); background: var(--accent-soft); }
+.apply { position: sticky; top: 24px; margin-top: -120px; background:#fff; border-radius: 24px; box-shadow: var(--shadow-pop); border:1px solid var(--line); padding: 28px; }
+.apply h3 { font-size: 20px; font-weight: 500; }
+.timer { display:flex; gap: 12px; align-items:center; background: var(--warn-bg); color: var(--warn); border-radius: 14px; padding: 12px 14px; margin: 18px 0; font-size: 13px; font-weight: 500; }
+.what { list-style:none; border-top:1px solid var(--line); margin-top: 22px; padding-top: 18px; }
+.what li { display:flex; gap: 10px; font-size: 13px; color: var(--ink-muted); padding: 6px 0; }
+.what svg { color: var(--accent); }
+</style></head><body>
+<div class="board"><div class="ui">
+<header class="c-head"><div class="bar">
+  <span class="logo-chip"><img src="al-farhain-logo.png" alt="Al-Farhain"></span><span style="font-weight:500;opacity:.9">Careers</span>
+  <nav class="links"><a>Open jobs</a><a>My applications</a><a>Privacy</a><div class="lang" style="margin-left:10px"><span class="on">EN</span><span>BM</span></div></nav>
+</div></header>
+<section class="jh"><div class="wrap">
+  <a class="back"><svg class="i s"><path d="M15 10H5m4-4-4 4 4 4"/></svg>All open jobs</a>
+  <div style="max-width:760px">
+    <h1>Staff Nurse (Night shift)</h1>
+    <p style="margin-top:10px;font-size:16px;opacity:.92">Emergency &amp; walk-in care · Al-Farhain Medical Centre, Shah Alam</p>
+  </div>
+  <dl class="spec" style="max-width:760px">
+    <div><dt>Salary</dt><dd>RM 3,200 – 4,100 a month</dd></div>
+    <div><dt>Job type</dt><dd>Full-time</dd></div>
+    <div><dt>Workplace</dt><dd>On-site</dd></div>
+    <div><dt>Apply by</dt><dd>20 Dec 2026</dd></div>
+  </dl>
+</div></section>
+<div class="wrap body">
+  <article class="prose">
+    <h2>About the role</h2>
+    <p>You'll lead night care in our 24-hour walk-in clinic: triaging patients, assisting the doctor on duty and keeping records accurate for the morning team. Nights run 9 pm to 7 am, four nights a week, with a paid break.</p>
+    <h2>What you'll do</h2>
+    <ul><li>Triage walk-in patients and record vital signs</li><li>Assist with minor procedures, dressings and injections</li><li>Hand over clearly to the morning shift</li><li>Keep the treatment room stocked and clean</li></ul>
+    <h2>What we're looking for</h2>
+    <div class="req">
+      <div class="must"><b>Diploma or degree in Nursing</b><span>Must have</span></div>
+      <div class="must"><b>Valid APC from the Nursing Board</b><span>Must have</span></div>
+      <div><b>2+ years in a clinic or ward</b><span>Nice to have</span></div>
+      <div><b>BLS certificate</b><span>Nice to have</span></div>
+    </div>
+    <h2>Benefits</h2>
+    <ul><li>Night shift allowance and annual increment</li><li>Medical cover for you and your family</li><li>Paid CPD training each year</li></ul>
+  </article>
+  <aside><div class="apply">
+    <h3>Apply for this job</h3>
+    <p class="muted" style="margin-top:6px">About 5 minutes. No account needed — just your CV and contact details.</p>
+    <div class="timer"><svg class="i"><circle cx="10" cy="10" r="7.5"/><path d="M10 6v4l2.5 2"/></svg>Closes in 3 days · 20 Dec 2026</div>
+    <a class="btn btn-accent btn-lg" style="width:100%;justify-content:center">Start application</a>
+    <a class="btn btn-secondary" style="width:100%;justify-content:center;margin-top:10px"><svg class="i s"><path d="M4 9v6h12V9M10 3v9m-3-3 3 3 3-3"/></svg>Share this job</a>
+    <ul class="what">
+      <li><svg class="i s"><path d="m4 10 4 4 8-8"/></svg>Available in English and Bahasa Melayu</li>
+      <li><svg class="i s"><path d="m4 10 4 4 8-8"/></svg>Your data is handled under the PDPA</li>
+      <li><svg class="i s"><path d="m4 10 4 4 8-8"/></svg>Track your status any time by email</li>
+    </ul>
+  </div></aside>
+</div>
+<footer class="c-foot"><div class="wrap"><div><span class="logo-chip" style="display:inline-flex"><img src="al-farhain-logo.png" alt=""></span></div><div style="display:flex;gap:24px"><a>Privacy notice (PDPA)</a><a>Request your data</a></div></div></footer>
+<span class="pin" style="left:116px;top:160px">1</span>
+<span class="pin" style="left:116px;top:290px">2</span>
+<span class="pin" style="left:116px;top:830px">3</span>
+<span class="pin" style="left:893px;top:300px">4</span>
+<span class="pin" style="left:893px;top:425px">5</span>
+</div>
+<aside class="rail"><div class="tag">Careers · 02</div><h1>Job detail</h1><p class="lede">Make the job readable like a well-set document, with the one action always within reach.</p>
+<ol>
+<li><b>Title owns the band</b>Large 48 px title in the teal band, one supporting line underneath. No decorative imagery competing with it.</li>
+<li><b>Spec strip, not chip soup</b>Salary, type, workplace and deadline sit in a labelled row split by hairlines. Applicants compare these four first.</li>
+<li><b>Must-haves are visibly different</b>Requirements show as tiles, with must-haves filled in soft teal and labelled in words. They're the same criteria the HR match score uses, so applicants see what HR sees.</li>
+<li><b>Sticky apply panel overlaps the band</b>It lifts over the teal edge so it reads as the main action. It stays in view while reading. Mobile: a fixed bottom bar instead.</li>
+<li><b>Reassurance next to the button</b>Time to apply, language, PDPA and status tracking: four doubts answered where people decide.</li>
+</ol>
+<div class="slop"><h3>Removed slop</h3><p>Wall of unformatted pasted text</p><p>"Apply now!" repeated three times</p><p>Generic icon per bullet point</p></div>
+</aside></div></body></html>

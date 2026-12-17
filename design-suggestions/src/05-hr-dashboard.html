@@ -1,0 +1,126 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><link rel="stylesheet" href="style.css">
+<style>
+.hello { display:flex; justify-content:space-between; align-items:flex-end; gap: 24px; }
+.datechip { font-family:"Geist Mono"; font-size: 12px; color: var(--ink-muted); letter-spacing:.04em; text-transform: uppercase; }
+.grid12 { display:grid; grid-template-columns: repeat(12, 1fr); gap: 24px; margin-top: 28px; }
+.agenda { grid-column: span 7; }
+.attn { grid-column: span 5; background: var(--band); color:#fff; border-radius: 24px; padding: 24px; box-shadow: var(--shadow-card); display:flex; flex-direction:column; }
+.slot { display:grid; grid-template-columns: 64px 1fr auto; gap: 16px; align-items:center; min-height: 64px; position:relative; }
+.slot + .slot { border-top: 1px solid var(--line); }
+.time { font-size: 15px; font-weight: 500; font-variant-numeric: tabular-nums; }
+.time small { display:block; font-size: 12px; color: var(--ink-muted); font-weight: 400; }
+.now-line { display:flex; align-items:center; gap: 8px; color: var(--accent-ink); font-size: 12px; font-weight: 600; margin: 2px 0; }
+.now-line::after { content:""; flex:1; height: 2px; background: var(--accent-bright); border-radius: 9px; }
+.who { display:flex; gap: 12px; align-items:center; }
+.who b { font-weight: 500; }
+.day-tabs { display:flex; gap: 4px; background: var(--surface-muted); border-radius: 999px; padding: 4px; }
+.day-tabs span { padding: 6px 14px; border-radius: 999px; font-size: 13px; font-weight: 500; color: var(--ink-muted); }
+.day-tabs .on { background:#fff; color: var(--ink); box-shadow: 0 1px 2px rgb(0 0 0 / .08); }
+.task { background: var(--band-strong); border-radius: 18px; padding: 16px; display:flex; gap: 14px; align-items:flex-start; }
+.task + .task { margin-top: 10px; }
+.task .n { font-size: 32px; font-weight: 300; line-height: 1; min-width: 44px; font-variant-numeric: tabular-nums; }
+.task a:not(.btn) { text-decoration: underline; text-underline-offset: 3px; font-weight: 500; }
+.task .go { margin-left:auto; }
+.figs { display:grid; grid-template-columns: 1.4fr repeat(4, 1fr); gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: 24px; overflow:hidden; margin-top: 24px; box-shadow: var(--shadow-card); }
+.figs > div { background:#fff; padding: 22px 24px; }
+.figs dt { font-size: 13px; color: var(--ink-muted); }
+.figs dd { margin-top: 10px; }
+.spark { display:flex; align-items:flex-end; gap: 4px; height: 40px; margin-top: 10px; }
+.spark i { flex:1; background: var(--accent-soft); border-radius: 4px 4px 0 0; }
+.spark i.t { background: var(--accent); }
+.two { display:grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-top: 24px; }
+.band-bar { display:flex; height: 44px; border-radius: 12px; overflow:hidden; gap: 3px; margin-top: 6px; }
+.band-bar div { display:flex; align-items:center; padding: 0 12px; font-size: 13px; font-weight: 600; }
+.legend { display:grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 18px; }
+.legend div { border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; }
+.legend b { font-size: 24px; font-weight: 300; font-variant-numeric: tabular-nums; display:block; }
+.byjob { margin-top: 20px; }
+.byjob .r { display:grid; grid-template-columns: 180px 1fr 52px; gap: 12px; align-items:center; padding: 8px 0; font-size: 13px; }
+.track { height: 8px; background: var(--surface-muted); border-radius: 9px; position:relative; }
+.track i { position:absolute; left:0; top:0; bottom:0; background: var(--accent); border-radius: 9px; }
+.score { font-weight: 600; font-variant-numeric: tabular-nums; }
+</style></head><body>
+<div class="board"><div class="ui">
+<header class="hh"><div class="bar">
+  <span class="logo-chip"><img src="al-farhain-logo.png" alt="Al-Farhain dashboard"></span>
+  <p class="prod"><b>MyCareer</b> <span>for HR</span></p>
+  <div class="right"><a class="pill-band">Careers page <svg class="i s"><path d="M5.5 10.5 10.5 5.5M6.5 5.5h4v4"/></svg></a>
+    <a class="icon-band" aria-label="Notifications, 3 unread"><svg class="i" viewBox="0 0 24 24"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><span class="cnt">3</span></a>
+    <button class="acct" aria-expanded="false"><span class="ini">AF</span>Account<svg class="i s"><path d="m4 6 4 4 4-4"/></svg></button></div>
+</div></header>
+<nav class="strip" aria-label="Main"><ul><li><a class="on" aria-current="page"><svg class="i" viewBox="0 0 20 20" style="stroke-width:1.6"><path d="M3.5 9.2 10 3.8l6.5 5.4V16a1 1 0 0 1-1 1h-3.25v-4.5h-4.5V17H4.5a1 1 0 0 1-1-1Z"/></svg>Dashboard</a></li><li><a class=""><svg class="i" viewBox="0 0 20 20" style="stroke-width:1.6"><rect x="2.75" y="6" width="14.5" height="10.5" rx="2"/><path d="M7 6V4.75A1.25 1.25 0 0 1 8.25 3.5h3.5A1.25 1.25 0 0 1 13 4.75V6M2.75 10.5h14.5"/></svg>Jobs</a></li><li><a class=""><svg class="i" viewBox="0 0 20 20" style="stroke-width:1.6"><circle cx="8" cy="7" r="2.75"/><path d="M2.75 16.5c.6-2.9 2.7-4.5 5.25-4.5s4.65 1.6 5.25 4.5M13 4.6a2.6 2.6 0 0 1 0 4.8M15 12.4c1.2.6 2 1.9 2.25 4.1"/></svg>Candidates</a></li><li><a class=""><svg class="i" viewBox="0 0 20 20" style="stroke-width:1.6"><circle cx="10" cy="10" r="2.5"/><path d="M10 2.75v2M10 15.25v2M17.25 10h-2M4.75 10h-2M15.1 4.9l-1.4 1.4M6.3 13.7l-1.4 1.4M15.1 15.1l-1.4-1.4M6.3 6.3 4.9 4.9"/></svg>Settings<span class="amb">1</span></a></li></ul></nav>
+<main class="hr-main">
+  <div class="hello">
+    <div><div class="datechip">Thursday · 17 Dec 2026</div><h1 class="page-title" style="margin-top:6px">Today at Al-Farhain</h1>
+    <p class="muted" style="margin-top:6px">4 interviews today, 9 new applications and 2 things that need you.</p></div>
+    <a class="btn btn-accent" style="min-height:44px"><svg class="i s"><path d="M8 3v10M3 8h10"/></svg>New job</a>
+  </div>
+  <div class="grid12">
+    <section class="card agenda" aria-labelledby="ag">
+      <div class="card-head"><div><h2 id="ag">Interviews</h2><p class="meta" style="margin-top:2px">Times in Kuala Lumpur (GMT+8)</p></div>
+        <div class="row"><div class="day-tabs"><span class="on">Today</span><span>Tomorrow</span><span>This week</span></div><a class="arrow-link" aria-label="Open all interviews"><svg class="i s"><path d="M6 14 14 6M7 6h7v7"/></svg></a></div></div>
+      <div class="slot"><div class="time">9:00<small>30 min</small></div><div class="who"><span class="avatar av-soft">FA</span><div><b>Farah Aziz</b><div class="meta">Clinic Receptionist · Setia Alam</div></div></div><span class="badge b-plain">Done</span></div>
+      <div class="now-line">Now · 10:12</div>
+      <div class="slot"><div class="time">10:30<small>45 min</small></div><div class="who"><span class="avatar av-soft">NA</span><div><b>Nur Aisyah Rahman</b><div class="meta">Staff Nurse (Night shift) · with Dr. Lim</div></div></div><div class="row" style="gap:8px"><span class="badge b-info">In person</span><a class="btn btn-secondary" style="min-height:36px">Open profile</a></div></div>
+      <div class="slot"><div class="time">14:00<small>30 min</small></div><div class="who"><span class="avatar av-soft">RK</span><div><b>Rajesh Kumar</b><div class="meta">Pharmacy Assistant · Shah Alam</div></div></div><span class="badge b-info">Video</span></div>
+      <div class="slot"><div class="time">16:15<small>60 min</small></div><div class="who"><span class="avatar av-soft">TW</span><div><b>Tan Wei Ling</b><div class="meta">Medical Officer · panel of 3</div></div></div><span class="badge b-info">In person</span></div>
+      <div class="slot" style="border-top:1px dashed var(--line)"><div class="time muted" style="font-weight:400">—</div><div class="who"><span class="avatar" style="border:1px dashed var(--line);color:var(--ink-muted)"><svg class="i s"><circle cx="10" cy="10" r="7"/><path d="M10 6.5V10l2.5 1.5"/></svg></span><div><b>Hafiz Ismail</b><div class="meta">In Interview stage · no time set yet</div></div></div><a class="btn btn-secondary" style="min-height:36px;color:var(--accent-ink)"><svg class="i s"><rect x="3" y="4" width="14" height="13" rx="2"/><path d="M3 8h14M7 2.5v3M13 2.5v3"/></svg>Schedule</a></div>
+    </section>
+    <section class="attn" aria-labelledby="na">
+      <h2 id="na" style="font-size:20px;font-weight:500">Needs you</h2>
+      <p style="font-size:13px;opacity:.9;margin-top:2px">Clear these so every candidate gets a fair, complete score.</p>
+      <div style="margin-top:18px">
+        <div class="task"><span class="n">7</span><div><b style="font-weight:500">CVs not read yet</b><div style="font-size:13px;opacity:.92;margin-top:2px"><a>Staff Nurse</a> (5), <a>Medical Officer</a> (2)</div></div><a class="btn btn-on-band go" style="min-height:36px">Read CVs</a></div>
+        <div class="task"><span class="n">2</span><div><b style="font-weight:500">CVs with no readable text</b><div style="font-size:13px;opacity:.92;margin-top:2px">Usually a scanned photo. <a>Open files</a></div></div></div>
+        <div class="task"><span class="n">1</span><div><b style="font-weight:500">Job without requirements</b><div style="font-size:13px;opacity:.92;margin-top:2px"><a>Radiographer</a> can't be scored yet</div></div><a class="btn btn-outline-band go" style="min-height:36px">Add</a></div>
+      </div>
+      <p style="margin-top:auto;padding-top:16px;border-top:1px solid var(--band-line);font-size:12px;opacity:.9">3 data requests due in the next 21 days · <u>Review</u></p>
+    </section>
+  </div>
+  <dl class="figs">
+    <div><dt>New applications, last 7 days</dt><dd class="row between" style="align-items:flex-end"><span class="kpi">38</span><span class="meta">9 today</span></dd>
+      <div class="spark" aria-hidden="true"><i style="height:40%"></i><i style="height:55%"></i><i style="height:35%"></i><i style="height:70%"></i><i style="height:60%"></i><i style="height:45%"></i><i class="t" style="height:90%"></i></div></div>
+    <div><dt>Candidates</dt><dd class="kpi">412</dd><p class="meta" style="margin-top:8px">All time</p></div>
+    <div><dt>Active jobs</dt><dd class="kpi">12</dd><p class="meta" style="margin-top:8px">2 close this week</p></div>
+    <div><dt>Average match</dt><dd class="kpi">61<span style="font-size:24px">%</span></dd><p class="meta" style="margin-top:8px">Median 64%</p></div>
+    <div><dt>Meet all must-haves</dt><dd class="kpi">54<span style="font-size:24px;color:var(--ink-muted)">/141</span></dd><p class="meta" style="margin-top:8px">38%</p></div>
+  </dl>
+  <div class="two">
+    <section class="card"><div class="card-head"><div><h2>Match spread</h2><p class="meta" style="margin-top:2px">141 CVs scored across open jobs. A sorting aid — not a decision.</p></div><a class="arrow-link" aria-label="Open jobs"><svg class="i s"><path d="M6 14 14 6M7 6h7v7"/></svg></a></div>
+      <div class="band-bar" aria-hidden="true"><div style="flex:34;background:var(--accent);color:#fff">34%</div><div style="flex:41;background:var(--accent-bright);color:var(--ink)">41%</div><div style="flex:25;background:var(--surface-muted);color:var(--ink-muted)">25%</div></div>
+      <div class="legend"><div><span class="badge b-ok">High · 70+</span><b style="margin-top:8px">48</b><span class="meta">candidates</span></div><div><span class="badge b-warn">Mid · 40–69</span><b style="margin-top:8px">58</b><span class="meta">candidates</span></div><div><span class="badge b-plain">Low · under 40</span><b style="margin-top:8px">35</b><span class="meta">candidates</span></div></div>
+      <div class="byjob"><div class="meta" style="margin-bottom:4px">Average by job</div>
+        <div class="r"><span>Staff Nurse (Night)</span><div class="track" aria-hidden="true"><i style="width:72%"></i></div><span class="num" style="text-align:right">72%</span></div>
+        <div class="r"><span>Medical Officer</span><div class="track" aria-hidden="true"><i style="width:66%"></i></div><span class="num" style="text-align:right">66%</span></div>
+        <div class="r"><span>Pharmacy Assistant</span><div class="track" aria-hidden="true"><i style="width:49%"></i></div><span class="num" style="text-align:right">49%</span></div>
+      </div></section>
+    <section class="card" style="padding:24px 0 8px"><div class="card-head" style="padding:0 24px"><div><h2>Top matches waiting for review</h2><p class="meta" style="margin-top:2px">Still in Applied or Screening</p></div><a class="arrow-link" aria-label="Open candidates"><svg class="i s"><path d="M6 14 14 6M7 6h7v7"/></svg></a></div>
+      <table><caption class="sr-only" style="position:absolute;left:-9999px">Top matches</caption><thead><tr><th scope="col" style="padding-left:24px">Candidate</th><th scope="col">Job</th><th scope="col">Must-haves</th><th scope="col" class="r" style="padding-right:24px">Match</th></tr></thead><tbody>
+      <tr><td style="padding-left:24px"><b style="font-weight:500">Siti Nurhaliza Omar</b><div class="meta">Applied 2 days ago</div></td><td>Staff Nurse</td><td><span class="badge b-ok">3 of 3</span></td><td class="r" style="padding-right:24px"><span class="badge b-ok">92 · High</span></td></tr>
+      <tr><td style="padding-left:24px"><b style="font-weight:500">Daniel Wong</b><div class="meta">Applied today</div></td><td>Medical Officer</td><td><span class="badge b-ok">4 of 4</span></td><td class="r" style="padding-right:24px"><span class="badge b-ok">88 · High</span></td></tr>
+      <tr><td style="padding-left:24px"><b style="font-weight:500">Kavitha Subramaniam</b><div class="meta">Applied 3 days ago</div></td><td>Staff Nurse</td><td><span class="badge b-warn">2 of 3</span></td><td class="r" style="padding-right:24px"><span class="badge b-ok">81 · High</span></td></tr>
+      <tr><td style="padding-left:24px"><b style="font-weight:500">Muhammad Amirul</b><div class="meta">Applied yesterday</div></td><td>Pharmacy Asst.</td><td><span class="badge b-ok">2 of 2</span></td><td class="r" style="padding-right:24px"><span class="badge b-ok">77 · High</span></td></tr>
+      <tr><td style="padding-left:24px"><b style="font-weight:500">Lee Mei Chen</b><div class="meta">Applied 5 days ago</div></td><td>Receptionist</td><td><span class="badge b-warn">1 of 2</span></td><td class="r" style="padding-right:24px"><span class="badge b-warn">64 · Mid</span></td></tr>
+      </tbody></table></section>
+  </div>
+</main>
+<span class="pin" style="left:20px;top:24px">1</span>
+<span class="pin" style="left:20px;top:221px">2</span>
+<span class="pin" style="left:20px;top:356px">3</span>
+<span class="pin" style="left:846px;top:326px">4</span>
+<span class="pin" style="left:20px;top:761px">5</span>
+<span class="pin" style="left:20px;top:926px">6</span>
+<span class="pin" style="left:710px;top:926px">7</span>
+</div>
+<aside class="rail"><div class="tag">HR · 05</div><h1>Recruiter dashboard</h1><p class="lede">Built around a clinic HR day: who am I meeting, what's blocking me, how is hiring going — in that order.</p>
+<ol>
+<li><b>Built header: logo bar + nav strip</b>Logo chip and "MyCareer for HR" on the band; Careers page, notifications with a count, and an Account menu (org, role, Sign out) on the right. Sections sit on a full-width darker strip with icons; the current one is the white pill. Settings carries the open data-request count.</li>
+<li><b>A summary sentence under the title</b>"4 interviews, 9 new applications and 2 things that need you" gives the whole day in one line before any charts.</li>
+<li><b>Interviews as a day agenda</b>Time column, a turquoise "Now" line, and a dashed row for candidates still waiting for a time. Today / Tomorrow / This week tabs reuse the same data.</li>
+<li><b>"Needs you" as a to-do list</b>Big count, what's wrong, which jobs, one verb button. The band teal marks this as the one panel to act on.</li>
+<li><b>Figures on one hairline panel</b>Five KPIs in a single panel, not five floating cards. A 7-day sparkline shows the trend; its numbers are written out next to it.</li>
+<li><b>Match spread you can read without colour</b>Percentages are printed on the bar, and the legend gives the band name and range in words. The aid-not-decision note stays.</li>
+<li><b>Top matches as a real table</b>Caption, scoped headers, right-aligned scores and must-haves as "3 of 3" — no stars, no rings.</li>
+</ol>
+<div class="slop"><h3>Removed slop</h3><p>"Good morning, Sarah! ☀️" greeting</p><p>Donut chart with no numbers</p><p>Five identical KPI cards with up-arrows</p></div>
+</aside></div></body></html>

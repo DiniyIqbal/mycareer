@@ -2,10 +2,9 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useOptimistic, useRef, useState, useTransition } from "react";
+import { useEffect, useOptimistic, useRef, useState, useTransition, type DragEvent } from "react";
 import { scoreTone } from "@/lib/resume/keywords";
 import { getBrowserClient } from "@/lib/supabase/browser";
-import { StageBadge } from "../../../candidates/stage-badge";
 import { scheduleInterview } from "../../../candidates/[candidateId]/interview-actions";
 import { moveApplication } from "./actions";
 
@@ -19,6 +18,10 @@ export type BoardCard = {
   daysInStage: number;
   /** Keyword match 0–100, when the job has keywords and the resume was read. */
   score: number | null;
+  /** Must-haves the CV is missing; null when the job sets none or the CV wasn't scored. */
+  missing: string[] | null;
+  /** Whether the CV text has been read ("pending" = not yet, "empty" = no readable text). */
+  cv: "none" | "pending" | "done" | "empty" | "failed";
 };
 type Stage = { id: string; name: string; kind: string };
 type Member = { id: string; name: string };
@@ -27,12 +30,21 @@ type Toast = { tone: "ok" | "error"; text: string; undo?: Move; action?: { href:
 
 const fieldClass = "block min-h-11 w-full rounded-xl border border-line bg-surface px-3 text-sm text-ink outline-offset-2 focus-visible:outline-2 focus-visible:outline-accent";
 
-export function Board({ jobId, stages, cards, members, canMove }: {
+/** Stages that end an application: shown as narrow, collapsed columns after the active ones. */
+const CLOSED_KINDS = new Set(["rejected", "withdrawn"]);
+/** Days in one stage after which a card is flagged as waiting long. */
+const STALE_DAYS = 7;
+
+export function Board({ jobId, stages, cards, members, canMove, scored, mustHaves }: {
   jobId: string;
   stages: Stage[];
   cards: BoardCard[];
   members: Member[];
   canMove: boolean;
+  /** The job has requirements or keywords, so CVs get a match score. */
+  scored: boolean;
+  /** The job marks at least one requirement or keyword as a must-have. */
+  mustHaves: boolean;
 }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
@@ -49,6 +61,15 @@ export function Board({ jobId, stages, cards, members, canMove }: {
   const interviewDialogRef = useRef<HTMLDialogElement>(null);
   const interviewFormRef = useRef<HTMLFormElement>(null);
   const reasonRef = useRef<HTMLTextAreaElement>(null);
+  // Filters and sort are view-only: they never change anyone's stage.
+  const [query, setQuery] = useState("");
+  const [highOnly, setHighOnly] = useState(false);
+  const [allMustHaves, setAllMustHaves] = useState(false);
+  const [unreadOnly, setUnreadOnly] = useState(false);
+  const [sort, setSort] = useState<"waiting" | "match">("waiting");
+  const [openClosed, setOpenClosed] = useState<Set<string>>(new Set());
+  // Phones show one stage at a time, picked from the tabs above the board.
+  const [phoneStage, setPhoneStage] = useState<string | null>(null);
 
   const stageById = new Map(stages.map((s) => [s.id, s]));
 
@@ -164,12 +185,62 @@ export function Board({ jobId, stages, cards, members, canMove }: {
     });
   }
 
+  const q = query.trim().toLowerCase();
+  const filtered = q !== "" || highOnly || allMustHaves || unreadOnly;
+  const visible = (c: BoardCard) =>
+    (!q || c.name.toLowerCase().includes(q) || c.email.toLowerCase().includes(q)) &&
+    (!highOnly || (c.score ?? -1) >= 70) &&
+    (!allMustHaves || (c.missing !== null && c.missing.length === 0)) &&
+    (!unreadOnly || c.cv === "pending");
+  const order = (a: BoardCard, b: BoardCard) =>
+    sort === "match" ? (b.score ?? -1) - (a.score ?? -1) : b.daysInStage - a.daysInStage;
+  const shown = optimistic.filter(visible);
+  const clear = () => { setQuery(""); setHighOnly(false); setAllMustHaves(false); setUnreadOnly(false); };
+  const active = stages.filter((s) => !CLOSED_KINDS.has(s.kind));
+  const currentPhone = phoneStage && stages.some((s) => s.id === phoneStage) ? phoneStage : active[0]?.id ?? stages[0]?.id;
+  const draggingName = dragging ? optimistic.find((c) => c.id === dragging)?.name : undefined;
+
+  const chip = (on: boolean) =>
+    `inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-full border px-4 text-sm font-medium outline-offset-2 transition-colors focus-visible:outline-2 focus-visible:outline-accent ${
+      on ? "border-transparent bg-accent-soft text-accent-ink dark:text-accent" : "border-line bg-surface text-ink hover:bg-surface-muted"}`;
+
   return (
     <>
+      {/* Toolbar: name filter, view-only filters, sort, and how many are showing. */}
+      <div className="mt-5 flex flex-wrap items-center gap-2">
+        <label className="relative min-w-0 flex-1 basis-56 sm:max-w-72 sm:flex-none">
+          <span className="sr-only">Filter candidates by name or email</span>
+          <svg aria-hidden viewBox="0 0 20 20" className="pointer-events-none absolute left-3.5 top-1/2 size-5 -translate-y-1/2 text-ink-muted" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round"><circle cx="9" cy="9" r="5.5" /><path d="m13.5 13.5 3 3" /></svg>
+          <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Filter by name"
+            className="min-h-11 w-full rounded-full border border-line bg-surface pl-10 pr-4 text-sm text-ink placeholder:text-ink-muted outline-offset-2 focus-visible:outline-2 focus-visible:outline-accent" />
+        </label>
+        {scored && <button type="button" aria-pressed={highOnly} onClick={() => setHighOnly((v) => !v)} className={chip(highOnly)}>High match (70+)</button>}
+        {mustHaves && <button type="button" aria-pressed={allMustHaves} onClick={() => setAllMustHaves((v) => !v)} className={chip(allMustHaves)}>Meets all must-haves</button>}
+        {scored && optimistic.some((c) => c.cv === "pending") && (
+          <button type="button" aria-pressed={unreadOnly} onClick={() => setUnreadOnly((v) => !v)} className={chip(unreadOnly)}>CV not read yet</button>
+        )}
+        <label className="inline-flex min-h-11 items-center gap-2 text-sm text-ink-muted sm:ml-auto">
+          Sort
+          <select value={sort} onChange={(e) => setSort(e.target.value as "waiting" | "match")}
+            className="min-h-11 rounded-full border border-line bg-surface px-3 text-sm text-ink outline-offset-2 focus-visible:outline-2 focus-visible:outline-accent">
+            <option value="waiting">Longest in stage</option>
+            {scored && <option value="match">Highest match</option>}
+          </select>
+        </label>
+      </div>
+      <p aria-live="polite" className="mt-2 flex min-h-6 flex-wrap items-center gap-x-3 text-xs text-ink-muted">
+        {filtered ? (
+          <>
+            <span>Showing {shown.length} of {optimistic.length}</span>
+            <button type="button" onClick={clear} className="min-h-6 cursor-pointer rounded font-medium text-accent-ink underline underline-offset-2 outline-offset-2 focus-visible:outline-2 focus-visible:outline-accent dark:text-accent">Clear filters</button>
+          </>
+        ) : scored ? <span>Match scores help you sort — they are not a decision.</span> : null}
+      </p>
+
       <div aria-live="polite" className="min-h-0">
         {toast && (
           <div role={toast.tone === "error" ? "alert" : "status"}
-            className={`mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border p-3 text-sm ${
+            className={`mb-4 mt-2 flex flex-wrap items-center justify-between gap-3 rounded-2xl border p-3 text-sm ${
               toast.tone === "error"
                 ? "border-red-300 bg-red-50 text-red-800 dark:border-red-900 dark:bg-red-950 dark:text-red-200"
                 : "border-line bg-surface"}`}>
@@ -189,77 +260,108 @@ export function Board({ jobId, stages, cards, members, canMove }: {
               )}
               <button type="button" aria-label="Dismiss" onClick={() => setToast(null)}
                 className="inline-flex size-11 cursor-pointer items-center justify-center rounded-full transition-colors hover:bg-surface-muted">
-                ✕
+                <svg aria-hidden viewBox="0 0 20 20" className="size-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><path d="M5 5l10 10M15 5 5 15" /></svg>
               </button>
             </span>
           </div>
         )}
       </div>
 
-      <div role="region" aria-label="Hiring stages" tabIndex={0} className="-mx-4 flex snap-x scroll-px-4 gap-4 overflow-x-auto px-4 pb-4 outline-offset-4 focus-visible:outline-2 focus-visible:outline-accent sm:-mx-6 sm:scroll-px-6 sm:px-6">
-        {stages.map((stage) => {
-          const column = optimistic.filter((c) => c.stageId === stage.id);
-          return (
-            <section key={stage.id} aria-labelledby={`stage-${stage.id}`}
-              className={`flex w-72 shrink-0 snap-start flex-col rounded-3xl border bg-surface-muted/60 p-1.5 transition-colors sm:w-80 ${
-                dropTarget === stage.id ? "border-accent bg-accent-soft/30 ring-2 ring-accent/30" : "border-line"}`}
-              onDragOver={canMove ? (e) => { e.preventDefault(); setDropTarget(stage.id); } : undefined}
-              onDragLeave={canMove ? () => setDropTarget((t) => (t === stage.id ? null : t)) : undefined}
-              onDrop={canMove ? (e) => {
-                e.preventDefault();
-                setDropTarget(null);
-                const id = e.dataTransfer.getData("text/plain");
-                const card = optimistic.find((c) => c.id === id);
-                if (card) request({ id, from: card.stageId, to: stage.id });
-              } : undefined}>
-              <h2 id={`stage-${stage.id}`} className="flex items-center justify-between px-3 py-2.5 text-sm font-semibold">
-                <StageBadge name={stage.name} kind={stage.kind} />
-                <span className="text-lg font-light tabular-nums text-ink">{column.length}<span className="sr-only"> candidates</span></span>
-              </h2>
-              <ul className="flex min-h-28 flex-1 flex-col gap-2.5 px-1.5 pb-2">
-                {column.length === 0 ? (
-                  <li className="flex flex-1 items-center justify-center rounded-2xl border border-dashed border-line/80 px-3 py-6 text-center text-xs text-ink-muted">
-                    No candidates in this stage
-                  </li>
-                ) : column.map((card) => (
-                  <li key={card.id} draggable={canMove}
-                    onDragStart={(e) => { e.dataTransfer.setData("text/plain", card.id); e.dataTransfer.effectAllowed = "move"; setDragging(card.id); }}
-                    onDragEnd={() => { setDragging(null); setDropTarget(null); }}
-                    className={`rounded-2xl border border-line bg-surface p-3.5 shadow-card transition-shadow hover:shadow-md sm:p-4 ${
-                      canMove ? "cursor-grab active:cursor-grabbing" : ""} ${dragging === card.id ? "opacity-50" : ""}`}>
-                    <div className="flex items-start justify-between gap-2">
-                      <Link href={`/app/candidates/${card.candidateId}#application-${card.id}`} className="text-sm font-medium leading-snug text-ink hover:text-accent-strong hover:underline dark:hover:text-accent">
-                        {card.name}
-                      </Link>
-                      {card.score !== null && (
-                        <span title="Match with the job requirements" className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold tabular-nums ${scoreTone(card.score)}`}>
-                          <span className="sr-only">Match </span>{card.score}%
-                        </span>
+      {filtered && shown.length === 0 ? (
+        // No results: the filters hide everyone.
+        <div className="mt-2 flex flex-col items-center rounded-3xl border border-dashed border-line bg-surface-muted/40 px-5 py-10 text-center">
+          <p className="text-sm font-medium">No candidates match these filters</p>
+          <p className="mt-1 text-sm text-ink-muted">Try a different name, or clear the filters to see everyone.</p>
+          <button type="button" onClick={clear} className="mt-4 inline-flex min-h-11 cursor-pointer items-center rounded-full border border-line bg-surface px-5 text-sm font-medium outline-offset-2 transition-colors hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-accent">Clear filters</button>
+        </div>
+      ) : (
+        <>
+          {/* Phones: one stage at a time, chosen here. Tablet and up: every column side by side. */}
+          <div role="group" aria-label="Choose a stage" className="-mx-4 mb-3 mt-1 flex gap-2 overflow-x-auto px-4 pb-1 sm:hidden">
+            {stages.map((s) => {
+              const n = shown.filter((c) => c.stageId === s.id).length;
+              const on = s.id === currentPhone;
+              return (
+                <button key={s.id} type="button" aria-pressed={on} onClick={() => setPhoneStage(s.id)}
+                  className={`inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-1.5 rounded-full border px-4 text-sm font-medium outline-offset-2 focus-visible:outline-2 focus-visible:outline-accent ${
+                    on ? "border-ink bg-ink text-ink-inverse" : "border-line bg-surface text-ink"}`}>
+                  {s.name}<span className="tabular-nums opacity-80">{n}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          <div role="region" aria-label="Hiring stages" tabIndex={0} className="relative flex gap-3 outline-offset-4 focus-visible:outline-2 focus-visible:outline-accent sm:-mx-6 sm:snap-x sm:scroll-px-6 sm:overflow-x-auto sm:px-6 sm:pb-4">
+            {stages.map((stage) => {
+              const all = optimistic.filter((c) => c.stageId === stage.id);
+              const column = all.filter(visible).sort(order);
+              const closed = CLOSED_KINDS.has(stage.kind);
+              const collapsed = closed && !openClosed.has(stage.id);
+              const isDrop = dropTarget === stage.id;
+              return (
+                <section key={stage.id} aria-labelledby={`stage-${stage.id}`}
+                  className={`${stage.id === currentPhone ? "flex" : "hidden"} w-full shrink-0 snap-start flex-col rounded-3xl border p-1.5 transition-colors sm:flex ${
+                    collapsed ? "sm:w-52 border-dashed bg-surface" : "sm:w-72 bg-surface-muted/70 lg:w-[17.5rem]"} ${
+                    isDrop ? "border-accent bg-accent-soft/40 ring-2 ring-accent/30" : collapsed ? "border-line" : "border-transparent"}`}
+                  onDragOver={canMove ? (e) => { e.preventDefault(); setDropTarget(stage.id); } : undefined}
+                  onDragLeave={canMove ? () => setDropTarget((t) => (t === stage.id ? null : t)) : undefined}
+                  onDrop={canMove ? (e) => {
+                    e.preventDefault();
+                    setDropTarget(null);
+                    const id = e.dataTransfer.getData("text/plain");
+                    const card = optimistic.find((c) => c.id === id);
+                    if (card) request({ id, from: card.stageId, to: stage.id });
+                  } : undefined}>
+                  <h2 id={`stage-${stage.id}`} className="flex items-center gap-2 px-3 pb-2 pt-2.5 text-sm font-semibold">
+                    <span className="truncate">{stage.name}</span>
+                    <span className="rounded-full bg-surface px-2 py-0.5 text-xs font-semibold tabular-nums text-ink-muted ring-1 ring-line">
+                      {filtered && all.length ? `${column.length} of ${all.length}` : all.length}<span className="sr-only"> candidates</span>
+                    </span>
+                  </h2>
+                  {collapsed ? (
+                    <div className="px-3 pb-3">
+                      <p className="text-xs leading-relaxed text-ink-muted">Out of the active flow. Drop a card here to move it.</p>
+                      {all.length > 0 && (
+                        <button type="button" aria-expanded={false} onClick={() => setOpenClosed((o) => new Set(o).add(stage.id))}
+                          className="mt-2 inline-flex min-h-11 cursor-pointer items-center rounded-full px-1 text-sm font-medium text-accent-ink underline underline-offset-2 outline-offset-2 focus-visible:outline-2 focus-visible:outline-accent dark:text-accent">
+                          Show {all.length === 1 ? "candidate" : `${all.length} candidates`}
+                        </button>
                       )}
                     </div>
-                    <p className="mt-0.5 truncate text-xs text-ink-muted">{card.email}</p>
-                    <p className="mt-1.5 text-xs text-ink-muted">
-                      Applied {card.applied} · {card.daysInStage === 0 ? "today" : `${card.daysInStage}d`} in stage
-                    </p>
-                    {canMove && (
-                      <label className="mt-2.5 block text-xs">
-                        <span className="sr-only">Move {card.name} to</span>
-                        <select value={card.stageId} disabled={pending}
-                          onChange={(e) => request({ id: card.id, from: card.stageId, to: e.target.value })}
-                          className="min-h-11 w-full rounded-xl border border-line bg-surface px-3 text-sm text-ink transition-colors outline-offset-2 hover:border-ink/30 focus-visible:outline-2 focus-visible:outline-accent">
-                          {stages.map((s) => (
-                            <option key={s.id} value={s.id}>{s.id === card.stageId ? `In ${s.name}` : `Move to ${s.name}`}</option>
-                          ))}
-                        </select>
-                      </label>
-                    )}
-                  </li>
-                ))}
-              </ul>
-            </section>
-          );
-        })}
-      </div>
+                  ) : (
+                    <ul className="flex min-h-28 flex-1 flex-col gap-2 px-1.5 pb-1.5">
+                      {column.length === 0 && !isDrop ? (
+                        <li className="flex flex-1 flex-col items-center justify-center gap-1.5 rounded-2xl border border-dashed border-line px-3 py-6 text-center text-xs text-ink-muted">
+                          <svg aria-hidden viewBox="0 0 20 20" className="size-5 text-accent" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round"><circle cx="10" cy="7" r="2.75" /><path d="M4.75 16.5c.6-2.9 2.7-4.5 5.25-4.5s4.65 1.6 5.25 4.5" /></svg>
+                          {filtered && all.length ? "No one here matches the filters" : "No candidates in this stage"}
+                        </li>
+                      ) : column.map((card) => (
+                        <Card key={card.id} card={card} stages={stages} canMove={canMove} pending={pending}
+                          dragging={dragging === card.id} onMove={request}
+                          onDragStart={(e) => { e.dataTransfer.setData("text/plain", card.id); e.dataTransfer.effectAllowed = "move"; setDragging(card.id); }}
+                          onDragEnd={() => { setDragging(null); setDropTarget(null); }} />
+                      ))}
+                      {isDrop && dragging && (
+                        <li aria-hidden className="grid min-h-16 place-items-center rounded-2xl border-2 border-dashed border-accent bg-surface/70 px-3 text-center text-sm font-medium text-accent-ink dark:text-accent">
+                          Drop to move {draggingName ?? "candidate"} to {stage.name}
+                        </li>
+                      )}
+                      {closed && (
+                        <li>
+                          <button type="button" aria-expanded onClick={() => setOpenClosed((o) => { const n = new Set(o); n.delete(stage.id); return n; })}
+                            className="inline-flex min-h-11 cursor-pointer items-center rounded-full px-2 text-sm font-medium text-accent-ink underline underline-offset-2 outline-offset-2 focus-visible:outline-2 focus-visible:outline-accent dark:text-accent">
+                            Collapse {stage.name}
+                          </button>
+                        </li>
+                      )}
+                    </ul>
+                  )}
+                </section>
+              );
+            })}
+          </div>
+        </>
+      )}
 
       <dialog ref={dialogRef} onClose={() => setRejecting(null)}
         aria-labelledby="reject-dialog-title" aria-describedby="reject-dialog-desc"
@@ -351,5 +453,64 @@ export function Board({ jobId, stages, cards, members, canMove }: {
         </form>
       </dialog>
     </>
+  );
+}
+
+/** One candidate: name and match, must-haves, how long they've waited, and a Move to control. */
+function Card({ card, stages, canMove, pending, dragging, onMove, onDragStart, onDragEnd }: {
+  card: BoardCard;
+  stages: Stage[];
+  canMove: boolean;
+  pending: boolean;
+  dragging: boolean;
+  onMove: (move: Move) => void;
+  onDragStart: (e: DragEvent<HTMLLIElement>) => void;
+  onDragEnd: () => void;
+}) {
+  const stale = card.daysInStage >= STALE_DAYS;
+  return (
+    <li draggable={canMove} onDragStart={onDragStart} onDragEnd={onDragEnd}
+      className={`rounded-2xl border border-line bg-surface p-3.5 shadow-card transition-[box-shadow,transform] motion-reduce:transition-none ${
+        canMove ? "cursor-grab active:cursor-grabbing" : ""} ${dragging ? "-rotate-1 opacity-80 shadow-pop" : "hover:shadow-md"}`}>
+      <div className="flex items-start justify-between gap-2">
+        <Link href={`/app/candidates/${card.candidateId}#application-${card.id}`}
+          className="rounded text-sm font-medium leading-snug text-ink outline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-accent">
+          {card.name}
+        </Link>
+        {card.score !== null && (
+          <span title="Match with the job requirements — a sorting aid, not a decision" className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold tabular-nums ${scoreTone(card.score)}`}>
+            <span className="sr-only">Match </span>{card.score}%
+          </span>
+        )}
+      </div>
+      <p className={`mt-1 text-xs ${stale ? "font-medium text-amber-800 dark:text-amber-300" : "text-ink-muted"}`}>
+        {card.daysInStage === 0 ? "In stage since today" : `In stage ${card.daysInStage} ${card.daysInStage === 1 ? "day" : "days"}`}
+        <span className="font-normal text-ink-muted"> · applied {card.applied}</span>
+      </p>
+      {(card.missing !== null || card.cv === "pending" || card.cv === "empty") && (
+        <p className="mt-2 flex flex-wrap gap-1.5">
+          {card.missing !== null && (card.missing.length === 0
+            ? <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-semibold text-emerald-900 dark:bg-emerald-950 dark:text-emerald-200">All must-haves met</span>
+            : <span title={`Missing: ${card.missing.join(", ")}`} className="max-w-full truncate rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-900 dark:bg-amber-950 dark:text-amber-200">
+                Missing {card.missing.length}: {card.missing.join(", ")}
+              </span>)}
+          {card.cv === "pending" && <span className="rounded-full bg-surface-muted px-2 py-0.5 text-xs font-semibold text-ink">CV not read yet</span>}
+          {card.cv === "empty" && <span className="rounded-full bg-surface-muted px-2 py-0.5 text-xs font-semibold text-ink">No readable CV text</span>}
+        </p>
+      )}
+      {canMove && (
+        // Keyboard and touch alternative to dragging.
+        <label className="mt-3 block">
+          <span className="sr-only">Move {card.name} to</span>
+          <select value={card.stageId} disabled={pending}
+            onChange={(e) => onMove({ id: card.id, from: card.stageId, to: e.target.value })}
+            className="min-h-11 w-full cursor-pointer rounded-full border border-line bg-surface px-3.5 text-sm font-medium text-ink outline-offset-2 transition-colors hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-50">
+            {stages.map((s) => (
+              <option key={s.id} value={s.id}>{s.id === card.stageId ? `In ${s.name} · Move to…` : `Move to ${s.name}`}</option>
+            ))}
+          </select>
+        </label>
+      )}
+    </li>
   );
 }

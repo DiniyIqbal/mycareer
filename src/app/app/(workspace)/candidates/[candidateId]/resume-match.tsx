@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useState, useTransition } from "react";
-import { scoreTone, type Segment } from "@/lib/resume/keywords";
+import type { Segment } from "@/lib/resume/keywords";
+import { Badge } from "@/components/ui/badge";
 import { STATUS_LABEL, type PartStatus, type ScorePart } from "@/lib/resume/requirements";
 import { resumeHighlights, type HighlightResult } from "../../jobs/[jobId]/insights/actions";
 
@@ -17,14 +18,6 @@ const MARKS = [
 ];
 const mark = (i: number) => MARKS[i % MARKS.length];
 
-const PILL: Record<PartStatus, string> = {
-  met: "bg-emerald-100 text-emerald-900 dark:bg-emerald-950 dark:text-emerald-200",
-  partly: "bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-200",
-  missing: "bg-red-100 text-red-900 dark:bg-red-950 dark:text-red-200",
-  unknown: "bg-zinc-100 text-zinc-800 dark:bg-zinc-800 dark:text-zinc-200",
-};
-const ICON: Record<PartStatus, string> = { met: "✓", partly: "◐", missing: "✗", unknown: "?" };
-
 /** Candidate scorecard for one application, and the CV text with evidence and keywords on request (audited). */
 export function ResumeMatch({ applicationId, jobId, summary }: { applicationId: string; jobId: string; summary: MatchSummary }) {
   const [view, setView] = useState<HighlightResult | null>(null);
@@ -32,7 +25,7 @@ export function ResumeMatch({ applicationId, jobId, summary }: { applicationId: 
   const [pending, start] = useTransition();
 
   if (summary.state === "no-criteria") {
-    return <p className="text-sm text-zinc-600 dark:text-zinc-400">No requirements set for this job. <Link href={`/app/jobs/${jobId}/insights`} className="underline">Set requirements</Link></p>;
+    return <p className="text-sm text-ink-muted">No requirements set for this job yet, so there&apos;s nothing to compare. <Link href={`/app/jobs/${jobId}/insights`} className={link}>Set requirements</Link></p>;
   }
   if (summary.state !== "done") {
     const text = {
@@ -42,8 +35,8 @@ export function ResumeMatch({ applicationId, jobId, summary }: { applicationId: 
       failed: "This CV's text could not be read. Open the file to read it.",
     }[summary.state];
     return (
-      <p className="text-sm text-zinc-600 dark:text-zinc-400">
-        {text}{summary.state === "pending" && <> <Link href={`/app/jobs/${jobId}/insights`} className="underline">Read CVs</Link></>}
+      <p className="text-sm text-ink-muted">
+        {text}{summary.state === "pending" && <> <Link href={`/app/jobs/${jobId}/insights`} className={link}>Read CVs</Link></>}
       </p>
     );
   }
@@ -55,48 +48,71 @@ export function ResumeMatch({ applicationId, jobId, summary }: { applicationId: 
   };
   const evidence = view?.ok && view.state === "done" ? view.card?.parts.filter((p) => p.evidence.length) ?? [] : [];
 
+  const required = summary.parts.filter((p) => p.required);
+  const optional = summary.parts.filter((p) => !p.required);
+  const met = (ps: typeof summary.parts) => ps.filter((p) => p.status === "met").length;
+  const [tone, band] = summary.overall >= 70 ? (["success", "High"] as const) : summary.overall >= 40 ? (["warning", "Mid"] as const) : (["neutral", "Low"] as const);
+  const totalKeywords = summary.matched.length + summary.missing.length;
+
   return (
-    <div className="space-y-3 text-sm">
-      <div className="flex flex-wrap items-center gap-3">
-        <span className={`rounded-full px-2.5 py-0.5 font-semibold tabular-nums ${scoreTone(summary.overall)}`}>{summary.overall}% match</span>
-        {summary.parts.some((p) => p.required) && (summary.missingMustHaves.length === 0
-          ? <span className="text-emerald-700 dark:text-emerald-400">All must-haves met</span>
-          : <span className="text-red-700 dark:text-red-400">Missing must-have: {summary.missingMustHaves.join(", ")}</span>)}
+    <div className="space-y-5 text-sm">
+      <div className="grid gap-6 sm:grid-cols-[8.5rem_1fr] sm:items-start">
+        <Ring value={summary.overall} />
+        <div className="min-w-0">
+          <p className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-base">
+            <Badge tone={tone}>{band} match · {summary.overall}</Badge>
+            <span>
+              {required.length > 0 && <>Meets <strong className="font-semibold">{met(required)} of {required.length}</strong> must-{required.length === 1 ? "have" : "haves"}</>}
+              {required.length > 0 && optional.length > 0 && " and "}
+              {optional.length > 0 && <><strong className="font-semibold">{met(optional)} of {optional.length}</strong> nice-to-{optional.length === 1 ? "have" : "haves"}</>}
+              .
+            </span>
+          </p>
+          <ul aria-label="Requirements" className="mt-3 divide-y divide-line border-t border-line">
+            {summary.parts.map((p) => (
+              <li key={p.key} className="flex gap-3 py-3">
+                <StatusIcon status={p.status} />
+                <div className="min-w-0">
+                  <p>
+                    <span className="font-medium">{p.label}</span>
+                    <span className="text-ink-muted"> · {p.required ? "Must have" : "Nice to have"}</span>
+                    <span className="sr-only"> · {STATUS_LABEL[p.status]}</span>
+                  </p>
+                  <p className="mt-0.5 text-ink-muted">Needed: {p.needed}</p>
+                  <p className="mt-0.5 text-ink-muted">
+                    In CV: {p.found}
+                    {(p.status === "missing" || p.status === "unknown") && p.required && <span className="text-ink"> Ask at interview.</span>}
+                  </p>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </div>
       </div>
 
-      <table className="w-full">
-        <caption className="sr-only">Requirement match</caption>
-        <thead className="text-left text-xs text-zinc-600 dark:text-zinc-400">
-          <tr><th scope="col" className="pb-1 font-medium">Requirement</th><th scope="col" className="pb-1 font-medium">Needed</th><th scope="col" className="pb-1 font-medium">In CV</th></tr>
-        </thead>
-        <tbody>
-          {summary.parts.map((p) => (
-            <tr key={p.key} className="border-t border-zinc-200 align-top dark:border-zinc-800">
-              <th scope="row" className="py-2 pr-2 text-left font-medium">
-                {p.label}{p.required && <span className="ml-1 whitespace-nowrap text-xs font-normal text-zinc-600 dark:text-zinc-400">must-have</span>}
-              </th>
-              <td className="py-2 pr-2 text-zinc-700 dark:text-zinc-300">{p.needed}</td>
-              <td className="py-2">
-                <span className={`mr-1.5 inline-block rounded-full px-1.5 text-xs font-semibold ${PILL[p.status]}`}>
-                  <span aria-hidden>{ICON[p.status]} </span>{STATUS_LABEL[p.status]}
-                </span>
-                <span className="block text-zinc-700 dark:text-zinc-300">{p.found}</span>
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-
-      {(summary.matched.length > 0 || summary.missing.length > 0) && (
-        <>
-          <p><span className="text-zinc-600 dark:text-zinc-400">Keywords found: </span>
-            {summary.matched.length ? summary.matched.map((k) => `${k.term} (${k.count}×)`).join(", ") : "none"}</p>
-          <p><span className="text-zinc-600 dark:text-zinc-400">Keywords missing: </span>{summary.missing.join(", ") || "none"}</p>
-        </>
+      {totalKeywords > 0 && (
+        <div className="border-t border-line pt-4">
+          <div className="flex items-baseline justify-between gap-3">
+            <h4 className="font-medium">Keywords found</h4>
+            <span className="tabular-nums text-ink-muted">{summary.matched.length} of {totalKeywords}</span>
+          </div>
+          <ul aria-label="Keywords" className="mt-2.5 flex flex-wrap gap-2">
+            {summary.matched.map((k) => (
+              <li key={k.term} className="rounded-full bg-accent-soft px-3 py-1 font-medium text-accent-ink">
+                {k.term}<span className="sr-only">, found {k.count} {k.count === 1 ? "time" : "times"}</span>
+              </li>
+            ))}
+            {summary.missing.map((k) => (
+              <li key={k} className="rounded-full bg-surface-muted px-3 py-1 text-ink-muted line-through">
+                {k}<span className="sr-only">, not found</span>
+              </li>
+            ))}
+          </ul>
+        </div>
       )}
 
       <button type="button" onClick={toggle} aria-expanded={open} aria-controls={`resume-text-${applicationId}`}
-        className="rounded-md border border-zinc-300 px-3 py-1.5 font-medium hover:bg-zinc-50 dark:border-zinc-700 dark:hover:bg-zinc-900">
+        className="inline-flex min-h-11 cursor-pointer items-center rounded-full border border-line bg-surface px-5 font-medium transition-colors hover:bg-surface-muted outline-offset-2 focus-visible:outline-2 focus-visible:outline-accent">
         {open ? "Hide CV evidence" : "Show CV evidence and highlights"}
       </button>
       {open && (
@@ -110,8 +126,8 @@ export function ResumeMatch({ applicationId, jobId, summary }: { applicationId: 
               <dl className="mt-1 space-y-2">
                 {evidence.map((p) => (
                   <div key={p.key}>
-                    <dt className="text-xs text-zinc-600 dark:text-zinc-400">{p.label}</dt>
-                    {p.evidence.map((line, i) => <dd key={i} className="border-l-2 border-zinc-300 pl-2 font-mono text-xs dark:border-zinc-700">{line}</dd>)}
+                    <dt className="text-xs text-ink-muted">{p.label}</dt>
+                    {p.evidence.map((line, i) => <dd key={i} className="border-l-2 border-accent-bright pl-2 font-mono text-xs">{line}</dd>)}
                   </div>
                 ))}
               </dl>
@@ -121,13 +137,13 @@ export function ResumeMatch({ applicationId, jobId, summary }: { applicationId: 
             <>
               {view.keywords.length > 0 && (
                 <ul aria-label="Highlight colours" className="flex flex-wrap gap-2 text-xs">
-                  {view.keywords.map((k, i) => <li key={i} className={`rounded px-1.5 py-0.5 text-zinc-900 dark:text-zinc-50 ${mark(i)}`}>{k.term}</li>)}
+                  {view.keywords.map((k, i) => <li key={i} className={`rounded px-1.5 py-0.5 text-ink ${mark(i)}`}>{k.term}</li>)}
                 </ul>
               )}
               <div tabIndex={0} aria-label="CV text with keywords highlighted"
-                className="max-h-[32rem] overflow-y-auto whitespace-pre-wrap break-words rounded-md border border-zinc-200 bg-zinc-50 p-3 font-mono text-xs leading-relaxed dark:border-zinc-800 dark:bg-zinc-900">
+                className="max-h-[32rem] overflow-y-auto whitespace-pre-wrap break-words rounded-2xl border border-line bg-surface-muted p-4 font-mono text-xs leading-relaxed outline-offset-2 focus-visible:outline-2 focus-visible:outline-accent">
                 {view.segments.map((s: Segment, i) => s.keyword === undefined ? s.text : (
-                  <mark key={i} title={view.keywords[s.keyword]?.term} className={`rounded-sm px-0.5 text-zinc-900 dark:text-zinc-50 ${mark(s.keyword)}`}>{s.text}</mark>
+                  <mark key={i} title={view.keywords[s.keyword]?.term} className={`rounded-sm px-0.5 text-ink ${mark(s.keyword)}`}>{s.text}</mark>
                 ))}
               </div>
             </>
@@ -135,5 +151,41 @@ export function ResumeMatch({ applicationId, jobId, summary }: { applicationId: 
         </div>
       )}
     </div>
+  );
+}
+
+const link = "font-medium text-accent underline underline-offset-2 hover:text-accent-strong";
+
+/** Decorative score ring: the sentence and badge beside it carry the meaning. */
+function Ring({ value }: { value: number }) {
+  const r = 52, c = 2 * Math.PI * r;
+  return (
+    <div className="relative mx-auto size-34 sm:mx-0" aria-hidden>
+      <svg viewBox="0 0 120 120" className="size-full -rotate-90">
+        <circle cx="60" cy="60" r={r} fill="none" strokeWidth="10" className="stroke-accent-soft" />
+        <circle cx="60" cy="60" r={r} fill="none" strokeWidth="10" strokeLinecap="round" className="stroke-accent"
+          strokeDasharray={c} strokeDashoffset={c * (1 - Math.max(0, Math.min(100, value)) / 100)} />
+      </svg>
+      <div className="absolute inset-0 flex flex-col items-center justify-center">
+        <span className="text-[40px] font-light leading-none tabular-nums">{value}</span>
+        <span className="mt-1 text-xs text-ink-muted">out of 100</span>
+      </div>
+    </div>
+  );
+}
+
+const STATUS_ICON: Record<PartStatus, { cls: string; path: string }> = {
+  met: { cls: "bg-emerald-100 text-emerald-800", path: "m5 12.5 4.5 4.5L19 7.5" },
+  partly: { cls: "bg-amber-100 text-amber-900", path: "M12 7v6m0 4h.01" },
+  missing: { cls: "bg-red-100 text-red-800", path: "M7 7l10 10M17 7 7 17" },
+  unknown: { cls: "bg-amber-100 text-amber-900", path: "M12 7v6m0 4h.01" },
+};
+
+function StatusIcon({ status }: { status: PartStatus }) {
+  const s = STATUS_ICON[status];
+  return (
+    <span aria-hidden className={`mt-0.5 grid size-7 shrink-0 place-items-center rounded-full ${s.cls}`}>
+      <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d={s.path} /></svg>
+    </span>
   );
 }

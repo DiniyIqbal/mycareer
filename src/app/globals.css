@@ -104,6 +104,9 @@
 
 html {
   color-scheme: light; /* native controls and scrollbars stay light too */
+  /* Height of the careers site's sticky header. Anything else that sticks
+     (the job page's apply panel) sits below it, so nothing slides under. */
+  --careers-header-h: 4rem;
   scroll-padding-top: 5rem;
   /* Keeps fields scrolled into view (focus, error links) clear of the careers
      site's fixed copyright bar (min-h-11 plus the safe area). */

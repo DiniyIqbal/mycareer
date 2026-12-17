@@ -1,0 +1,108 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><link rel="stylesheet" href="style.css">
+<style>
+.board { grid-template-columns: 1440px 400px; }
+.ui.phone-page { min-height: 1000px; }
+.mh { background: var(--band); color:#fff; padding: 10px 18px 18px; }
+.mh .top { display:flex; align-items:center; justify-content:space-between; height: 44px; }
+.mh .logo-chip img { height: 15px; }
+.prog { display:flex; gap: 6px; margin-top: 14px; }
+.prog i { flex:1; height: 4px; border-radius: 9px; background: rgb(255 255 255 / .3); }
+.prog i.on { background:#fff; }
+.pad { padding: 20px 18px; }
+.drop { border: 1.5px dashed var(--accent); background: var(--accent-soft); border-radius: 16px; padding: 18px; display:flex; gap: 14px; align-items:center; }
+.file { border:1px solid var(--line); border-radius: 16px; padding: 14px; display:flex; gap: 12px; align-items:center; margin-top: 10px; }
+.fileic { width: 40px; height: 48px; border-radius: 8px; background: var(--surface-muted); display:grid; place-items:center; font-family:"Geist Mono"; font-size:10px; font-weight:600; color: var(--accent-ink); }
+.check { display:flex; gap: 12px; align-items:flex-start; border:1px solid var(--line); border-radius: 16px; padding: 14px; font-size: 13px; line-height:1.5; }
+.box { width: 22px; height: 22px; border-radius: 6px; background: var(--accent); color:#fff; display:grid; place-items:center; flex:none; }
+.bottom { position:absolute; left:0; right:0; bottom:0; background:#fff; border-top: 1px solid var(--line); padding: 14px 18px 28px; display:flex; gap: 10px; }
+.bottom .btn { min-height: 48px; justify-content:center; }
+.tl { list-style:none; position:relative; margin-top: 8px; }
+.tl li { position:relative; padding: 0 0 20px 36px; }
+.tl li::before { content:""; position:absolute; left: 11px; top: 24px; bottom: 0; width: 2px; background: var(--line); }
+.tl li:last-child::before { display:none; }
+.tl .k { position:absolute; left:0; top:0; width: 24px; height:24px; border-radius:99px; display:grid; place-items:center; background:#fff; border:2px solid var(--line); }
+.tl .done .k { background: var(--accent); border-color: var(--accent); color:#fff; }
+.tl .now .k { border-color: var(--accent); }
+.tl .now .k::after { content:""; width: 8px; height: 8px; border-radius: 9px; background: var(--accent); }
+.tl b { font-weight: 500; }
+.ref { background: var(--surface-muted); border-radius: 16px; padding: 14px 16px; display:flex; justify-content:space-between; align-items:center; margin-top: 18px; }
+.appc { border:1px solid var(--line); border-radius: 20px; padding: 16px; margin-top: 12px; }
+.mini-stages { display:flex; gap: 4px; margin-top: 12px; }
+.mini-stages i { flex:1; height: 6px; border-radius: 9px; background: var(--line); }
+.mini-stages i.on { background: var(--accent); }
+</style></head><body>
+<div class="board"><div class="ui phone-page">
+
+<!-- Phone 1: apply step 2 -->
+<div><div class="phone" style="height:844px">
+  <div class="status" style="background:var(--band);color:#fff"><span>9:41</span><span>●●●</span></div>
+  <div class="mh">
+    <div class="top"><span class="row" style="gap:8px"><svg class="i"><path d="M15 10H5m4-4-4 4 4 4"/></svg><span style="font-weight:500">Staff Nurse (Night shift)</span></span></div>
+    <div class="row between" style="margin-top:6px"><span style="font-size:13px;opacity:.9">Step 2 of 3 · Your CV</span><span style="font-size:13px;opacity:.9">About 3 min left</span></div>
+    <div class="prog"><i class="on"></i><i class="on"></i><i></i></div>
+  </div>
+  <div class="pad stack">
+    <h1 style="font-size:22px;font-weight:500;letter-spacing:-.02em">Add your CV</h1>
+    <p class="muted" style="margin-top:4px">We read it to match your experience with the job. PDF or Word, up to 5 MB.</p>
+    <div class="file"><div class="fileic">PDF</div><div style="flex:1;min-width:0"><b style="font-weight:500">Nur_Aisyah_CV.pdf</b><div class="meta">412 KB · Uploaded</div></div><button class="btn btn-ghost" style="padding:0 10px" aria-label="Remove file"><svg class="i"><path d="M5 5l10 10M15 5 5 15"/></svg></button></div>
+    <div class="field" style="margin-top:18px"><label>Years of nursing experience</label><div class="input">3 years</div><div class="hint">A rough number is fine.</div></div>
+    <div class="field"><label>Do you hold a valid APC? <span class="muted" style="font-weight:400">(required)</span></label>
+      <div class="row" style="gap:8px"><span class="btn btn-secondary" style="flex:1;justify-content:center;border-color:var(--accent);background:var(--accent-soft);color:var(--accent-ink)">Yes</span><span class="btn btn-secondary" style="flex:1;justify-content:center">No</span></div></div>
+    <div class="check" style="margin-top:18px"><span class="box"><svg class="i s"><path d="m4 10 4 4 8-8"/></svg></span><span>I've read the <u>privacy notice</u> and agree that Al-Farhain may use my details to consider me for this job.</span></div>
+  </div>
+  <div class="bottom"><span class="btn btn-secondary" style="flex:0 0 100px">Back</span><span class="btn btn-accent" style="flex:1">Continue to review</span></div>
+</div><div class="phone-cap">Application form · step 2</div></div>
+
+<!-- Phone 2: success -->
+<div><div class="phone" style="height:844px">
+  <div class="status"><span>9:44</span><span>●●●</span></div>
+  <div class="pad">
+    <div style="width:56px;height:56px;border-radius:99px;background:var(--accent-soft);color:var(--accent-ink);display:grid;place-items:center;margin-top:16px"><svg class="i" style="width:28px;height:28px"><path d="m4 10 4 4 8-8"/></svg></div>
+    <h1 style="font-size:26px;font-weight:500;letter-spacing:-.02em;margin-top:18px;line-height:1.2">Application sent, Aisyah.</h1>
+    <p class="muted" style="margin-top:8px">We've emailed a copy to <b style="color:var(--ink);font-weight:500;word-break:break-all">nur.aisyah@example.com</b>.</p>
+    <div class="ref"><div><div class="meta">Reference</div><div class="mono" style="font-weight:500">AFM-2612-0417</div></div><span class="badge b-accent">Staff Nurse</span></div>
+    <h2 style="font-size:16px;font-weight:600;margin:26px 0 12px">What happens next</h2>
+    <ol class="tl">
+      <li class="done"><span class="k"><svg class="i s"><path d="m4 10 4 4 8-8"/></svg></span><b>Applied</b><div class="meta">Today, 9:44</div></li>
+      <li class="now"><span class="k"></span><b>HR reviews your CV</b><div class="meta">Usually within 5 working days</div></li>
+      <li><span class="k"></span><b>Interview</b><div class="meta">If shortlisted, we'll email you a time</div></li>
+      <li><span class="k"></span><b>Decision</b><div class="meta">Either way, we'll let you know</div></li>
+    </ol>
+  </div>
+  <div class="bottom" style="flex-direction:column"><span class="btn btn-accent">Track my application</span><span class="btn btn-ghost" style="justify-content:center">See other open jobs</span></div>
+</div><div class="phone-cap">Success page</div></div>
+
+<!-- Phone 3: my applications -->
+<div><div class="phone" style="height:844px">
+  <div class="status" style="background:var(--band);color:#fff"><span>9:41</span><span>●●●</span></div>
+  <div class="mh"><div class="top"><span class="logo-chip"><img src="al-farhain-logo.png" alt=""></span><div class="lang"><span class="on">EN</span><span>BM</span></div></div>
+  <h1 style="font-size:24px;font-weight:500;letter-spacing:-.02em;margin-top:14px">My applications</h1><p style="font-size:13px;opacity:.9;margin-top:2px;word-break:break-all">Signed in as nur.aisyah@example.com</p></div>
+  <div class="pad">
+    <div class="appc"><div class="row between"><b style="font-weight:500">Staff Nurse (Night shift)</b><span class="badge b-info">In review</span></div><div class="meta" style="margin-top:4px">Applied 17 Dec 2026 · Shah Alam</div>
+      <div class="mini-stages" aria-hidden="true"><i class="on"></i><i class="on"></i><i></i><i></i></div><div class="meta" style="margin-top:6px">Step 2 of 4: HR is reviewing your CV</div></div>
+    <div class="appc"><div class="row between"><b style="font-weight:500">Clinic Receptionist</b><span class="badge b-ok">Interview</span></div><div class="meta" style="margin-top:4px">Applied 2 Dec 2026 · Setia Alam</div>
+      <div class="mini-stages" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i><i></i></div>
+      <div class="ref" style="margin-top:12px"><div><div class="meta">Interview</div><b style="font-weight:500">22 Dec 2026, 10:30</b><div class="meta">In person · Setia Alam branch</div></div></div></div>
+    <div class="appc" style="opacity:.85"><div class="row between"><b style="font-weight:500">Pharmacy Assistant</b><span class="badge b-plain">Closed</span></div><div class="meta" style="margin-top:4px">Applied 3 Oct 2026 · Not taken forward</div></div>
+    <a class="row" style="margin-top:18px;font-size:13px;color:var(--accent-ink);font-weight:500;min-height:44px">Download or delete my data <svg class="i s"><path d="M5 10h10m-4-4 4 4-4 4"/></svg></a>
+  </div>
+</div><div class="phone-cap">My applications (status tracker)</div></div>
+
+<span class="pin" style="left:72px;top:150px">1</span>
+<span class="pin" style="left:72px;top:540px">2</span>
+<span class="pin" style="left:520px;top:340px">3</span>
+<span class="pin" style="left:520px;top:520px">4</span>
+<span class="pin" style="left:950px;top:330px">5</span>
+<span class="pin" style="left:950px;top:715px">6</span>
+</div>
+<aside class="rail"><div class="tag">Careers · 03</div><h1>Apply, success &amp; tracking (mobile first)</h1><p class="lede">Most applicants arrive on a phone from WhatsApp or Facebook. Every step fits one thumb.</p>
+<ol>
+<li><b>Honest progress</b>"Step 2 of 3 · about 3 min left" in the band, with a segmented bar. No surprise fourth page.</li>
+<li><b>Consent in plain words</b>The PDPA checkbox says what the data is used for, in one sentence, linked to the full notice.</li>
+<li><b>Success feels like a receipt</b>Name, email copy, a reference code in mono, then a calm check mark — not confetti.</li>
+<li><b>"What happens next" timeline</b>Uses the org's real pipeline stages. It answers "will anyone reply?" and cuts down follow-up calls to HR.</li>
+<li><b>Status tracker</b>Each application shows its stage in words plus a 4-step bar (the bar is decorative, the text carries the meaning).</li>
+<li><b>Data rights one tap away</b>Download or delete links to the existing PDPA data-request flow.</li>
+</ol>
+<div class="slop"><h3>Removed slop</h3><p>Confetti animation on submit</p><p>Long single-page form with 20 fields</p><p>Placeholder-only inputs with no labels</p></div>
+</aside></div></body></html>

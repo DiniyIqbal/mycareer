@@ -21,8 +21,8 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
 
 export default function PortalPage(props: Props) {
   return (
-    <main className="mx-auto my-6 w-full max-w-2xl bg-white px-5 py-8 shadow-sm ring-1 ring-zinc-200 sm:my-10 sm:rounded-2xl sm:px-8 dark:bg-zinc-900 dark:ring-zinc-800">
-      <Suspense fallback={<p className="text-zinc-500 dark:text-zinc-400">…</p>}>
+    <main>
+      <Suspense fallback={<PortalSkeleton />}>
         <LangScope params={props.params}><Portal params={props.params} /></LangScope>
       </Suspense>
     </main>
@@ -38,7 +38,7 @@ async function Portal({ params }: Pick<Props, "params">) {
   if (!org) notFound();
   const session = await getPortalSession(org.slug);
   const fmt = new Intl.DateTimeFormat(dateLocale(lang), { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kuala_Lumpur" });
-  const fmtTime = new Intl.DateTimeFormat(dateLocale(lang), { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit", timeZone: "Asia/Kuala_Lumpur" });
+  const fmtTime = new Intl.DateTimeFormat(dateLocale(lang), { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: "Asia/Kuala_Lumpur" });
   const date = (iso: string) => fmt.format(new Date(iso));
   const dateTime = (iso: string) => fmtTime.format(new Date(iso));
   const modeLabel = (mode: string) => (lang === "ms"
@@ -48,9 +48,15 @@ async function Portal({ params }: Pick<Props, "params">) {
   if (!session) {
     return (
       <>
-        <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{t.portal.heading}</h1>
-        <p className="mb-6 mt-2 text-zinc-600 dark:text-zinc-400">{t.portal.signInIntro(org.name)}</p>
-        <SignInForm lang={lang} orgSlug={org.slug} />
+        <Band>
+          <h1 className={h1}>{t.portal.heading}</h1>
+          <p className="mt-2 text-lg">{t.portal.signInIntro(org.name)}</p>
+        </Band>
+        <div className={body}>
+          <div className="rounded-3xl border border-line bg-surface p-5 shadow-card sm:p-7">
+            <SignInForm lang={lang} orgSlug={org.slug} />
+          </div>
+        </div>
       </>
     );
   }
@@ -61,45 +67,48 @@ async function Portal({ params }: Pick<Props, "params">) {
   ]);
   return (
     <>
-      <div className="mb-6 flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{t.portal.heading}</h1>
-          <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">{t.portal.signedInAs(session.email)} · {org.name}</p>
+      <Band>
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div className="min-w-0">
+            <h1 className={h1}>{t.portal.heading}</h1>
+            <p className="mt-2 break-words">{t.portal.signedInAs(session.email)} · {org.name}</p>
+          </div>
+          <form action={signOutPortal}>
+            <input type="hidden" name="lang" value={lang} />
+            <input type="hidden" name="org_slug" value={org.slug} />
+            <button className="inline-flex min-h-11 cursor-pointer items-center rounded-full border border-band-line px-5 text-sm font-medium transition-colors hover:bg-band-strong outline-offset-2 focus-visible:outline-2 focus-visible:outline-band-ink">{t.portal.signOut}</button>
+          </form>
         </div>
-        <form action={signOutPortal}>
-          <input type="hidden" name="lang" value={lang} />
-          <input type="hidden" name="org_slug" value={org.slug} />
-          <button className="text-sm underline">{t.portal.signOut}</button>
-        </form>
-      </div>
+      </Band>
+      <div className={body}>
 
       {applications.length === 0 ? (
-        <p className="text-zinc-600 dark:text-zinc-400">{t.portal.none}</p>
+        <p className="rounded-3xl border border-dashed border-line bg-surface-muted/40 p-8 text-center text-ink-muted">{t.portal.none}</p>
       ) : (
-        <ul className="space-y-6">
+        <ul className="space-y-5">
           {applications.map((a) => {
             const label = lang === "ms" ? t.stage[a.stageKind as keyof typeof t.stage] ?? a.stagePublicLabel : a.stagePublicLabel;
             return (
-              <li key={a.id} className="rounded-lg border border-zinc-200 p-5 dark:border-zinc-800">
+              <li key={a.id} className="rounded-3xl border border-line bg-surface p-5 shadow-card sm:p-6">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
-                    <h2 className="text-lg font-semibold">
-                      <Link href={careersHref(lang, org.slug, `/jobs/${a.jobId}`)} className="hover:underline">{a.jobTitle}</Link>
+                    <h2 className="text-xl font-medium tracking-tight">
+                      <Link href={careersHref(lang, org.slug, `/jobs/${a.jobId}`)} className="rounded-sm underline-offset-4 outline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-brand">{a.jobTitle}</Link>
                     </h2>
-                    <p className="text-sm text-zinc-500 dark:text-zinc-400">{t.portal.applied(date(a.submittedAt))}</p>
+                    <p className="mt-0.5 text-sm text-ink-muted">{t.portal.applied(date(a.submittedAt))}</p>
                   </div>
                   <p className="text-right">
                     <span className="sr-only">{t.portal.status}: </span>
                     <span className={`inline-block rounded-full px-3 py-1 text-sm font-medium ${
-                      a.closed ? "bg-zinc-200 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300" : "bg-sky-100 text-sky-900 dark:bg-sky-950 dark:text-sky-200"}`}>
+                      a.closed ? "bg-surface-muted text-ink" : "bg-brand-soft text-brand-ink"}`}>
                       {label}
                     </span>
-                    <span className="mt-1 block text-xs text-zinc-500 dark:text-zinc-400">{t.portal.updated(date(a.shownSince))}</span>
+                    <span className="mt-1 block text-xs text-ink-muted">{t.portal.updated(date(a.shownSince))}</span>
                   </p>
                 </div>
 
                 {a.interviews.length > 0 && (
-                  <div className="mt-4 rounded-xl border border-line bg-accent-soft/50 p-4 text-sm">
+                  <div className="mt-4 rounded-2xl bg-accent-soft/60 p-4 text-sm">
                     <h3 className="font-semibold text-accent-ink">
                       {lang === "ms" ? "Temu duga akan datang" : "Upcoming interview"}
                     </h3>
@@ -114,27 +123,27 @@ async function Portal({ params }: Pick<Props, "params">) {
                   </div>
                 )}
 
-                <div className="mt-4 grid gap-4 text-sm sm:grid-cols-2">
+                <div className="mt-5 grid gap-4 border-t border-line pt-4 text-sm sm:grid-cols-2">
                   <div>
                     <h3 className="mb-1 font-medium">{t.portal.emailsHeading}</h3>
                     {a.emails.length === 0 ? (
-                      <p className="text-zinc-500 dark:text-zinc-400">{t.portal.noEmails}</p>
+                      <p className="text-ink-muted">{t.portal.noEmails}</p>
                     ) : (
                       <ul className="space-y-1">
                         {a.emails.map((e, i) => (
-                          <li key={i}>{e.subject} <span className="text-zinc-500 dark:text-zinc-400">· {date(e.sentAt)}</span></li>
+                          <li key={i}>{e.subject} <span className="text-ink-muted">· {date(e.sentAt)}</span></li>
                         ))}
                       </ul>
                     )}
                   </div>
                   <div>
                     <h3 className="mb-1 font-medium">{t.portal.resume}</h3>
-                    <p className="break-all text-zinc-600 dark:text-zinc-400">{a.resumeName ?? "—"}</p>
+                    <p className="break-all text-ink-muted">{a.resumeName ?? "—"}</p>
                   </div>
                 </div>
 
                 {a.closed ? (
-                  <p className="mt-4 text-sm text-zinc-500 dark:text-zinc-400">{t.portal.closedNote}</p>
+                  <p className="mt-4 text-sm text-ink-muted">{t.portal.closedNote}</p>
                 ) : (
                   <ApplicationActions lang={lang} orgSlug={org.slug} applicationId={a.id} jobTitle={a.jobTitle} />
                 )}
@@ -147,7 +156,30 @@ async function Portal({ params }: Pick<Props, "params">) {
         <TalentPool lang={lang} orgSlug={org.slug} inPool={!!poolSince} sinceLabel={poolSince ? date(poolSince) : null}
           noticeBody={poolNotice?.body ?? null} />
       )}
-      <p className="mt-8"><Link href={careersHref(lang, org.slug)} className="underline">{t.portal.viewJobs(org.name)}</Link></p>
+      <p className="mt-8"><Link href={careersHref(lang, org.slug)} className="inline-flex min-h-11 items-center gap-1.5 rounded-full font-medium text-brand underline-offset-4 outline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-brand dark:text-accent">{t.portal.viewJobs(org.name)} <span aria-hidden>→</span></Link></p>
+      </div>
     </>
+  );
+}
+
+const h1 = "text-[28px] font-medium leading-tight tracking-tight sm:text-4xl";
+const body = "mx-auto w-full max-w-2xl px-4 pb-14 pt-8 sm:px-6 sm:pt-10";
+
+/** The teal title band, like the job pages. */
+function Band({ children }: { children: React.ReactNode }) {
+  return (
+    <section className="bg-band text-band-ink">
+      <div className="mx-auto w-full max-w-2xl px-4 pb-8 pt-6 sm:px-6 sm:pb-10 sm:pt-10">{children}</div>
+    </section>
+  );
+}
+
+function PortalSkeleton() {
+  return (
+    <div role="status" aria-busy="true" className="animate-pulse">
+      <span className="sr-only">…</span>
+      <div className="bg-band"><div className="mx-auto max-w-2xl space-y-3 px-4 pb-10 pt-10 sm:px-6"><div className="h-8 w-56 rounded-full bg-white/25" /><div className="h-4 w-72 max-w-full rounded-full bg-white/25" /></div></div>
+      <div className={body}><div className="h-56 rounded-3xl bg-surface-muted" /></div>
+    </div>
   );
 }
