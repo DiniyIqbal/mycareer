@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MyCareer: every screen, in order</title>
+<style>
+:root{--band:#0a7c8a;--band-strong:#086470;--bright:#2ec4c6;--soft:#e3f6f7;--accent-ink:#07505a;--ink:#0f0f0f;--muted:#45585b;--line:#d3e7e9;--surface-muted:#f1f8f9}
+*{box-sizing:border-box}
+body{margin:0;font-family:Geist,"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:#fff}
+.top{background:var(--band);color:#fff;padding:40px 56px 36px}
+.eyebrow{font:600 12px/1 ui-monospace,"Geist Mono",monospace;letter-spacing:.12em;text-transform:uppercase;color:#c9f3f4;margin:0}
+h1{font-weight:500;font-size:40px;letter-spacing:-.02em;margin:12px 0 8px}
+.top p.lead{margin:0;font-size:16px;max-width:70ch;color:#e6f6f7}
+.legend{display:flex;gap:24px;margin-top:20px;font-size:14px;color:#e6f6f7}
+.legend span{display:inline-flex;align-items:center;gap:8px}
+.legend i{display:inline-block;border:2px solid #fff;border-radius:4px}
+main{padding:40px 56px 56px}
+.lane{margin-bottom:24px}
+.lane-head{display:flex;align-items:baseline;gap:16px;border-bottom:1px solid var(--line);padding-bottom:12px;margin-bottom:24px}
+.lane-head h2{font-size:20px;font-weight:500;margin:0}
+.lane-head p{margin:0;color:var(--muted);font-size:14px}
+.row{list-style:none;margin:0;padding:0 0 8px;display:flex;align-items:flex-start;overflow-x:auto}
+.step{flex:0 0 460px}
+figure{margin:0}
+.shots{position:relative;height:470px}
+.desk{display:block;width:420px;height:400px;overflow:hidden;border:1px solid var(--line);border-radius:16px;box-shadow:0 1px 2px rgb(10 124 138/.05),0 10px 26px -14px rgb(10 124 138/.14);background:#fff}
+.desk img{width:100%;display:block}
+.phone{position:absolute;right:0;bottom:0;width:132px;height:280px;overflow:hidden;border:6px solid var(--ink);border-radius:22px;background:#fff;box-shadow:0 12px 30px -12px rgb(0 0 0/.35)}
+.phone img{width:100%;display:block}
+figcaption{display:flex;gap:12px;margin-top:14px;font-size:14px;line-height:1.45;padding-right:24px}
+.num{flex:none;display:grid;place-items:center;width:36px;height:36px;border-radius:999px;background:var(--soft);color:var(--accent-ink);font:600 13px/1 ui-monospace,"Geist Mono",monospace}
+.note{color:var(--muted)}
+.arrow{flex:0 0 40px;color:var(--band);padding-top:190px;margin:0 8px 0 -28px}
+.arrow svg{width:40px;height:16px;display:block}
+.handoff{display:flex;align-items:center;gap:14px;margin:8px 0 32px;padding:14px 20px;border-radius:999px;background:var(--soft);color:var(--accent-ink);font-size:14px;width:max-content}
+.handoff svg{width:20px;height:20px}
+footer{padding:0 56px 40px;color:var(--muted);font-size:13px}
+a:focus-visible{outline:2px solid var(--band);outline-offset:2px}
+</style></head>
+<body>
+<header class="top">
+  <p class="eyebrow">MyCareer · Al-Farhain Medical Centre</p>
+  <h1>Every screen, in the order people use them</h1>
+  <p class="lead">Top lane: an applicant finds a job and applies in 3 steps. Bottom lane: HR picks the application up and moves it through the pipeline. Each step shows desktop (1440 px) with the phone view (375 px) in front.</p>
+  <div class="legend"><span><i style="width:22px;height:14px"></i>Desktop 1440 px</span><span><i style="width:9px;height:16px;border-radius:3px"></i>Phone 375 px</span><span>Click any screen to open it full size</span></div>
+</header>
+<main>
+<section class="lane" aria-labelledby="App">
+  <header class="lane-head"><h2 id="App">Applicant journey</h2><p>Careers site, English shown, Malay also available</p></header>
+  <ol class="row"><li class="step">
+  <figure>
+    <div class="shots">
+      <a class="desk" href="a1-desktop.png"><img src="a1-desktop.png" alt="Careers landing on desktop"></a>
+      <a class="phone" href="a1-phone.png"><img src="a1-phone.png" alt="Careers landing on a phone"></a>
+    </div>
+    <figcaption><span class="num">01</span><span><strong>Careers landing</strong><br><span class="note">Search, job type chips, open jobs with closing dates.</span></span></figcaption>
+  </figure>
+</li><div class="arrow" aria-hidden="true"><svg viewBox="0 0 40 16"><path d="M0 8h34M28 2l7 6-7 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div><li class="step">
+  <figure>
+    <div class="shots">
+      <a class="desk" href="a2-desktop.png"><img src="a2-desktop.png" alt="Job detail on desktop"></a>
+      <a class="phone" href="a2-phone.png"><img src="a2-phone.png" alt="Job detail on a phone"></a>
+    </div>
+    <figcaption><span class="num">02</span><span><strong>Job detail</strong><br><span class="note">Spec strip, description, sticky Apply panel.</span></span></figcaption>
+  </figure>
+</li><div class="arrow" aria-hidden="true"><svg viewBox="0 0 40 16"><path d="M0 8h34M28 2l7 6-7 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div><li class="step">
+  <figure>
+    <div class="shots">
+      <a class="desk" href="a3-desktop.png"><img src="a3-desktop.png" alt="Apply · Step 1 of 3 on desktop"></a>
+      <a class="phone" href="a3-phone.png"><img src="a3-phone.png" alt="Apply · Step 1 of 3 on a phone"></a>
+    </div>
+    <figcaption><span class="num">03</span><span><strong>Apply · Step 1 of 3</strong><br><span class="note">Your details: name, email, phone.</span></span></figcaption>
+  </figure>
+</li><div class="arrow" aria-hidden="true"><svg viewBox="0 0 40 16"><path d="M0 8h34M28 2l7 6-7 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div><li class="step">
+  <figure>
+    <div class="shots">
+      <a class="desk" href="a4-desktop.png"><img src="a4-desktop.png" alt="Apply · Step 2 of 3 on desktop"></a>
+      <a class="phone" href="a4-phone.png"><img src="a4-phone.png" alt="Apply · Step 2 of 3 on a phone"></a>
+    </div>
+    <figcaption><span class="num">04</span><span><strong>Apply · Step 2 of 3</strong><br><span class="note">CV upload and the job's screening questions.</span></span></figcaption>
+  </figure>
+</li><div class="arrow" aria-hidden="true"><svg viewBox="0 0 40 16"><path d="M0 8h34M28 2l7 6-7 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div><li class="step">
+  <figure>
+    <div class="shots">
+      <a class="desk" href="a5-desktop.png"><img src="a5-desktop.png" alt="Apply · Step 3 of 3 on desktop"></a>
+      <a class="phone" href="a5-phone.png"><img src="a5-phone.png" alt="Apply · Step 3 of 3 on a phone"></a>
+    </div>
+    <figcaption><span class="num">05</span><span><strong>Apply · Step 3 of 3</strong><br><span class="note">Privacy notice, consent, talent pool, Submit.</span></span></figcaption>
+  </figure>
+</li><div class="arrow" aria-hidden="true"><svg viewBox="0 0 40 16"><path d="M0 8h34M28 2l7 6-7 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div><li class="step">
+  <figure>
+    <div class="shots">
+      <a class="desk" href="a6-desktop.png"><img src="a6-desktop.png" alt="Application sent on desktop"></a>
+      <a class="phone" href="a6-phone.png"><img src="a6-phone.png" alt="Application sent on a phone"></a>
+    </div>
+    <figcaption><span class="num">06</span><span><strong>Application sent</strong><br><span class="note">Confirmation and what happens next.</span></span></figcaption>
+  </figure>
+</li><div class="arrow" aria-hidden="true"><svg viewBox="0 0 40 16"><path d="M0 8h34M28 2l7 6-7 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div><li class="step">
+  <figure>
+    <div class="shots">
+      <a class="desk" href="a7-desktop.png"><img src="a7-desktop.png" alt="My applications on desktop"></a>
+      <a class="phone" href="a7-phone.png"><img src="a7-phone.png" alt="My applications on a phone"></a>
+    </div>
+    <figcaption><span class="num">07</span><span><strong>My applications</strong><br><span class="note">Track status with an email link, no password.</span></span></figcaption>
+  </figure>
+</li></ol>
+</section>
+<p class="handoff"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3v12M5 10l5 5 5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>The application lands in HR's <strong>New</strong> column, with its match score and screening answers.</p>
+<section class="lane" aria-labelledby="HR ">
+  <header class="lane-head"><h2 id="HR ">HR journey</h2><p>Recruiters and hiring managers</p></header>
+  <ol class="row"><li class="step">
+  <figure>
+    <div class="shots">
+      <a class="desk" href="h1-desktop.png"><img src="h1-desktop.png" alt="HR login on desktop"></a>
+      <a class="phone" href="h1-phone.png"><img src="h1-phone.png" alt="HR login on a phone"></a>
+    </div>
+    <figcaption><span class="num">08</span><span><strong>HR login</strong><br><span class="note">Sign in, show password, forgot password.</span></span></figcaption>
+  </figure>
+</li><div class="arrow" aria-hidden="true"><svg viewBox="0 0 40 16"><path d="M0 8h34M28 2l7 6-7 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div><li class="step">
+  <figure>
+    <div class="shots">
+      <a class="desk" href="h2-desktop.png"><img src="h2-desktop.png" alt="Dashboard on desktop"></a>
+      <a class="phone" href="h2-phone.png"><img src="h2-phone.png" alt="Dashboard on a phone"></a>
+    </div>
+    <figcaption><span class="num">09</span><span><strong>Dashboard</strong><br><span class="note">Today's interviews, jobs needing attention, match by job.</span></span></figcaption>
+  </figure>
+</li><div class="arrow" aria-hidden="true"><svg viewBox="0 0 40 16"><path d="M0 8h34M28 2l7 6-7 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div><li class="step">
+  <figure>
+    <div class="shots">
+      <a class="desk" href="h3-desktop.png"><img src="h3-desktop.png" alt="Candidates on desktop"></a>
+      <a class="phone" href="h3-phone.png"><img src="h3-phone.png" alt="Candidates on a phone"></a>
+    </div>
+    <figcaption><span class="num">10</span><span><strong>Candidates</strong><br><span class="note">Search, Job, Match and stage filters, next step, match band.</span></span></figcaption>
+  </figure>
+</li><div class="arrow" aria-hidden="true"><svg viewBox="0 0 40 16"><path d="M0 8h34M28 2l7 6-7 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div><li class="step">
+  <figure>
+    <div class="shots">
+      <a class="desk" href="h4-desktop.png"><img src="h4-desktop.png" alt="Pipeline on desktop"></a>
+      <a class="phone" href="h4-phone.png"><img src="h4-phone.png" alt="Pipeline on a phone"></a>
+    </div>
+    <figcaption><span class="num">11</span><span><strong>Pipeline</strong><br><span class="note">Stage columns with Move to… on every card.</span></span></figcaption>
+  </figure>
+</li><div class="arrow" aria-hidden="true"><svg viewBox="0 0 40 16"><path d="M0 8h34M28 2l7 6-7 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div><li class="step">
+  <figure>
+    <div class="shots">
+      <a class="desk" href="h5-desktop.png"><img src="h5-desktop.png" alt="Candidate profile on desktop"></a>
+      <a class="phone" href="h5-phone.png"><img src="h5-phone.png" alt="Candidate profile on a phone"></a>
+    </div>
+    <figcaption><span class="num">12</span><span><strong>Candidate profile</strong><br><span class="note">Stage stepper, match, answers, interviews, notes, history.</span></span></figcaption>
+  </figure>
+</li></ol>
+</section>
+</main>
+<footer>Screens captured from the running app with mock data only. No real applicant data.</footer>
+</body></html>

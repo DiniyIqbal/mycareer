@@ -1,0 +1,56 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><link rel="stylesheet" href="style.css">
+<style>
+.split { display:grid; grid-template-columns: 600px 1fr; min-height: 900px; }
+.left { background: var(--band); color:#fff; padding: 48px 56px; display:flex; flex-direction:column; justify-content:space-between; position:relative; overflow:hidden; }
+.left h2 { font-size: 40px; line-height:1.1; letter-spacing:-.03em; font-weight: 500; max-width: 440px; }
+.ticket { background: var(--band-strong); border-radius: 24px; padding: 20px; margin-top: 36px; max-width: 420px; }
+.ticket .r { display:flex; justify-content:space-between; padding: 12px 0; border-top: 1px solid var(--band-line); font-size: 14px; }
+.ticket .r:first-of-type { border-top: 0; }
+.right { display:grid; place-items:center; }
+.form { width: 400px; }
+.form h1 { font-size: 28px; font-weight: 500; letter-spacing: -.02em; }
+.sso { display:flex; gap: 10px; align-items:center; color: var(--ink-muted); font-size: 12px; margin: 22px 0; }
+.sso::before, .sso::after { content:""; flex:1; height:1px; background: var(--line); }
+.err { background: var(--bad-bg); color: var(--bad); border-radius: 14px; padding: 12px 14px; font-size: 13px; display:flex; gap: 10px; }
+</style></head><body>
+<div class="board"><div class="ui"><div class="split">
+<section class="left">
+  <div><span class="logo-chip" style="display:inline-flex"><img src="al-farhain-logo.png" alt="Al-Farhain"></span>
+  <div style="margin-top:14px;font-weight:600">MyCareer <span style="font-weight:400;opacity:.85">for HR</span></div></div>
+  <div>
+    <h2>Every applicant read. Every reply sent. Every record kept.</h2>
+    <div class="ticket" aria-label="What MyCareer does">
+      <div class="r"><span>Hiring pipeline per job</span><svg class="i s"><path d="m4 10 4 4 8-8"/></svg></div>
+      <div class="r"><span>CV match to help you sort — not decide</span><svg class="i s"><path d="m4 10 4 4 8-8"/></svg></div>
+      <div class="r"><span>PDPA consent, data requests and audit log</span><svg class="i s"><path d="m4 10 4 4 8-8"/></svg></div>
+    </div>
+  </div>
+  <p style="font-size:12px;opacity:.85">Looking for a job? <u>Open the careers site</u></p>
+</section>
+<section class="right"><div class="form">
+  <h1>Sign in to MyCareer</h1>
+  <p class="muted" style="margin-top:6px">Use the work email your admin invited.</p>
+  <div class="err" role="alert" style="margin-top:24px"><svg class="i"><circle cx="10" cy="10" r="7.5"/><path d="M10 6.5v4M10 13.5v.01"/></svg><span>That email and password don't match. Check for typos, or reset your password.</span></div>
+  <div class="stack" style="margin-top:20px">
+    <div class="field"><label>Work email</label><div class="input">hr@al-farhain.my</div></div>
+    <div class="field"><div class="row between"><label>Password</label><a style="font-size:13px;color:var(--accent-ink);font-weight:500;text-decoration:underline;text-underline-offset:3px">Forgot password?</a></div>
+      <div class="input focus">••••••••••<svg class="i s" style="margin-left:auto;color:var(--ink-muted)"><path d="M2 10s3-5.5 8-5.5S18 10 18 10s-3 5.5-8 5.5S2 10 2 10Z"/><circle cx="10" cy="10" r="2.5"/></svg></div></div>
+  </div>
+  <button class="btn btn-primary btn-lg" style="width:100%;justify-content:center;margin-top:22px">Sign in</button>
+  <p class="meta" style="margin-top:28px;text-align:center">New organisation? <a style="color:var(--accent-ink);font-weight:500;text-decoration:underline">Set up MyCareer</a></p>
+</div></section>
+</div>
+<span class="pin" style="left:30px;top:330px">1</span>
+<span class="pin" style="left:30px;top:540px">2</span>
+<span class="pin" style="left:765px;top:325px">3</span>
+<span class="pin" style="left:765px;top:575px">4</span>
+</div>
+<aside class="rail"><div class="tag">HR · 04</div><h1>HR sign in</h1><p class="lede">Today's login is a bare form on white (see the current screenshot). It should feel like the front door of the clinic's own tool.</p>
+<ol>
+<li><b>Split screen, brand on the left</b>Teal band with the Al-Farhain logo and a promise HR actually cares about. On mobile the band collapses to a 120 px header.</li>
+<li><b>Say what the tool does, plainly</b>Three facts instead of a hero illustration. The "not decide" wording carries your scoring principle right from the front door.</li>
+<li><b>Errors that help</b>Red-100 panel with an icon, <code>role="alert"</code>, says what happened and what to do next. No "Error 401".</li>
+<li><b>Primary is ink, not teal</b>Follows your button rule: ink fill for the main action. Forgot password sits by the field it relates to.</li>
+</ol>
+<div class="slop"><h3>Removed slop</h3><p>Centred form floating in empty white</p><p>Isometric "team collaboration" illustration</p><p>"Welcome back! 👋"</p></div>
+</aside></div></body></html>

@@ -1,0 +1,76 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><link rel="stylesheet" href="style.css">
+<style>
+.filters { display:flex; gap: 10px; align-items:center; margin: 20px 0 16px; flex-wrap: wrap; }
+.sel { border:1px solid var(--line); border-radius: 12px; min-height: 40px; padding: 0 12px; display:flex; gap: 8px; align-items:center; font-size: 13px; }
+.sel b { font-weight: 500; }
+.bulk { background: var(--ink); color:#fff; border-radius: 999px; padding: 6px 6px 6px 18px; display:flex; gap: 12px; align-items:center; font-size: 13px; }
+.bulk .btn { min-height: 32px; background: rgb(255 255 255 / .12); color:#fff; }
+.cb { width: 18px; height: 18px; border-radius: 5px; border: 1.5px solid #9fb7ba; display:inline-block; vertical-align: middle; }
+.cb.on { background: var(--accent); border-color: var(--accent); position:relative; }
+.cb.on::after { content:""; position:absolute; left: 5px; top: 1px; width: 5px; height: 10px; border: solid #fff; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+tr.sel-row td { background: var(--surface-muted); }
+.states { display:grid; grid-template-columns: repeat(4, 1fr); gap: 20px; margin-top: 40px; }
+.st { min-height: 260px; }
+.st .lbl { font-family:"Geist Mono"; font-size: 11px; letter-spacing:.08em; text-transform:uppercase; color: var(--ink-muted); margin-bottom: 14px; }
+.sk { background: var(--surface-muted); border-radius: 8px; height: 12px; }
+.center { text-align:center; padding: 20px 8px; }
+.iconwrap { width: 48px; height: 48px; border-radius: 99px; display:grid; place-items:center; margin: 0 auto 12px; }
+.pager { display:flex; justify-content:space-between; align-items:center; padding: 14px 24px; border-top: 1px solid var(--line); font-size: 13px; color: var(--ink-muted); }
+</style></head><body>
+<div class="board"><div class="ui">
+<header class="hh"><div class="bar">
+  <span class="logo-chip"><img src="al-farhain-logo.png" alt="Al-Farhain dashboard"></span>
+  <p class="prod"><b>MyCareer</b> <span>for HR</span></p>
+  <div class="right"><a class="pill-band">Careers page <svg class="i s"><path d="M5.5 10.5 10.5 5.5M6.5 5.5h4v4"/></svg></a>
+    <a class="icon-band" aria-label="Notifications, 3 unread"><svg class="i" viewBox="0 0 24 24"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><span class="cnt">3</span></a>
+    <button class="acct" aria-expanded="false"><span class="ini">AF</span>Account<svg class="i s"><path d="m4 6 4 4 4-4"/></svg></button></div>
+</div></header>
+<nav class="strip" aria-label="Main"><ul><li><a class=""><svg class="i" viewBox="0 0 20 20" style="stroke-width:1.6"><path d="M3.5 9.2 10 3.8l6.5 5.4V16a1 1 0 0 1-1 1h-3.25v-4.5h-4.5V17H4.5a1 1 0 0 1-1-1Z"/></svg>Dashboard</a></li><li><a class=""><svg class="i" viewBox="0 0 20 20" style="stroke-width:1.6"><rect x="2.75" y="6" width="14.5" height="10.5" rx="2"/><path d="M7 6V4.75A1.25 1.25 0 0 1 8.25 3.5h3.5A1.25 1.25 0 0 1 13 4.75V6M2.75 10.5h14.5"/></svg>Jobs</a></li><li><a class="on" aria-current="page"><svg class="i" viewBox="0 0 20 20" style="stroke-width:1.6"><circle cx="8" cy="7" r="2.75"/><path d="M2.75 16.5c.6-2.9 2.7-4.5 5.25-4.5s4.65 1.6 5.25 4.5M13 4.6a2.6 2.6 0 0 1 0 4.8M15 12.4c1.2.6 2 1.9 2.25 4.1"/></svg>Candidates</a></li><li><a class=""><svg class="i" viewBox="0 0 20 20" style="stroke-width:1.6"><circle cx="10" cy="10" r="2.5"/><path d="M10 2.75v2M10 15.25v2M17.25 10h-2M4.75 10h-2M15.1 4.9l-1.4 1.4M6.3 13.7l-1.4 1.4M15.1 15.1l-1.4-1.4M6.3 6.3 4.9 4.9"/></svg>Settings<span class="amb">1</span></a></li></ul></nav>
+<main class="hr-main">
+  <div class="row between"><div><h1 class="page-title">Candidates</h1><p class="muted" style="margin-top:4px">412 people across 12 open jobs and the talent pool.</p></div></div>
+  <div class="filters">
+    <div class="input" style="width:300px;min-height:40px"><svg class="i s"><circle cx="9" cy="9" r="6"/><path d="m14 14 4 4"/></svg><span class="muted">Name, email or phone</span></div>
+    <span class="sel">Job <b>All jobs</b><svg class="i s"><path d="m5 8 5 5 5-5"/></svg></span>
+    <span class="sel">Stage <b>Interview</b><svg class="i s"><path d="m5 8 5 5 5-5"/></svg></span>
+    <span class="sel">Match <b>Any</b><svg class="i s"><path d="m5 8 5 5 5-5"/></svg></span>
+    <a class="btn btn-ghost" style="color:var(--accent-ink)">Clear filters</a>
+    <div class="bulk" style="margin-left:auto"><span>2 selected</span><span class="btn">Move to stage</span><span class="btn">Send email</span><span class="btn" aria-label="Clear selection"><svg class="i s"><path d="M6 6l8 8M14 6l-8 8"/></svg></span></div>
+  </div>
+  <section class="card" style="padding:0;overflow:hidden">
+    <table><caption class="sr-only">Candidates in the Interview stage</caption>
+    <thead><tr><th style="width:48px;padding-left:24px"><span class="cb"></span></th><th scope="col">Candidate</th><th scope="col">Job</th><th scope="col">Stage</th><th scope="col">Next step</th><th scope="col" class="r">Match</th><th scope="col" class="r" style="padding-right:24px">Applied</th></tr></thead>
+    <tbody>
+    <tr class="sel-row"><td style="padding-left:24px"><span class="cb on"></span></td><td><b style="font-weight:500">Nur Aisyah Rahman</b><div class="meta">nur.aisyah@example.com</div></td><td>Staff Nurse (Night shift)</td><td><span class="badge b-accent">Interview</span></td><td>Today, 10:30 · In person</td><td class="r"><span class="badge b-ok">89 · High</span></td><td class="r" style="padding-right:24px">17 Dec 2026</td></tr>
+    <tr class="sel-row"><td style="padding-left:24px"><span class="cb on"></span></td><td><b style="font-weight:500">Hafiz Ismail</b><div class="meta">hafiz.i@example.com</div></td><td>Staff Nurse (Night shift)</td><td><span class="badge b-accent">Interview</span></td><td><span class="badge b-warn">Needs a time</span></td><td class="r"><span class="badge b-ok">76 · High</span></td><td class="r" style="padding-right:24px">10 Dec 2026</td></tr>
+    <tr><td style="padding-left:24px"><span class="cb"></span></td><td><b style="font-weight:500">Rajesh Kumar</b><div class="meta">rajesh.k@example.com</div></td><td>Pharmacy Assistant</td><td><span class="badge b-accent">Interview</span></td><td>Today, 14:00 · Video</td><td class="r"><span class="badge b-warn">62 · Mid</span></td><td class="r" style="padding-right:24px">8 Dec 2026</td></tr>
+    <tr><td style="padding-left:24px"><span class="cb"></span></td><td><b style="font-weight:500">Tan Wei Ling</b><div class="meta">weiling.tan@example.com</div></td><td>Medical Officer</td><td><span class="badge b-accent">Interview</span></td><td>Today, 16:15 · In person</td><td class="r"><span class="badge b-ok">84 · High</span></td><td class="r" style="padding-right:24px">5 Dec 2026</td></tr>
+    <tr><td style="padding-left:24px"><span class="cb"></span></td><td><b style="font-weight:500">Farah Aziz</b><div class="meta">farah.aziz@example.com</div></td><td>Clinic Receptionist</td><td><span class="badge b-accent">Interview</span></td><td class="muted">Interviewed today</td><td class="r"><span class="badge b-plain">No CV text</span></td><td class="r" style="padding-right:24px">2 Dec 2026</td></tr>
+    </tbody></table>
+    <div class="pager"><span>Showing 1–5 of 5</span><span>Match scores help you sort — they are not a decision.</span></div>
+  </section>
+  <div class="states">
+    <div class="card st" aria-busy="true"><div class="lbl">Loading</div><div class="row" style="gap:12px"><div class="sk" style="width:36px;height:36px;border-radius:99px"></div><div style="flex:1"><div class="sk" style="width:70%"></div><div class="sk" style="width:45%;margin-top:8px;height:10px"></div></div></div>
+      <div class="row" style="gap:12px;margin-top:18px"><div class="sk" style="width:36px;height:36px;border-radius:99px"></div><div style="flex:1"><div class="sk" style="width:60%"></div><div class="sk" style="width:35%;margin-top:8px;height:10px"></div></div></div>
+      <div class="row" style="gap:12px;margin-top:18px"><div class="sk" style="width:36px;height:36px;border-radius:99px"></div><div style="flex:1"><div class="sk" style="width:75%"></div><div class="sk" style="width:40%;margin-top:8px;height:10px"></div></div></div>
+      <p class="meta" style="margin-top:18px">Same shape as the real rows, pulsing. Screen readers hear "Loading candidates…".</p></div>
+    <div class="card st center"><div class="lbl">Empty</div><div class="iconwrap" style="background:var(--accent-soft);color:var(--accent-ink)"><svg class="i"><circle cx="10" cy="7" r="3"/><path d="M4 17c1-3.5 3.5-5 6-5s5 1.5 6 5"/></svg></div><b style="font-weight:500">No candidates yet</b><p class="muted" style="font-size:13px;margin:4px 0 14px">Publish a job and applications will show up here.</p><a class="btn btn-accent">Create a job</a></div>
+    <div class="card st center"><div class="lbl">Error</div><div class="iconwrap" style="background:var(--bad-bg);color:var(--bad)"><svg class="i"><circle cx="10" cy="10" r="7.5"/><path d="M10 6.5v4M10 13.5v.01"/></svg></div><b style="font-weight:500">We couldn't load candidates</b><p class="muted" style="font-size:13px;margin:4px 0 14px">Check your connection, then try again. Nothing was lost.</p><a class="btn btn-secondary">Try again</a></div>
+    <div class="card st center"><div class="lbl">No results</div><div class="iconwrap" style="background:var(--surface-muted);color:var(--ink-muted)"><svg class="i"><circle cx="9" cy="9" r="6"/><path d="m14 14 4 4M7 9h4"/></svg></div><b style="font-weight:500">No one matches these filters</b><p class="muted" style="font-size:13px;margin:4px 0 14px">"Interview" + "High match" + "Radiographer" found nobody.</p><a class="btn btn-secondary">Clear filters</a></div>
+  </div>
+</main>
+<span class="pin" style="left:20px;top:248px">1</span>
+<span class="pin" style="left:930px;top:248px">2</span>
+<span class="pin" style="left:20px;top:346px">3</span>
+<span class="pin" style="left:1046px;top:346px">4</span>
+<span class="pin" style="left:20px;top:706px">5</span>
+</div>
+<aside class="rail"><div class="tag">HR · 08</div><h1>Candidates list &amp; the four states</h1><p class="lede">The workhorse table plus the loading, empty, error and no-results states that every data block must have.</p>
+<ol>
+<li><b>Labelled filters, not icon toggles</b>Each filter says what it is and what it's set to ("Stage · Interview"). "Clear filters" appears as soon as one is set.</li>
+<li><b>Bulk bar appears on selection</b>A dark pill with the count and verbs ("Move to stage", "Send email"). It's hidden until rows are selected, so the toolbar stays quiet.</li>
+<li><b>"Next step" column</b>Turns the table into a to-do list: interview time, or an amber "Needs a time". CVs that can't be scored say "No CV text" instead of showing 0.</li>
+<li><b>Real table semantics</b>Caption, <code>th scope</code>, right-aligned numbers, 56 px rows, no zebra stripes, header row in <code>surface-muted</code>. Scrolls inside the card on phones.</li>
+<li><b>The four states</b>Loading is a skeleton with the same shape. Empty has one icon, one sentence and one action. The error says nothing technical. No results names the filters and offers "Clear filters".</li>
+</ol>
+<div class="slop"><h3>Removed slop</h3><p>Generic "Oops! Something went wrong"</p><p>Spinner in the middle of a blank page</p><p>Cartoon illustrations on empty states</p></div>
+</aside></div></body></html>
