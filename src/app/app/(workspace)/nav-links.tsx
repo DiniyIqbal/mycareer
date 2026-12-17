@@ -3,7 +3,11 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-export type NavItem = { href: string; label: string; badge?: number };
+/**
+ * `match`: other path prefixes that also mark this item current (Settings covers Data requests).
+ * `badgeLabel`: what the badge counts, read after the number by screen readers ("2 open data requests").
+ */
+export type NavItem = { href: string; label: string; badge?: number; badgeLabel?: string; match?: string[] };
 
 /** Pill navigation on the teal band; the current section is the white pill. */
 export function NavLinks({ items }: { items: NavItem[] }) {
@@ -11,7 +15,8 @@ export function NavLinks({ items }: { items: NavItem[] }) {
   return (
     <ul className="flex items-center gap-1.5">
       {items.map((i) => {
-        const active = i.href === "/app" ? path === "/app" : path.startsWith(i.href);
+        const prefixes = i.match ?? [i.href];
+        const active = i.href === "/app" ? path === "/app" : prefixes.some((p) => path.startsWith(p));
         return (
           <li key={i.href}>
             <Link href={i.href} aria-current={active ? "page" : undefined}
@@ -21,6 +26,7 @@ export function NavLinks({ items }: { items: NavItem[] }) {
               {i.badge ? (
                 <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold tabular-nums text-amber-900 dark:bg-amber-950 dark:text-amber-200">
                   {i.badge}
+                  {i.badgeLabel && <span className="sr-only"> {i.badgeLabel}</span>}
                 </span>
               ) : null}
             </Link>

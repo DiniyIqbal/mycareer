@@ -42,22 +42,20 @@ export function DashboardSkeleton() {
           <div className="h-9 w-72 max-w-full rounded-full bg-surface-muted" />
           <div className="h-4 w-xl max-w-full rounded-full bg-surface-muted" />
         </div>
-        <div className="flex gap-2">
-          <div className="h-11 w-28 rounded-full bg-surface-muted" />
-          <div className="h-11 w-24 rounded-full bg-surface-muted" />
-        </div>
+        <div className="h-11 w-28 rounded-full bg-surface-muted" />
       </div>
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        {[0, 1, 2, 3].map((i) => (
-          <div key={i} className="h-28 rounded-3xl border border-line bg-surface p-5">
+      {/* Same order as the dashboard: interviews + Needs attention, figures, spread + top matches, by job. */}
+      <div className="grid gap-6 lg:grid-cols-12">
+        <div className="h-64 rounded-3xl border border-line bg-surface lg:col-span-7" />
+        <div className="h-64 rounded-3xl border border-line bg-surface-muted lg:col-span-5" />
+      </div>
+      <div className="grid grid-cols-2 gap-px overflow-hidden rounded-3xl border border-line bg-line lg:grid-cols-5">
+        {[0, 1, 2, 3, 4].map((i) => (
+          <div key={i} className={`h-28 bg-surface p-5 sm:p-6 ${i === 0 ? "col-span-2 lg:col-span-1" : ""}`}>
             <div className="h-9 w-16 rounded-xl bg-surface-muted" />
             <div className="mt-3 h-4 w-24 rounded-full bg-surface-muted" />
           </div>
         ))}
-      </div>
-      <div className="grid gap-6 lg:grid-cols-12">
-        <div className="h-56 rounded-3xl border border-line bg-surface lg:col-span-7" />
-        <div className="h-56 rounded-3xl border border-line bg-surface-muted lg:col-span-5" />
       </div>
       <div className="grid gap-6 lg:grid-cols-2">
         <div className="h-64 rounded-3xl border border-line bg-surface" />

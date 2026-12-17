@@ -69,8 +69,12 @@ async function WorkspaceHeader() {
     { href: "/app/candidates", label: "Candidates" },
     ...(isHr(m)
       ? [
-          { href: "/app/requests", label: "Data requests", badge: openRequests ?? 0 },
-          { href: "/app/settings/team", label: "Settings" },
+          // Data requests live under Settings (a Settings tab); the open count stays on the
+          // Settings pill so the 21-day PDPA deadline is never out of sight.
+          {
+            href: "/app/settings/team", label: "Settings", match: ["/app/settings", "/app/requests"],
+            badge: openRequests ?? 0, badgeLabel: openRequests === 1 ? "open data request" : "open data requests",
+          },
         ]
       : []),
   ];

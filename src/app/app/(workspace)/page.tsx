@@ -4,6 +4,7 @@ import { connection } from "next/server";
 import { isHr, requireMembership } from "@/lib/auth/membership";
 import { buildOverview, type Bands, type OverviewApp } from "@/lib/resume/overview";
 import { hasCriteria, readCriteria, scoreAcrossJobs, type JobCriteria } from "@/lib/resume/scores";
+import { zonedTimeToIso } from "@/lib/dates";
 import { createClient } from "@/lib/supabase/server";
 import { Badge, ScoreBadge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
@@ -30,7 +31,16 @@ async function Dashboard() {
   const supabase = await createClient();
   const hr = isHr(m);
 
-  const [candidates, jobsRes, stagesRes] = await Promise.all([
+  // New applications: since midnight today, and over the last 7 calendar days (today and the
+  // 6 before it), both in the organisation's time zone. RLS limits hiring managers to their jobs.
+  const todayYmd = new Intl.DateTimeFormat("en-CA", { timeZone: m.orgTimezone }).format(new Date());
+  const [ty, tm, td] = todayYmd.split("-").map(Number);
+  const weekStartYmd = new Date(Date.UTC(ty, tm - 1, td - 6)).toISOString().slice(0, 10);
+  const newSince = (ymd: string) =>
+    supabase.from("applications").select("id", { count: "exact", head: true })
+      .eq("org_id", m.orgId).gte("submitted_at", zonedTimeToIso(ymd, 0, 0, 0, m.orgTimezone));
+
+  const [candidates, jobsRes, stagesRes, newWeek, newToday] = await Promise.all([
     supabase.from("candidates").select("id", { count: "exact", head: true }).eq("org_id", m.orgId),
     supabase
       .from("jobs")
@@ -39,8 +49,14 @@ async function Dashboard() {
       .eq("status", "published")
       .order("published_at", { ascending: false }),
     supabase.from("pipeline_stages").select("id, name, kind").eq("org_id", m.orgId),
+    newSince(weekStartYmd),
+    newSince(todayYmd),
   ]);
   if (candidates.error) throw candidates.error;
+  if (newWeek.error) throw newWeek.error;
+  if (newToday.error) throw newToday.error;
+  const newWeekCount = newWeek.count ?? 0;
+  const newTodayCount = newToday.count ?? 0;
   if (jobsRes.error) throw jobsRes.error;
   if (stagesRes.error) throw stagesRes.error;
 
@@ -107,7 +123,7 @@ async function Dashboard() {
   const now = new Date();
   const today = {
     label: new Intl.DateTimeFormat("en-MY", { timeZone: m.orgTimezone, weekday: "long", day: "numeric", month: "short", year: "numeric" }).format(now),
-    iso: new Intl.DateTimeFormat("en-CA", { timeZone: m.orgTimezone }).format(now), // YYYY-MM-DD
+    iso: todayYmd, // YYYY-MM-DD
   };
   const pct = (n: number, d: number) => (d ? `${Math.round((100 * n) / d)}%` : "–");
 
@@ -139,130 +155,10 @@ async function Dashboard() {
         )}
       </div>
 
-      {/* Row 2: 4 uniform KPI boxes */}
-      <dl className="mt-8 grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <div className="flex flex-col justify-between rounded-3xl border border-line bg-surface p-5 shadow-card">
-          <Stat
-            label="Candidates"
-            value={<Link href="/app/candidates" className="rounded underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">{candidates.count ?? 0}</Link>}
-          />
-        </div>
-        <div className="flex flex-col justify-between rounded-3xl border border-line bg-surface p-5 shadow-card">
-          <Stat
-            label="Active jobs"
-            value={<Link href="/app/jobs" className="rounded underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">{jobs.length}</Link>}
-          />
-        </div>
-        <div className="flex flex-col justify-between rounded-3xl border border-line bg-surface p-5 shadow-card">
-          <Stat
-            label="Average match"
-            value={o.average === null ? "–" : `${o.average}%`}
-            note={o.median === null ? undefined : `Median ${o.median}%`}
-          />
-        </div>
-        <div className="flex flex-col justify-between rounded-3xl border border-line bg-surface p-5 shadow-card">
-          <Stat
-            label="Meet all must-haves"
-            value={o.mustHave.scored ? `${o.mustHave.met}/${o.mustHave.scored}` : "–"}
-            note={o.mustHave.scored ? pct(o.mustHave.met, o.mustHave.scored) : "No must-haves set"}
-          />
-        </div>
-      </dl>
-
-      {/* Row 3: Overview split — Match spread (7 cols) + Needs attention (5 cols), stretched to equal height */}
-      <div className="mt-6 grid grid-cols-1 items-stretch gap-6 lg:grid-cols-12">
-        <Card
-          id="spread"
-          title="Match spread"
-          hint={`${scoredTotal} ${scoredTotal === 1 ? "CV" : "CVs"} scored across open jobs.`}
-          href="/app/jobs"
-          hrefLabel="Open jobs to adjust requirements"
-          className="h-full lg:col-span-7"
-        >
-          {scoredTotal === 0 ? (
-            <EmptyState
-              title="No CVs scored yet"
-              description="Publish a job with requirements or keywords to see how candidate scores distribute."
-              actionHref={hr ? "/app/jobs" : undefined}
-              actionLabel={hr ? "Review jobs" : undefined}
-            />
-          ) : (
-            <div className="flex flex-1 flex-col justify-between gap-5">
-              {/* Proportions only: the counts and percentages are written out once, in the tiles below.
-                  Widths are the true shares; min-w-2 keeps a band with a single CV visible. */}
-              <div aria-hidden className="flex h-3 gap-1">
-                {o.bands.high > 0 && <div className={`min-w-2 basis-0 rounded-full ${BAND.high.fill}`} style={{ flexGrow: o.bands.high }} />}
-                {o.bands.mid > 0 && <div className={`min-w-2 basis-0 rounded-full ${BAND.mid.fill}`} style={{ flexGrow: o.bands.mid }} />}
-                {o.bands.low > 0 && <div className={`min-w-2 basis-0 rounded-full ${BAND.low.fill}`} style={{ flexGrow: o.bands.low }} />}
-              </div>
-              <div className="grid grid-cols-3 gap-3">
-                <div className="rounded-2xl border border-line bg-surface-muted/50 p-3">
-                  <p className="text-xs text-ink-muted"><Swatch c={BAND.high.fill} />High (70%+)</p>
-                  <p className="mt-1 text-lg font-medium tabular-nums text-ink">{o.bands.high}</p>
-                  <p className="text-xs tabular-nums text-ink-muted">{pct(o.bands.high, scoredTotal)}</p>
-                </div>
-                <div className="rounded-2xl border border-line bg-surface-muted/50 p-3">
-                  <p className="text-xs text-ink-muted"><Swatch c={BAND.mid.fill} />Mid (40–69%)</p>
-                  <p className="mt-1 text-lg font-medium tabular-nums text-ink">{o.bands.mid}</p>
-                  <p className="text-xs tabular-nums text-ink-muted">{pct(o.bands.mid, scoredTotal)}</p>
-                </div>
-                <div className="rounded-2xl border border-line bg-surface-muted/50 p-3">
-                  <p className="text-xs text-ink-muted"><Swatch c={BAND.low.fill} />Low (&lt;40%)</p>
-                  <p className="mt-1 text-lg font-medium tabular-nums text-ink">{o.bands.low}</p>
-                  <p className="text-xs tabular-nums text-ink-muted">{pct(o.bands.low, scoredTotal)}</p>
-                </div>
-              </div>
-            </div>
-          )}
-        </Card>
-
-        {/* The brand teal marks the one panel to act on; stretched to match Match spread.
-            Each item leads with its own count (CVs and jobs are not added together). */}
-        <section aria-labelledby="attention" className="flex h-full flex-col justify-between rounded-3xl bg-band p-5 text-band-ink shadow-card sm:p-6 lg:col-span-5">
-          <div>
-            <h2 id="attention" className="text-xl font-medium leading-snug tracking-tight">Needs attention</h2>
-            {!attention ? (
-              <p className="mt-5 text-sm leading-relaxed">Nothing right now. Every CV for an open job has been read and scored.</p>
-            ) : (
-              <ul className="mt-5 space-y-3 text-sm leading-relaxed [&_a]:rounded [&_a]:font-medium [&_a]:underline [&_a]:underline-offset-2 [&_a]:hover:decoration-2 [&_a]:focus-visible:outline-2 [&_a]:focus-visible:outline-offset-2 [&_a]:focus-visible:outline-band-ink">
-                {o.unread > 0 && (
-                  <li className="rounded-2xl bg-band-strong p-3.5">
-                    <span className="font-medium">{o.unread} {o.unread === 1 ? "CV hasn't" : "CVs haven't"} been read yet.</span>{" "}
-                    Open the job&apos;s insights and choose Read CVs:{" "}
-                    {o.jobs.filter((j) => j.unread).map((j, i) => (
-                      <span key={j.id}>{i > 0 && ", "}<Link href={`/app/jobs/${j.id}/insights`}>{j.title}</Link> ({j.unread})</span>
-                    ))}
-                  </li>
-                )}
-                {o.unreadable > 0 && (
-                  <li className="rounded-2xl bg-band-strong p-3.5">
-                    <span className="font-medium">{o.unreadable} {o.unreadable === 1 ? "CV has" : "CVs have"} no readable text</span>{" "}
-                    (often a scanned image), so {o.unreadable === 1 ? "it isn't" : "they aren't"} scored. Open the file to read {o.unreadable === 1 ? "it" : "them"}:{" "}
-                    {o.jobs.filter((j) => j.unreadable).map((j, i) => (
-                      <span key={j.id}>{i > 0 && ", "}<Link href={`/app/candidates?job=${j.id}`}>{j.title}</Link> ({j.unreadable})</span>
-                    ))}
-                  </li>
-                )}
-                {o.jobsWithoutCriteria.length > 0 && (
-                  <li className="rounded-2xl bg-band-strong p-3.5">
-                    <span className="font-medium">{o.jobsWithoutCriteria.length} open {o.jobsWithoutCriteria.length === 1 ? "job has" : "jobs have"} no requirements</span>, so {o.jobsWithoutCriteria.length === 1 ? "its" : "their"} CVs aren&apos;t scored:{" "}
-                    {o.jobsWithoutCriteria.map((j, i) => (
-                      <span key={j.id}>{i > 0 && ", "}{hr ? <Link href={`/app/jobs/${j.id}/insights`}>{j.title}</Link> : j.title}</span>
-                    ))}
-                  </li>
-                )}
-              </ul>
-            )}
-          </div>
-          <p className="mt-5 border-t border-band-line pt-3 text-xs">
-            {attention ? "Resolve items above so every candidate gets a complete match score." : "All published jobs and readable CVs are up to date."}
-          </p>
-        </section>
-      </div>
-
-      {/* Row 4: Side-by-side equal-height activity boxes */}
-      <div className="mt-6 grid grid-cols-1 items-stretch gap-6 lg:grid-cols-2">
-        <Card id="interviews" title="Upcoming interviews" hint="Scheduled interviews and candidates in the Interview stage awaiting a time." href={interviewsHref} hrefLabel={interviewStages.length === 1 ? `Open candidates in the ${interviewStages[0].name} stage` : "Open candidates to schedule more"} className="h-full">
+      {/* Row 2: what to do today first: upcoming interviews (7 cols) beside the teal
+          Needs attention panel (5 cols), stretched to equal height. On a phone, interviews come first. */}
+      <div className="mt-8 grid grid-cols-1 items-stretch gap-6 lg:grid-cols-12">
+        <Card id="interviews" title="Upcoming interviews" hint="Scheduled interviews and candidates in the Interview stage awaiting a time." href={interviewsHref} hrefLabel={interviewStages.length === 1 ? `Open candidates in the ${interviewStages[0].name} stage` : "Open candidates to schedule more"} className="h-full lg:col-span-7">
           {upcoming.length === 0 && unscheduledInterviews.length === 0 ? (
             <EmptyState
               title="No interviews scheduled"
@@ -320,6 +216,136 @@ async function Dashboard() {
                 </li>
               ))}
             </ol>
+          )}
+        </Card>
+
+        {/* The brand teal marks the one panel to act on. Each item leads with its own
+            count (CVs and jobs are not added together). */}
+        <section aria-labelledby="attention" className="flex h-full flex-col justify-between rounded-3xl bg-band p-5 text-band-ink shadow-card sm:p-6 lg:col-span-5">
+          <div>
+            <h2 id="attention" className="text-xl font-medium leading-snug tracking-tight">Needs attention</h2>
+            {!attention ? (
+              <p className="mt-5 text-sm leading-relaxed">Nothing right now. Every CV for an open job has been read and scored.</p>
+            ) : (
+              <ul className="mt-5 space-y-3 text-sm leading-relaxed [&_a]:rounded [&_a]:font-medium [&_a]:underline [&_a]:underline-offset-2 [&_a]:hover:decoration-2 [&_a]:focus-visible:outline-2 [&_a]:focus-visible:outline-offset-2 [&_a]:focus-visible:outline-band-ink">
+                {o.unread > 0 && (
+                  <li className="rounded-2xl bg-band-strong p-3.5">
+                    <span className="font-medium">{o.unread} {o.unread === 1 ? "CV hasn't" : "CVs haven't"} been read yet.</span>{" "}
+                    Open the job&apos;s insights and choose Read CVs:{" "}
+                    {o.jobs.filter((j) => j.unread).map((j, i) => (
+                      <span key={j.id}>{i > 0 && ", "}<Link href={`/app/jobs/${j.id}/insights`}>{j.title}</Link> ({j.unread})</span>
+                    ))}
+                  </li>
+                )}
+                {o.unreadable > 0 && (
+                  <li className="rounded-2xl bg-band-strong p-3.5">
+                    <span className="font-medium">{o.unreadable} {o.unreadable === 1 ? "CV has" : "CVs have"} no readable text</span>{" "}
+                    (often a scanned image), so {o.unreadable === 1 ? "it isn't" : "they aren't"} scored. Open the file to read {o.unreadable === 1 ? "it" : "them"}:{" "}
+                    {o.jobs.filter((j) => j.unreadable).map((j, i) => (
+                      <span key={j.id}>{i > 0 && ", "}<Link href={`/app/candidates?job=${j.id}`}>{j.title}</Link> ({j.unreadable})</span>
+                    ))}
+                  </li>
+                )}
+                {o.jobsWithoutCriteria.length > 0 && (
+                  <li className="rounded-2xl bg-band-strong p-3.5">
+                    <span className="font-medium">{o.jobsWithoutCriteria.length} open {o.jobsWithoutCriteria.length === 1 ? "job has" : "jobs have"} no requirements</span>, so {o.jobsWithoutCriteria.length === 1 ? "its" : "their"} CVs aren&apos;t scored:{" "}
+                    {o.jobsWithoutCriteria.map((j, i) => (
+                      <span key={j.id}>{i > 0 && ", "}{hr ? <Link href={`/app/jobs/${j.id}/insights`}>{j.title}</Link> : j.title}</span>
+                    ))}
+                  </li>
+                )}
+              </ul>
+            )}
+          </div>
+          <p className="mt-5 border-t border-band-line pt-3 text-xs">
+            {attention ? "Resolve items above so every candidate gets a complete match score." : "All published jobs and readable CVs are up to date."}
+          </p>
+        </section>
+      </div>
+
+      {/* Row 3: one panel of key figures split by hairlines (a 1px gap over the line colour), not five
+          separate cards. New applications leads ("who applied since I last looked?");
+          it spans both columns on a phone so the other four pair up evenly. */}
+      <dl className="mt-6 grid grid-cols-2 gap-px overflow-hidden rounded-3xl border border-line bg-line shadow-card lg:grid-cols-5">
+        <div className="col-span-2 bg-surface p-5 sm:p-6 lg:col-span-1">
+          <Stat
+            label="New applications, last 7 days"
+            value={<Link href="/app/candidates" className="rounded underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">{newWeekCount}<span className="sr-only"> new {newWeekCount === 1 ? "application" : "applications"} in the last 7 days, open the candidate list</span></Link>}
+            note={newTodayCount ? `${newTodayCount} today` : "None today"}
+          />
+        </div>
+        <div className="bg-surface p-5 sm:p-6">
+          <Stat
+            label="Candidates"
+            value={<Link href="/app/candidates" className="rounded underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">{candidates.count ?? 0}<span className="sr-only"> {candidates.count === 1 ? "candidate" : "candidates"}, open the candidate list</span></Link>}
+          />
+        </div>
+        <div className="bg-surface p-5 sm:p-6">
+          <Stat
+            label="Active jobs"
+            value={<Link href="/app/jobs" className="rounded underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">{jobs.length}<span className="sr-only"> active {jobs.length === 1 ? "job" : "jobs"}, open the job list</span></Link>}
+          />
+        </div>
+        <div className="bg-surface p-5 sm:p-6">
+          <Stat
+            label="Average match"
+            value={o.average === null ? "–" : `${o.average}%`}
+            note={o.median === null ? undefined : `Median ${o.median}%`}
+          />
+        </div>
+        <div className="bg-surface p-5 sm:p-6">
+          <Stat
+            label="Meet all must-haves"
+            value={o.mustHave.scored ? `${o.mustHave.met}/${o.mustHave.scored}` : "–"}
+            note={o.mustHave.scored ? pct(o.mustHave.met, o.mustHave.scored) : "No must-haves set"}
+          />
+        </div>
+      </dl>
+
+      {/* Row 4: how candidates score: Match spread beside Top matches, equal height */}
+      <div className="mt-6 grid grid-cols-1 items-stretch gap-6 lg:grid-cols-2">
+        <Card
+          id="spread"
+          title="Match spread"
+          hint={`${scoredTotal} ${scoredTotal === 1 ? "CV" : "CVs"} scored across open jobs.`}
+          href="/app/jobs"
+          hrefLabel="Open jobs to adjust requirements"
+          className="h-full"
+        >
+          {scoredTotal === 0 ? (
+            <EmptyState
+              title="No CVs scored yet"
+              description="Publish a job with requirements or keywords to see how candidate scores distribute."
+              actionHref={hr ? "/app/jobs" : undefined}
+              actionLabel={hr ? "Review jobs" : undefined}
+            />
+          ) : (
+            <div className="flex flex-1 flex-col justify-between gap-5">
+              {/* Proportions only: the counts and percentages are written out once, in the tiles below.
+                  Widths are the true shares; min-w-2 keeps a band with a single CV visible. */}
+              <div aria-hidden className="flex h-3 gap-1">
+                {o.bands.high > 0 && <div className={`min-w-2 basis-0 rounded-full ${BAND.high.fill}`} style={{ flexGrow: o.bands.high }} />}
+                {o.bands.mid > 0 && <div className={`min-w-2 basis-0 rounded-full ${BAND.mid.fill}`} style={{ flexGrow: o.bands.mid }} />}
+                {o.bands.low > 0 && <div className={`min-w-2 basis-0 rounded-full ${BAND.low.fill}`} style={{ flexGrow: o.bands.low }} />}
+              </div>
+              <div className="grid grid-cols-3 gap-3">
+                <div className="rounded-2xl border border-line bg-surface-muted/50 p-3">
+                  <p className="text-xs text-ink-muted"><Swatch c={BAND.high.fill} />High (70%+)</p>
+                  <p className="mt-1 text-lg font-medium tabular-nums text-ink">{o.bands.high}</p>
+                  <p className="text-xs tabular-nums text-ink-muted">{pct(o.bands.high, scoredTotal)}</p>
+                </div>
+                <div className="rounded-2xl border border-line bg-surface-muted/50 p-3">
+                  <p className="text-xs text-ink-muted"><Swatch c={BAND.mid.fill} />Mid (40–69%)</p>
+                  <p className="mt-1 text-lg font-medium tabular-nums text-ink">{o.bands.mid}</p>
+                  <p className="text-xs tabular-nums text-ink-muted">{pct(o.bands.mid, scoredTotal)}</p>
+                </div>
+                <div className="rounded-2xl border border-line bg-surface-muted/50 p-3">
+                  <p className="text-xs text-ink-muted"><Swatch c={BAND.low.fill} />Low (&lt;40%)</p>
+                  <p className="mt-1 text-lg font-medium tabular-nums text-ink">{o.bands.low}</p>
+                  <p className="text-xs tabular-nums text-ink-muted">{pct(o.bands.low, scoredTotal)}</p>
+                </div>
+              </div>
+            </div>
           )}
         </Card>
 

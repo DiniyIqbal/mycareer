@@ -1,9 +1,9 @@
-import { SettingsTabs } from "./settings-tabs";
+import { SettingsNav } from "./settings-nav";
 
 export default function SettingsLayout({ children }: LayoutProps<"/app/settings">) {
   return (
     <div>
-      <SettingsTabs />
+      <SettingsNav />
       {children}
     </div>
   );
