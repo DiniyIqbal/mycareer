@@ -5,8 +5,8 @@ import { RESUME_ACCEPT, resumeProblem } from "@/lib/applications/validate";
 import { dict, type Lang } from "@/lib/i18n/careers";
 import { redeemLogin, replaceResume, requestPortalLink, setTalentPool, withdrawApplication, type PortalState } from "./actions";
 
-const field = "block w-full rounded-md border border-zinc-300 bg-white px-3 py-2.5 text-base dark:border-zinc-700 dark:bg-zinc-900";
-const primary = "rounded-md bg-brand hover:bg-brand-strong px-5 py-3 font-medium text-white disabled:opacity-60";
+const field = "block min-h-12 w-full rounded-xl border border-line bg-surface px-4 py-3 text-base text-ink outline-offset-2 focus-visible:outline-2 focus-visible:outline-brand";
+const primary = "inline-flex min-h-12 cursor-pointer items-center justify-center rounded-full bg-brand px-6 font-medium text-white transition-colors hover:bg-brand-strong disabled:cursor-wait disabled:opacity-60 outline-offset-2 focus-visible:outline-2 focus-visible:outline-brand";
 
 function Message({ state }: { state: PortalState }) {
   if (state.status === "error") return <p role="alert" className="text-sm text-red-700 dark:text-red-400">{state.message}</p>;
@@ -19,7 +19,7 @@ export function SignInForm({ lang, orgSlug }: { lang: Lang; orgSlug: string }) {
   const [state, action, pending] = useActionState<PortalState, FormData>(requestPortalLink, { status: "idle" });
   if (state.status === "sent") {
     return (
-      <div role="status" className="rounded-lg border border-green-300 bg-green-50 p-5 dark:border-green-900 dark:bg-green-950">
+      <div role="status" className="rounded-2xl bg-emerald-100 p-5 text-emerald-900 dark:bg-emerald-950 dark:text-emerald-100">
         <h2 className="font-semibold">{t.sentHeading}</h2>
         <p className="mt-1">{t.sentBody(state.email)}</p>
       </div>
@@ -67,14 +67,14 @@ export function ApplicationActions({ lang, orgSlug, applicationId, jobTitle }: {
   const formRef = useRef<HTMLFormElement>(null);
 
   return (
-    <div className="mt-4 space-y-4 border-t border-zinc-200 pt-4 dark:border-zinc-800">
+    <div className="mt-4 space-y-4 border-t border-line pt-4">
       <form ref={formRef} action={replaceAction} className="space-y-2">
         <input type="hidden" name="lang" value={lang} />
         <input type="hidden" name="org_slug" value={orgSlug} />
         <input type="hidden" name="application_id" value={applicationId} />
         <label className="block text-sm">
           <span className="mb-1 block font-medium">{t.portal.replace}</span>
-          <span className="mb-2 block text-zinc-600 dark:text-zinc-400">{t.portal.replaceHint}</span>
+          <span className="mb-2 block text-ink-muted">{t.portal.replaceHint}</span>
           <input name="resume" type="file" required accept={RESUME_ACCEPT}
             onChange={(e) => {
               const f = e.currentTarget.files?.[0] ?? null;
@@ -82,9 +82,9 @@ export function ApplicationActions({ lang, orgSlug, applicationId, jobTitle }: {
               setFileError(problem);
               if (f && !problem) formRef.current?.requestSubmit();
             }}
-            className="block w-full text-sm file:mr-3 file:rounded-md file:border-0 file:bg-zinc-200 file:px-3 file:py-2 dark:file:bg-zinc-800" />
+            className="block w-full text-sm file:mr-3 file:min-h-11 file:cursor-pointer file:rounded-full file:border file:border-line file:bg-surface file:px-4 file:font-medium file:text-ink" />
         </label>
-        {uploading && <p className="text-sm text-zinc-500 dark:text-zinc-400">{t.portal.uploading}</p>}
+        {uploading && <p className="text-sm text-ink-muted">{t.portal.uploading}</p>}
         {fileError ? <p role="alert" className="text-sm text-red-700 dark:text-red-400">{fileError}</p> : <Message state={replaceState} />}
       </form>
 
@@ -94,7 +94,7 @@ export function ApplicationActions({ lang, orgSlug, applicationId, jobTitle }: {
             if (!confirm(t.portal.withdrawConfirm(jobTitle))) return;
             start(async () => setWithdrawState(await withdrawApplication({ lang, orgSlug, applicationId })));
           }}
-          className="rounded-md border border-red-300 px-4 py-2 text-sm font-medium text-red-800 disabled:opacity-60 dark:border-red-900 dark:text-red-300">
+          className="inline-flex min-h-11 cursor-pointer items-center rounded-full border border-red-300 px-5 text-sm font-medium text-red-800 transition-colors hover:bg-red-50 disabled:opacity-60 dark:border-red-900 dark:text-red-300 outline-offset-2 focus-visible:outline-2 focus-visible:outline-brand">
           {withdrawing ? t.portal.withdrawing : t.portal.withdraw}
         </button>
         <Message state={withdrawState} />
@@ -111,19 +111,19 @@ export function TalentPool({ lang, orgSlug, inPool, sinceLabel, noticeBody }: {
   const [pending, start] = useTransition();
   const run = (join: boolean) => start(async () => setState(await setTalentPool({ lang, orgSlug, join })));
   return (
-    <section aria-labelledby="pool" className="mt-8 rounded-lg border border-zinc-200 p-5 dark:border-zinc-800">
+    <section aria-labelledby="pool" className="mt-8 rounded-3xl border border-line bg-surface p-5 shadow-card sm:p-6">
       <h2 id="pool" className="text-lg font-semibold">{t.poolHeading}</h2>
-      <p className="mt-1 text-sm text-zinc-700 dark:text-zinc-300">{inPool && sinceLabel ? t.poolIn(sinceLabel) : t.poolOut}</p>
-      {!inPool && noticeBody && <p className="mt-2 whitespace-pre-line text-sm leading-6 text-zinc-600 dark:text-zinc-400">{noticeBody}</p>}
+      <p className="mt-1 text-sm text-ink">{inPool && sinceLabel ? t.poolIn(sinceLabel) : t.poolOut}</p>
+      {!inPool && noticeBody && <p className="mt-2 whitespace-pre-line text-sm leading-6 text-ink-muted">{noticeBody}</p>}
       <div className="mt-3 flex flex-wrap items-center gap-3">
         {inPool ? (
           <button type="button" disabled={pending} onClick={() => confirm(t.poolLeaveConfirm) && run(false)}
-            className="rounded-md border border-zinc-300 px-4 py-2 text-sm font-medium disabled:opacity-60 dark:border-zinc-700">
+            className="inline-flex min-h-11 cursor-pointer items-center rounded-full border border-line bg-surface px-5 text-sm font-medium transition-colors hover:bg-surface-muted disabled:opacity-60 outline-offset-2 focus-visible:outline-2 focus-visible:outline-brand">
             {pending ? t.poolSaving : t.poolLeave}
           </button>
         ) : (
           <button type="button" disabled={pending || !noticeBody} onClick={() => run(true)}
-            className="rounded-md bg-brand hover:bg-brand-strong px-4 py-2 text-sm font-medium text-white disabled:opacity-60">
+            className="inline-flex min-h-11 cursor-pointer items-center rounded-full bg-brand px-5 text-sm font-medium text-white transition-colors hover:bg-brand-strong disabled:opacity-60 outline-offset-2 focus-visible:outline-2 focus-visible:outline-brand">
             {pending ? t.poolSaving : t.poolJoin}
           </button>
         )}

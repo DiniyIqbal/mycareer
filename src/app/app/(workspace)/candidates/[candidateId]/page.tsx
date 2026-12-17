@@ -40,9 +40,8 @@ type Application = {
 
 export default function CandidatePage(props: Props) {
   return (
-    <main className="max-w-4xl">
-      <Link href="/app/candidates" className="text-sm text-zinc-500 dark:text-zinc-400 hover:underline">← Candidates</Link>
-      <Suspense fallback={<p className="mt-4 text-zinc-500 dark:text-zinc-400">Loading candidate…</p>}>
+    <main>
+      <Suspense fallback={<CandidateSkeleton />}>
         <Candidate params={props.params} />
       </Suspense>
     </main>
@@ -160,140 +159,222 @@ async function Candidate({ params }: Pick<Props, "params">) {
   const byApp = <T extends { application_id: string | null }>(rows: T[] | null, id: string) =>
     (rows ?? []).filter((r) => r.application_id === id);
 
+  const stages = (stagesRes.data ?? []) as { id: string; name: string; kind: string }[];
+  const flow = stages.filter((s) => s.kind !== "rejected" && s.kind !== "withdrawn");
+  const latest = apps[0];
+  const initials = candidate.full_name.split(/\s+/).filter(Boolean).slice(0, 2).map((w: string) => w[0]?.toUpperCase()).join("");
+  const ymd = (d: Date) => new Intl.DateTimeFormat("en-CA", { timeZone: tz }).format(d);
+  const time = (d: Date) => new Intl.DateTimeFormat("en-MY", { timeZone: tz, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(d);
+  const shortWhen = (iso: string) => {
+    const d = new Date(iso);
+    return ymd(d) === ymd(now) ? `today ${time(d)}` : `${new Intl.DateTimeFormat("en-MY", { timeZone: tz, day: "numeric", month: "short" }).format(d)}, ${time(d)}`;
+  };
+  const nextInterview = (appId: string) =>
+    byApp(interviewsRes.data, appId).filter((i) => i.status === "scheduled" && Date.parse(i.scheduled_at) > now.getTime())
+      .sort((x, y) => Date.parse(x.scheduled_at) - Date.parse(y.scheduled_at))[0];
+
   return (
     <>
-      <header className="mb-8 mt-2">
-        <h1 className="text-2xl font-semibold tracking-tight">{candidate.full_name}</h1>
-        <dl className="mt-3 grid gap-x-8 gap-y-2 text-sm sm:grid-cols-2">
-          <Detail label="Email"><a href={`mailto:${candidate.email}`} className="underline">{candidate.email}</a></Detail>
-          <Detail label="Phone">
-            {candidate.phone ? <a href={`tel:${candidate.phone.replace(/[^\d+]/g, "")}`} className="underline">{candidate.phone}</a> : "—"}
-          </Detail>
-          <Detail label="Time zone">{candidate.timezone ?? "Unknown"}</Detail>
-          <Detail label="First applied">{formatDate(candidate.created_at, tz)}</Detail>
-          {isHr(m) && (
-            <Detail label="Talent pool">{talentPool(consentRes.data, tz)}</Detail>
-          )}
-          {isHr(m) && (
-            <Detail label="Data deleted">
-              {deleteAfter ? (
-                <Link href="/app/settings/privacy" className="hover:underline">{formatDate(deleteAfter, tz)} (retention policy)</Link>
-              ) : (
-                <span className="text-zinc-500 dark:text-zinc-400">Not scheduled while a job they applied to is open</span>
+      <nav aria-label="Breadcrumb" className="text-sm text-ink-muted">
+        <ol className="flex flex-wrap items-center gap-1.5">
+          <li><Link href="/app/candidates" className="underline-offset-4 hover:text-ink hover:underline">Candidates</Link></li>
+          <li aria-hidden>›</li>
+          <li aria-current="page" className="text-ink">{candidate.full_name}</li>
+        </ol>
+      </nav>
+
+      <header className="mt-4 flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
+        <div className="flex min-w-0 gap-4 sm:gap-5">
+          <span aria-hidden className="grid size-14 shrink-0 place-items-center rounded-full bg-accent-soft text-xl font-medium text-accent-ink sm:size-16">{initials}</span>
+          <div className="min-w-0">
+            <h1 className="text-[28px] font-medium leading-tight tracking-tight">{candidate.full_name}</h1>
+            {latest && (
+              <p className="mt-1 text-ink-muted">
+                Applied for <Link href={`/app/jobs/${latest.job_id}`} className="font-medium text-ink underline underline-offset-4 hover:text-accent-strong">{latest.jobs?.title}</Link>
+                {" · "}<span className="tabular-nums">{formatDateTime(latest.submitted_at, tz)}</span>
+                {apps.length > 1 && ` · ${apps.length} applications`}
+              </p>
+            )}
+            <ul aria-label="Contact" className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-sm">
+              <li className="flex min-w-0 items-center gap-1.5">
+                <Icon d="M4 6h16v12H4zM4 7l8 6 8-6" />
+                <a href={`mailto:${candidate.email}`} className="break-all underline-offset-4 hover:underline">{candidate.email}</a>
+              </li>
+              {candidate.phone && (
+                <li className="flex items-center gap-1.5">
+                  <Icon d="M6.5 3.5h3l1.5 4-2 1.5a11 11 0 0 0 6 6l1.5-2 4 1.5v3a2 2 0 0 1-2 2A16 16 0 0 1 4.5 5.5a2 2 0 0 1 2-2Z" />
+                  <a href={`tel:${candidate.phone.replace(/[^\d+]/g, "")}`} className="tabular-nums underline-offset-4 hover:underline">{candidate.phone}</a>
+                </li>
               )}
-            </Detail>
-          )}
-        </dl>
+            </ul>
+          </div>
+        </div>
+        {latest?.candidate_files && latest.candidate_files.scan_status !== "infected" && (
+          // A plain link (not next/link): every open is a fresh, audited request.
+          <a href={`/app/files/${latest.candidate_files.id}`} target="_blank" rel="noopener noreferrer" className={`${secondaryBtn} self-start`}>
+            <Icon d="M7 3h7l5 5v13H7zM14 3v5h5" />
+            Open CV<span className="sr-only"> (opens in a new tab)</span>
+          </a>
+        )}
       </header>
 
-      {apps.length === 0 && <p className="text-zinc-600 dark:text-zinc-400">No applications you can view.</p>}
+      <dl className="mt-6 grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-line bg-line text-sm lg:grid-cols-4">
+        <Detail label="First applied">{formatDate(candidate.created_at, tz)}</Detail>
+        <Detail label="Time zone">{candidate.timezone ? candidate.timezone.split("/").pop()!.replace(/_/g, " ") : "Unknown"}</Detail>
+        {isHr(m) && <Detail label="Talent pool">{talentPool(consentRes.data, tz)}</Detail>}
+        {isHr(m) && (
+          <Detail label="Data deleted">
+            {deleteAfter ? (
+              <Link href="/app/settings/privacy" className="underline-offset-4 hover:underline">{formatDate(deleteAfter, tz)} (retention policy)</Link>
+            ) : (
+              <span className="text-ink-muted">Not while a job they applied to is open</span>
+            )}
+          </Detail>
+        )}
+      </dl>
 
-      <div className="space-y-8">
+      {apps.length === 0 && (
+        <p className="mt-8 rounded-2xl border border-dashed border-line bg-surface-muted/40 px-5 py-7 text-center text-sm text-ink-muted">No applications you can view.</p>
+      )}
+
+      <div className="mt-10 space-y-14">
         {apps.map((a) => {
           const history = byApp(historyRes.data, a.id);
           const messages = byApp(messagesRes.data, a.id);
           const consent = byApp(consentRes.data, a.id);
           const answers = Object.values(a.answers ?? {});
+          const kind = a.pipeline_stages?.kind ?? "";
+          const closed = kind === "rejected" || kind === "withdrawn";
+          const at = flow.findIndex((s) => s.id === a.stage_id);
+          const upcoming = nextInterview(a.id);
           return (
-            <section key={a.id} id={`application-${a.id}`} aria-labelledby={`title-${a.id}`}
-              className="scroll-mt-6 rounded-lg border border-zinc-200 dark:border-zinc-800">
-              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-200 px-5 py-4 dark:border-zinc-800">
-                <div>
-                  <h2 id={`title-${a.id}`} className="font-semibold">
-                    <Link href={`/app/jobs/${a.job_id}`} className="hover:underline">{a.jobs?.title}</Link>
+            <section key={a.id} id={`application-${a.id}`} aria-labelledby={`title-${a.id}`} className="scroll-mt-6">
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+                <div className="min-w-0">
+                  <h2 id={`title-${a.id}`} className="text-xl font-medium tracking-tight">
+                    <Link href={`/app/jobs/${a.job_id}`} className="underline-offset-4 hover:underline">{a.jobs?.title}</Link>
                   </h2>
-                  <p className="text-sm text-zinc-500 dark:text-zinc-400">
+                  <p className="mt-0.5 flex flex-wrap items-center gap-2 text-sm text-ink-muted">
                     Applied {formatDate(a.submitted_at, tz)} via {sourceLabel(a.source)}
+                    {closed && a.pipeline_stages && <StageBadge name={a.pipeline_stages.name} kind={kind} />}
                   </p>
                 </div>
-                <div className="flex flex-wrap items-center gap-3">
-                  {a.pipeline_stages && <StageBadge name={a.pipeline_stages.name} kind={a.pipeline_stages.kind} />}
-                  {isHr(m) && (
-                    <StageSelect
-                      applicationId={a.id}
-                      currentStageId={a.stage_id}
-                      stages={(stagesRes.data ?? []) as { id: string; name: string; kind: string }[]}
-                    />
-                  )}
-                </div>
+                {isHr(m) && <StageSelect applicationId={a.id} currentStageId={a.stage_id} stages={stages} />}
               </div>
 
-              <div className="grid gap-6 px-5 py-5 md:grid-cols-2">
-                <div className="space-y-6">
-                  <Block title="Resume">
-                    <Resume file={a.candidate_files} />
-                  </Block>
+              {!closed && at >= 0 && (
+                <div className="mt-4 rounded-2xl border border-line bg-surface p-4 text-sm sm:hidden">
+                  <p>
+                    <span className="text-ink-muted">Stage {at + 1} of {flow.length}: </span>
+                    <span className="font-medium">{flow[at].name}{flow[at].kind === "interview" && upcoming ? ` · ${shortWhen(upcoming.scheduled_at)}` : ""}</span>
+                  </p>
+                  <div aria-hidden className="mt-3 flex gap-1">
+                    {flow.map((s, i) => <span key={s.id} className={`h-1.5 flex-1 rounded-full ${i <= at ? "bg-accent" : "bg-surface-muted"}`} />)}
+                  </div>
+                </div>
+              )}
+              <ol aria-label="Hiring stages" className="mt-4 hidden overflow-x-auto rounded-2xl border border-line bg-surface text-sm sm:flex">
+                {flow.map((s, i) => {
+                  const done = !closed && at > i;
+                  const current = !closed && at === i;
+                  return (
+                    <li key={s.id} aria-current={current ? "step" : undefined}
+                      className={`flex min-h-12 min-w-32 flex-1 items-center justify-center gap-1.5 border-l border-line px-3 text-center first:border-l-0 ${
+                        current ? "bg-band font-medium text-band-ink" : done ? "bg-surface-muted text-ink" : "text-ink-muted"
+                      }`}>
+                      {done && <Icon d="m5 12.5 4.5 4.5L19 7.5" />}
+                      <span>{s.name}{current && s.kind === "interview" && upcoming ? ` · ${shortWhen(upcoming.scheduled_at)}` : ""}</span>
+                      {done && <span className="sr-only">(done)</span>}
+                    </li>
+                  );
+                })}
+              </ol>
+              {closed && (
+                <p className="mt-2 text-sm text-ink-muted">
+                  {kind === "rejected" ? "Not progressing" : "Withdrew"} since {formatDate(a.stage_changed_at, tz)}{a.rejection_reason ? ` · Reason: ${a.rejection_reason}` : ""}.
+                </p>
+              )}
 
-                  <Block title="Match with job requirements">
+              <div className="mt-6 grid items-start gap-6 lg:grid-cols-12">
+                <div className="space-y-6 lg:col-span-7 xl:col-span-8">
+                  <Panel id={`match-${a.id}`} title="Match with job requirements" hint="Helps you sort and compare — it is not a decision. Read the CV before you decide.">
                     <ResumeMatch applicationId={a.id} jobId={a.job_id} summary={matchSummary(a)} />
-                  </Block>
+                  </Panel>
 
-                  <Block title="Screening answers">
+                  <Panel id={`answers-${a.id}`} title="Screening answers">
                     {answers.length === 0 ? (
-                      <p className="text-sm text-zinc-500 dark:text-zinc-400">No screening questions for this job.</p>
+                      <p className="text-sm text-ink-muted">No screening questions for this job.</p>
                     ) : (
-                      <dl className="space-y-3 text-sm">
+                      <dl className="grid gap-x-8 gap-y-4 text-sm sm:grid-cols-2">
                         {answers.map((ans, i) => (
                           <div key={i}>
-                            <dt className="text-zinc-500 dark:text-zinc-400">{ans.question}</dt>
-                            <dd className="mt-0.5 whitespace-pre-line">{ans.answer === "yes" ? "Yes" : ans.answer === "no" ? "No" : ans.answer}</dd>
+                            <dt className="text-ink-muted">{ans.question}</dt>
+                            <dd className="mt-1 whitespace-pre-line text-base">{ans.answer === "yes" ? "Yes" : ans.answer === "no" ? "No" : ans.answer}</dd>
                           </div>
                         ))}
                       </dl>
                     )}
-                  </Block>
+                  </Panel>
 
-                  <Block title="Interviews">
+                  <Panel id={`cv-${a.id}`} title="CV file">
+                    <Resume file={a.candidate_files} />
+                  </Panel>
+                </div>
+
+                <div className="space-y-6 lg:col-span-5 xl:col-span-4">
+                  <Panel id={`interviews-${a.id}`} title="Interviews">
                     <Interviews
                       applicationId={a.id}
                       interviews={interviewViews(a.id)}
                       members={mentionable}
                       canSchedule={isHr(m)}
-                      inInterviewStage={a.pipeline_stages?.kind === "interview"}
+                      inInterviewStage={kind === "interview"}
                     />
-                  </Block>
+                  </Panel>
 
-                  <Block title="Notes">
+                  <Panel id={`notes-${a.id}`} title="Notes" hint="Visible to HR and the hiring manager.">
                     <Notes applicationId={a.id} notes={noteViews(a.id)} members={mentionable} />
-                  </Block>
-                </div>
+                  </Panel>
 
-                <div className="space-y-6">
-                  <Block title="Stage history">
-                    <ol className="space-y-2 text-sm">
+                  <Panel id={`history-${a.id}`} title="Stage history" hint="Newest first">
+                    <ol className="relative space-y-4 text-sm before:absolute before:bottom-2 before:left-[0.9rem] before:top-2 before:w-px before:bg-line">
                       {history.map((h) => (
-                        <li key={h.id}>
-                          <span className="font-medium">
-                            {h.from_stage_id ? `${stageName.get(h.from_stage_id)} → ${stageName.get(h.to_stage_id)}` : `Applied (${stageName.get(h.to_stage_id)})`}
+                        <li key={h.id} className="relative flex gap-3">
+                          <span aria-hidden className="relative grid size-7 shrink-0 place-items-center rounded-full border border-line bg-surface text-accent">
+                            <svg viewBox="0 0 24 24" className="size-3.5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14m-5-5 5 5-5 5" /></svg>
                           </span>
-                          <span className="text-zinc-500 dark:text-zinc-400">
-                            {" · "}{formatDate(h.changed_at, tz)}
-                            {h.changed_by ? ` · ${memberName.get(h.changed_by) ?? "Former member"}` : ""}
-                          </span>
-                          {h.reason && <p className="text-zinc-600 dark:text-zinc-400">Reason: {h.reason}</p>}
+                          <div className="min-w-0 pt-0.5">
+                            <p className="font-medium">
+                              {h.from_stage_id ? `Moved ${stageName.get(h.from_stage_id)} → ${stageName.get(h.to_stage_id)}` : `Applied (${stageName.get(h.to_stage_id)})`}
+                            </p>
+                            <p className="text-xs text-ink-muted">
+                              {h.changed_by ? `${memberName.get(h.changed_by) ?? "Former member"} · ` : ""}{formatDateTime(h.changed_at, tz)}
+                            </p>
+                            {h.reason && <p className="mt-0.5 text-ink-muted">Reason: {h.reason}</p>}
+                          </div>
                         </li>
                       ))}
                     </ol>
-                  </Block>
+                  </Panel>
 
-                  <Block title="Emails">
+                  <Panel id={`emails-${a.id}`} title="Emails">
                     {messages.length === 0 ? (
-                      <p className="text-sm text-zinc-500 dark:text-zinc-400">None yet.</p>
+                      <p className="text-sm text-ink-muted">No emails sent yet.</p>
                     ) : (
-                      <ul className="space-y-2 text-sm">
+                      <ul className="divide-y divide-line text-sm">
                         {messages.map((msg) => (
-                          <li key={msg.id} className="flex flex-wrap justify-between gap-2">
-                            <span>{msg.subject ?? templateLabel(msg.template_key)}</span>
-                            <span className="text-zinc-500 dark:text-zinc-400">{messageStatus(msg, tz)}</span>
+                          <li key={msg.id} className="flex flex-wrap justify-between gap-x-3 gap-y-0.5 py-2.5 first:pt-0 last:pb-0">
+                            <span className="font-medium">{msg.subject ?? templateLabel(msg.template_key)}</span>
+                            <span className="text-ink-muted">{messageStatus(msg, tz)}</span>
                           </li>
                         ))}
                       </ul>
                     )}
-                  </Block>
+                  </Panel>
 
                   {isHr(m) && consent.length > 0 && (
-                    <Block title="Consent (PDPA)">
-                      <ul className="space-y-1 text-sm">
+                    <Panel id={`consent-${a.id}`} title="Consent (PDPA)">
+                      <ul className="space-y-2 text-sm">
                         {consent.map((c) => {
                           const notice = c.consent_notices as unknown as { version: number; locale: string } | null;
                           return (
@@ -304,7 +385,7 @@ async function Candidate({ params }: Pick<Props, "params">) {
                           );
                         })}
                       </ul>
-                    </Block>
+                    </Panel>
                   )}
                 </div>
               </div>
@@ -316,26 +397,57 @@ async function Candidate({ params }: Pick<Props, "params">) {
   );
 }
 
-function Detail({ label, children }: { label: string; children: React.ReactNode }) {
+const secondaryBtn =
+  "inline-flex min-h-11 items-center gap-2 rounded-full border border-line bg-surface px-5 text-sm font-medium text-ink transition-colors hover:bg-surface-muted outline-offset-2 focus-visible:outline-2 focus-visible:outline-accent";
+
+function Icon({ d }: { d: string }) {
   return (
-    <div className="flex gap-2">
-      <dt className="w-28 shrink-0 text-zinc-500 dark:text-zinc-400">{label}</dt>
-      <dd className="min-w-0 break-words">{children}</dd>
+    <svg aria-hidden viewBox="0 0 24 24" className="size-4 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d={d} /></svg>
+  );
+}
+
+/** Card: surface, 24 px radius, 20 px title with an optional muted hint. */
+function Panel({ id, title, hint, children }: { id: string; title: string; hint?: string; children: React.ReactNode }) {
+  return (
+    <section aria-labelledby={id} className="rounded-3xl border border-line bg-surface p-5 shadow-card sm:p-6">
+      <h3 id={id} className="text-xl font-medium tracking-tight">{title}</h3>
+      {hint && <p className="mt-1 text-sm text-ink-muted">{hint}</p>}
+      <div className="mt-4">{children}</div>
+    </section>
+  );
+}
+
+/** Same shape as the page: breadcrumb, identity, details strip, stepper and two columns of cards. */
+function CandidateSkeleton() {
+  return (
+    <div role="status" aria-busy="true" className="animate-pulse">
+      <span className="sr-only">Loading candidate…</span>
+      <div className="h-4 w-48 rounded-full bg-surface-muted" />
+      <div className="mt-5 flex gap-5">
+        <div className="size-16 shrink-0 rounded-full bg-surface-muted" />
+        <div className="flex-1 space-y-3"><div className="h-7 w-64 max-w-full rounded-full bg-surface-muted" /><div className="h-4 w-80 max-w-full rounded-full bg-surface-muted" /></div>
+      </div>
+      <div className="mt-6 h-16 rounded-2xl bg-surface-muted" />
+      <div className="mt-10 h-12 rounded-2xl bg-surface-muted" />
+      <div className="mt-6 grid gap-6 lg:grid-cols-12">
+        <div className="h-96 rounded-3xl bg-surface-muted lg:col-span-8" />
+        <div className="h-72 rounded-3xl bg-surface-muted lg:col-span-4" />
+      </div>
     </div>
   );
 }
 
-function Block({ title, children }: { title: string; children: React.ReactNode }) {
+function Detail({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <div>
-      <h3 className="mb-2 text-sm font-semibold uppercase tracking-wide text-zinc-500 dark:text-zinc-400">{title}</h3>
-      {children}
+    <div className="bg-surface px-4 py-3">
+      <dt className="text-xs text-ink-muted">{label}</dt>
+      <dd className="mt-0.5 min-w-0 break-words">{children}</dd>
     </div>
   );
 }
 
 function Resume({ file }: { file: Application["candidate_files"] }) {
-  if (!file) return <p className="text-sm text-zinc-500 dark:text-zinc-400">No resume attached.</p>;
+  if (!file) return <p className="text-sm text-ink-muted">No CV attached.</p>;
   const size = `${(file.size_bytes / 1024 / 1024).toFixed(1)} MB`;
   const isPdf = file.mime_type === "application/pdf";
 
@@ -350,13 +462,13 @@ function Resume({ file }: { file: Application["candidate_files"] }) {
     <div className="text-sm">
       {/* A plain link (not next/link): every open is a fresh, audited request. */}
       <a href={`/app/files/${file.id}`} target="_blank" rel="noopener noreferrer"
-        className="inline-flex items-center gap-2 rounded-md border border-zinc-300 px-3 py-2 font-medium hover:bg-zinc-50 dark:border-zinc-700 dark:hover:bg-zinc-900">
-        {isPdf ? "Open resume" : "Download resume"}
-        <span className="font-normal text-zinc-500 dark:text-zinc-400">({isPdf ? "PDF" : "Word"}, {size})</span>
+        className={secondaryBtn}>
+        {isPdf ? "Open CV" : "Download CV"}
+        <span className="font-normal text-ink-muted">({isPdf ? "PDF" : "Word"}, {size})</span>
       </a>
-      <p className="mt-1 break-all text-zinc-500 dark:text-zinc-400">{file.original_name}</p>
+      <p className="mt-2 break-all text-ink-muted">{file.original_name}</p>
       {file.scan_status !== "clean" && (
-        <p className="mt-1 text-amber-700 dark:text-amber-400">Not virus-scanned yet. Open only if you trust the source.</p>
+        <p className="mt-1 text-amber-800 dark:text-amber-400">Not virus-scanned yet. Open only if you trust the source.</p>
       )}
     </div>
   );
@@ -392,7 +504,7 @@ function messageStatus(
 function talentPool(records: { purpose: string; given_at: string; withdrawn_at: string | null }[] | null, tz: string) {
   const all = (records ?? []).filter((r) => r.purpose === "talent_pool");
   const active = all.find((r) => !r.withdrawn_at);
-  if (active) return <span className="text-emerald-700 dark:text-emerald-400">Yes, since {formatDate(active.given_at, tz)}</span>;
+  if (active) return <span className="text-emerald-800 dark:text-emerald-400">Yes, since {formatDate(active.given_at, tz)}</span>;
   const left = all.filter((r) => r.withdrawn_at).sort((a, b) => Date.parse(b.withdrawn_at!) - Date.parse(a.withdrawn_at!))[0];
-  return <span className="text-zinc-500 dark:text-zinc-400">{left ? `No (left ${formatDate(left.withdrawn_at!, tz)})` : "No"}</span>;
+  return <span className="text-ink-muted">{left ? `No (left ${formatDate(left.withdrawn_at!, tz)})` : "No"}</span>;
 }
