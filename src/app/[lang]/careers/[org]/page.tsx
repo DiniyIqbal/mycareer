@@ -74,13 +74,12 @@ async function Careers(props: Props) {
     type: type && type in EMPLOYMENT_TYPE_LABEL ? type : undefined,
   };
   const hasFilters = !!(filters.q || filters.location || filters.type);
-  // Unfiltered list (cached) for the honest numbers in the hero and the type chips.
+  // Unfiltered list (cached) for the type chips and their counts.
   const [jobs, allJobs] = await Promise.all([
     listPublishedJobs(org.id, filters),
     hasFilters ? listPublishedJobs(org.id, {}) : null,
   ]);
   const everyJob = allJobs ?? jobs;
-  const locations = new Set(everyJob.map((j) => j.location?.trim()).filter(Boolean)).size;
   const typeCounts = new Map<string, number>();
   for (const j of everyJob) typeCounts.set(j.employment_type, (typeCounts.get(j.employment_type) ?? 0) + 1);
   const website = safeWebsite(org.website);
@@ -92,43 +91,30 @@ async function Careers(props: Props) {
     const qs = sp.toString();
     return careersHref(lang, org.slug) + (qs ? `?${qs}` : "");
   };
-  const nf = (n: number) => n.toLocaleString(lang === "ms" ? "ms-MY" : "en-MY");
 
   return (
     <>
       <section className="bg-band text-band-ink">
-        {/* Teal band continuing the header. Compact on phones so the first jobs show on the first screen. */}
-        <div className="mx-auto grid w-full max-w-6xl gap-8 px-4 pt-6 sm:px-6 sm:pt-12 lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-16">
-          <div>
-            <p translate="no" className="font-mono text-xs uppercase tracking-[0.14em] text-band-ink/85">{org.name}</p>
-            <h1 className="mt-3 text-[28px] font-medium leading-[1.1] tracking-tight text-balance sm:text-5xl">{t.home.heading(org.name)}</h1>
-            <p className="mt-4 hidden max-w-2xl text-lg leading-relaxed sm:block">{t.home.sub}</p>
+        {/* Teal band continuing the header. Kept short so the jobs sit near the top of the page. */}
+        <div className="mx-auto w-full max-w-6xl px-4 pt-6 sm:px-6 sm:pt-10">
+          <h1 className="text-[28px] font-medium leading-[1.1] tracking-tight text-balance sm:text-[44px]">{t.home.heading(org.name)}</h1>
+          <p className="mt-3 max-w-2xl text-base leading-relaxed text-band-ink/90 sm:text-lg">{t.home.sub}</p>
+          <div className="mt-3 flex flex-wrap items-center gap-x-6 gap-y-1">
+            <Link href={careersHref(lang, org.slug, "/my")} className={bandLink}>
+              {t.home.track}
+              <svg aria-hidden viewBox="0 0 20 20" className="size-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M4 10h12m-5-5 5 5-5 5" /></svg>
+            </Link>
             {website && (
-              <a href={website} rel="noopener"
-                className="mt-2 inline-flex min-h-11 items-center gap-1 rounded-full text-sm font-medium underline underline-offset-4 outline-offset-2 focus-visible:outline-2 focus-visible:outline-band-ink sm:mt-3">
+              <a href={website} rel="noopener" className={bandLink}>
                 {t.home.website(org.name)}
                 <svg aria-hidden viewBox="0 0 20 20" className="size-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M7 13 13 7M8 7h5v5" /></svg>
               </a>
             )}
           </div>
-          {everyJob.length > 0 && (
-            <dl className="hidden self-end border-l border-band-line pl-8 lg:block">
-              <div className="flex items-baseline justify-between gap-4 border-b border-band-line pb-4">
-                <dt>{t.home.openJobs}</dt>
-                <dd className="text-5xl font-light tabular-nums">{nf(everyJob.length)}</dd>
-              </div>
-              {locations > 0 && (
-                <div className="flex items-baseline justify-between gap-4 pt-4">
-                  <dt>{t.home.locations(locations)}</dt>
-                  <dd className="text-5xl font-light tabular-nums">{nf(locations)}</dd>
-                </div>
-              )}
-            </dl>
-          )}
         </div>
 
         {/* The white search panel grows out of the band like a tab. */}
-        <div className="mx-auto mt-6 w-full max-w-6xl px-4 sm:mt-10 sm:px-6">
+        <div className="mx-auto mt-5 w-full max-w-6xl px-4 sm:mt-8 sm:px-6">
           <form role="search" className="grid grid-cols-2 gap-3 rounded-t-3xl bg-surface p-4 text-ink sm:grid-cols-[1.4fr_1fr_1fr_auto] sm:gap-4 sm:p-6">
             <div className="col-span-2 sm:col-span-1">
               <label className={label} htmlFor="q">{t.list.title}</label>
@@ -153,7 +139,7 @@ async function Careers(props: Props) {
         </div>
       </section>
 
-      <div className="mx-auto grid w-full max-w-6xl gap-8 px-4 pb-12 pt-4 sm:px-6 sm:pt-6 lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-10">
+      <div className="mx-auto w-full max-w-6xl px-4 pb-12 pt-4 sm:px-6 sm:pt-6">
         <section aria-labelledby="open-jobs" className="min-w-0">
           <div className={jobs.length === 0 && !hasFilters ? "sr-only" : "flex flex-wrap items-center justify-between gap-x-4 gap-y-3 border-b border-line pb-4"}>
             <h2 id="open-jobs" className="text-xl font-medium tracking-tight">
@@ -246,31 +232,6 @@ async function Careers(props: Props) {
           )}
         </section>
 
-        <aside className="space-y-4 lg:pt-2">
-          <section aria-labelledby="how-applying" className="rounded-3xl bg-surface-muted p-6">
-            <h2 id="how-applying" className="text-lg font-medium">{t.home.howHeading}</h2>
-            <ol className="mt-4 space-y-4">
-              {t.home.steps.map(([title, body], i) => (
-                <li key={title} className="flex gap-3">
-                  <span aria-hidden className="grid size-7 shrink-0 place-items-center rounded-full border border-line bg-surface text-xs font-medium tabular-nums">{i + 1}</span>
-                  <div>
-                    <p className="font-medium">{title}</p>
-                    <p className="mt-0.5 text-sm text-ink-muted">{body}</p>
-                  </div>
-                </li>
-              ))}
-            </ol>
-          </section>
-          <Link href={careersHref(lang, org.slug, "/my")}
-            className="flex items-center gap-3 rounded-3xl border border-line bg-surface p-5 outline-offset-2 transition-colors hover:border-brand focus-visible:outline-2 focus-visible:outline-brand">
-            <svg aria-hidden viewBox="0 0 20 20" className="size-5 shrink-0 text-brand dark:text-accent" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><rect x="3.5" y="3.5" width="13" height="13" rx="2.5" /><path d="M7 8h6M7 11.5h4" /></svg>
-            <span className="min-w-0 flex-1">
-              <span className="block font-medium">{t.home.alreadyApplied}</span>
-              <span className="block text-sm text-ink-muted">{t.home.alreadyAppliedHint}</span>
-            </span>
-            <svg aria-hidden viewBox="0 0 20 20" className="size-5 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M4 10h12m-5-5 5 5-5 5" /></svg>
-          </Link>
-        </aside>
       </div>
     </>
   );
@@ -280,6 +241,9 @@ async function Careers(props: Props) {
 function daysUntil(iso: string) {
   return Math.floor((Date.parse(iso) - Date.now()) / 86_400_000);
 }
+
+const bandLink =
+  "inline-flex min-h-11 items-center gap-1.5 rounded-full text-sm font-medium underline underline-offset-4 outline-offset-2 hover:decoration-2 focus-visible:outline-2 focus-visible:outline-band-ink";
 
 const secondaryBtn =
   "mt-4 inline-flex min-h-11 items-center rounded-full border border-line bg-surface px-5 text-sm font-medium text-ink outline-offset-2 transition-colors hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-brand";
