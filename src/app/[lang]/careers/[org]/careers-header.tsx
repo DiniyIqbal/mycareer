@@ -63,7 +63,7 @@ export async function CareersHeader({ params }: { params: Promise<{ org: string;
 export function HeaderShell({ children, lang }: { children?: React.ReactNode; lang?: string }) {
   return (
     <header lang={lang} className="sticky top-0 z-20 bg-band text-band-ink">
-      <div className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">{children}</div>
+      <div className="mx-auto flex h-(--careers-header-h) w-full max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">{children}</div>
     </header>
   );
 }

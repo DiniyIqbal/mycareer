@@ -172,9 +172,12 @@ async function JobDetails({ params }: Pick<Props, "params">) {
           <h2 id="description" className="sr-only">{t.job.description}</h2>
           <JobDescription text={job.description} className="max-w-prose" />
         </article>
-        {/* Desktop: the apply panel lifts over the teal edge and stays in view. Phones: a second Apply after the description. */}
-        <aside aria-labelledby="apply-heading" className="lg:sticky lg:top-6 lg:-mt-56 lg:self-start">
-          <div className="lg:rounded-3xl lg:bg-surface lg:p-7 lg:shadow-pop">
+        {/* Desktop: the apply panel lifts over the teal edge, then stays in view just below the
+            sticky header, never under it. On a short window it scrolls inside itself rather
+            than running under the header. Phones: a second Apply after the description. */}
+        <aside aria-labelledby="apply-heading"
+          className="lg:sticky lg:top-[calc(var(--careers-header-h)+1.5rem)] lg:-mt-56 lg:self-start">
+          <div className="lg:max-h-[calc(100dvh-var(--careers-header-h)-9rem)] lg:overflow-y-auto lg:overscroll-contain lg:rounded-3xl lg:bg-surface lg:p-7 lg:shadow-pop">
             <h2 id="apply-heading" className="text-xl font-medium tracking-tight">{t.job.applyHeading}</h2>
             <p className="mt-1.5 text-sm text-ink-muted">{t.job.applyLead}</p>
             <div className="mt-5"><Apply {...apply} /></div>
