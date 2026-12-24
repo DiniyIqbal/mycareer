@@ -10,7 +10,8 @@ import { createClient } from "@/lib/supabase/server";
 
 export type MoveResult =
   | { ok: true; notice: string | null }
-  | { ok: false; error: string };
+  /** code "needs_questionnaire": the job's psychometric questionnaire is not submitted or skipped yet. */
+  | { ok: false; error: string; code?: "needs_questionnaire" };
 
 const moveInput = z.object({
   applicationId: z.uuid(),
@@ -23,6 +24,7 @@ const EMAIL_LABEL: Record<string, string> = {
   interview_invite: "Interview invitation",
   offer_pending: "Offer update",
   rejected: "Rejection",
+  psychometric_invite: "Questionnaire invitation",
 };
 
 /**
@@ -59,6 +61,13 @@ export async function moveApplication(input: z.input<typeof moveInput>): Promise
     .eq("org_id", m.orgId)
     .eq("stage_id", fromStageId)
     .select("id");
+  if (error?.code === "MC412") {
+    return {
+      ok: false,
+      code: "needs_questionnaire",
+      error: "This candidate hasn't submitted the psychometric questionnaire yet. Wait for it, or skip it with a reason.",
+    };
+  }
   if (error) {
     console.error("[pipeline] move failed:", error);
     return { ok: false, error: "The candidate could not be moved. Please try again." };
@@ -79,13 +88,27 @@ export async function moveApplication(input: z.input<typeof moveInput>): Promise
     if (cancelErr) console.error("[pipeline] cancelling interviews failed:", cancelErr);
   }
 
-  // What the move queued, so HR knows what the candidate will receive.
+  // What the move queued, so HR knows what the candidate will receive
+  // (stage automations, and the questionnaire invitation at Assessment).
   const { data: queued } = await supabase
     .from("messages")
     .select("template_key, send_after")
     .eq("application_id", applicationId)
     .eq("status", "queued")
-    .not("automation_rule_id", "is", null);
+    .or("automation_rule_id.not.is.null,template_key.eq.psychometric_invite");
+
+  // At Assessment, say whether a questionnaire went out and when it is due.
+  let questionnaire = "";
+  if (stage.kind === "assessment") {
+    const [{ data: psy }, { data: app }] = await Promise.all([
+      supabase.from("psychometric_assignments").select("status, due_at").eq("application_id", applicationId).maybeSingle(),
+      supabase.from("applications").select("jobs(psychometric_test_id)").eq("id", applicationId).maybeSingle(),
+    ]);
+    const jobTest = (app?.jobs as unknown as { psychometric_test_id: string | null } | null)?.psychometric_test_id;
+    if (psy?.status === "submitted") questionnaire = "They already submitted the questionnaire.";
+    else if (psy && (psy.status === "sent" || psy.status === "in_progress")) questionnaire = `Questionnaire due ${formatDate(psy.due_at, m.orgTimezone)}.`;
+    else if (!jobTest) questionnaire = "This job has no questionnaire, so none was sent. Choose one on the job page.";
+  }
 
   after(async () => {
     try {
@@ -104,5 +127,5 @@ export async function moveApplication(input: z.input<typeof moveInput>): Promise
         : `${label} email is being sent to the candidate.`;
     })
     .join(" ");
-  return { ok: true, notice: notice || null };
+  return { ok: true, notice: [notice, questionnaire].filter(Boolean).join(" ") || null };
 }

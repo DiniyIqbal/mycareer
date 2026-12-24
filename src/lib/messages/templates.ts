@@ -7,6 +7,12 @@ export const SYSTEM_TEMPLATES = [
     stageKind: null,
   },
   {
+    key: "psychometric_invite",
+    label: "Questionnaire invitation",
+    when: "Sent when a candidate is moved to Assessment and the job has a psychometric questionnaire, and again when you give them more time with a reminder. Always on: it links to the questionnaire.",
+    stageKind: null,
+  },
+  {
     key: "interview_invite",
     label: "Interview invitation",
     when: "Sent when a candidate is moved to Interview.",

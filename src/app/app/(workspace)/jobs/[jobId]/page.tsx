@@ -9,6 +9,7 @@ import { memberName } from "@/lib/notes/mentions";
 import { createClient } from "@/lib/supabase/server";
 import { JobForm, type JobFormValues } from "../job-form";
 import { HiringTeam } from "./hiring-team";
+import { PsychometricPanel } from "./psychometric-panel";
 import { StatusPanel } from "../status-panel";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -30,11 +31,12 @@ async function Job(props: Pick<Props, "params" | "searchParams">) {
 
   const m = await requireMembership();
   const supabase = await createClient();
-  const [{ data: job, error }, { data: departments }, { data: managers }, { data: assignments }] = await Promise.all([
+  const [{ data: job, error }, { data: departments }, { data: managers }, { data: assignments }, { data: tests }] = await Promise.all([
     supabase.from("jobs").select("*, departments(name), applications(count)").eq("id", jobId).eq("org_id", m.orgId).maybeSingle(),
     supabase.from("departments").select("name").eq("org_id", m.orgId).order("name"),
     supabase.from("members").select("user_id, full_name, email").eq("org_id", m.orgId).eq("role", "hiring_manager"),
     supabase.from("job_assignments").select("user_id").eq("org_id", m.orgId).eq("job_id", jobId),
+    supabase.from("psychometric_tests").select("id, name, questions, archived_at").eq("org_id", m.orgId).order("name"),
   ]);
   if (error) throw error;
   if (!job) notFound(); // also covers jobs a hiring manager is not assigned to (RLS)
@@ -43,6 +45,11 @@ async function Job(props: Pick<Props, "params" | "searchParams">) {
   const people = (managers ?? []).map((x) => ({ id: x.user_id, name: memberName(x), email: x.email }));
 
   const canManage = isHr(m);
+  const testOption = (t: { id: string; name: string; questions: unknown }) =>
+    ({ id: t.id, name: t.name, statements: Array.isArray(t.questions) ? t.questions.length : 0 });
+  const currentTest = (tests ?? []).find((t) => t.id === job.psychometric_test_id);
+  // Only live questionnaires with statements can be picked.
+  const testOptions = (tests ?? []).filter((t) => !t.archived_at && Array.isArray(t.questions) && t.questions.length > 0).map(testOption);
   const applicants = (job.applications as unknown as { count: number }[] | null)?.[0]?.count ?? 0;
   const str = (v: unknown) => (v == null ? "" : String(v));
   const initial: JobFormValues = {
@@ -97,6 +104,8 @@ async function Job(props: Pick<Props, "params" | "searchParams">) {
         canManage={canManage}
         isAdmin={m.role === "admin"}
       />
+      <PsychometricPanel jobId={job.id} current={currentTest ? testOption(currentTest) : null} options={testOptions}
+        canManage={canManage && job.status !== "archived"} />
       {/* Archived jobs are read-only until restored. */}
       <JobForm
         initial={initial}

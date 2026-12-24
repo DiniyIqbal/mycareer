@@ -3,9 +3,11 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useOptimistic, useRef, useState, useTransition, type DragEvent } from "react";
+import { STATUS_LABEL, type ShownStatus } from "@/lib/psychometrics/score";
 import { scoreTone } from "@/lib/resume/keywords";
 import { getBrowserClient } from "@/lib/supabase/browser";
 import { scheduleInterview } from "../../../candidates/[candidateId]/interview-actions";
+import { waiveQuestionnaire } from "../../../candidates/[candidateId]/psychometric-actions";
 import { moveApplication } from "./actions";
 
 export type BoardCard = {
@@ -22,6 +24,8 @@ export type BoardCard = {
   missing: string[] | null;
   /** Whether the CV text has been read ("pending" = not yet, "empty" = no readable text). */
   cv: "none" | "pending" | "done" | "empty" | "failed";
+  /** Psychometric questionnaire state, or null when none was sent or skipped. */
+  psy: ShownStatus | null;
 };
 type Stage = { id: string; name: string; kind: string };
 type Member = { id: string; name: string };
@@ -34,8 +38,18 @@ const fieldClass = "block min-h-11 w-full rounded-xl border border-line bg-surfa
 const CLOSED_KINDS = new Set(["rejected", "withdrawn"]);
 /** Days in one stage after which a card is flagged as waiting long. */
 const STALE_DAYS = 7;
+/** Stages a candidate can't enter from an earlier one until the questionnaire is submitted or skipped (DB gate, MC412). */
+const GATED_KINDS = new Set(["interview", "offer", "hired"]);
+const PSY_TONE: Record<ShownStatus, string> = {
+  sent: "bg-sky-100 text-sky-900",
+  in_progress: "bg-sky-100 text-sky-900",
+  overdue: "bg-amber-100 text-amber-900",
+  submitted: "bg-emerald-100 text-emerald-900",
+  waived: "bg-surface-muted text-ink",
+  cancelled: "bg-surface-muted text-ink",
+};
 
-export function Board({ jobId, stages, cards, members, canMove, scored, mustHaves }: {
+export function Board({ jobId, stages, cards, members, canMove, scored, mustHaves, hasQuestionnaire }: {
   jobId: string;
   stages: Stage[];
   cards: BoardCard[];
@@ -45,6 +59,8 @@ export function Board({ jobId, stages, cards, members, canMove, scored, mustHave
   scored: boolean;
   /** The job marks at least one requirement or keyword as a must-have. */
   mustHaves: boolean;
+  /** The job sends a psychometric questionnaire at Assessment (and so gates Interview). */
+  hasQuestionnaire: boolean;
 }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
@@ -57,6 +73,10 @@ export function Board({ jobId, stages, cards, members, canMove, scored, mustHave
   const [rejecting, setRejecting] = useState<Move | null>(null);
   const [scheduling, setScheduling] = useState<Move | null>(null);
   const [scheduleError, setScheduleError] = useState<string | null>(null);
+  const [gating, setGating] = useState<Move | null>(null);
+  const [gateError, setGateError] = useState<string | null>(null);
+  const gateDialogRef = useRef<HTMLDialogElement>(null);
+  const gateReasonRef = useRef<HTMLTextAreaElement>(null);
   const dialogRef = useRef<HTMLDialogElement>(null);
   const interviewDialogRef = useRef<HTMLDialogElement>(null);
   const interviewFormRef = useRef<HTMLFormElement>(null);
@@ -100,8 +120,56 @@ export function Board({ jobId, stages, cards, members, canMove, scored, mustHave
     else interviewDialogRef.current?.close();
   }, [scheduling]);
 
+  useEffect(() => {
+    if (gating) gateDialogRef.current?.showModal();
+    else gateDialogRef.current?.close();
+  }, [gating]);
+
+  /** Mirrors the database gate, so HR gets the choice before the move instead of an error after it. */
+  function needsQuestionnaire(move: Move) {
+    const card = optimistic.find((c) => c.id === move.id);
+    const to = stageById.get(move.to)?.kind ?? "";
+    const from = stageById.get(move.from)?.kind ?? "";
+    if (!card || !GATED_KINDS.has(to) || GATED_KINDS.has(from)) return false;
+    if (card.psy === "submitted" || card.psy === "waived") return false;
+    return hasQuestionnaire || card.psy === "sent" || card.psy === "in_progress" || card.psy === "overdue";
+  }
+
+  function openGate(move: Move) {
+    setGateError(null);
+    if (gateReasonRef.current) gateReasonRef.current.value = "";
+    setGating(move);
+  }
+
   function request(move: Move) {
     if (!canMove || move.from === move.to) return;
+    if (needsQuestionnaire(move)) openGate(move);
+    else proceed(move);
+  }
+
+  /** The skip is saved first (with its reason), then the move carries on as usual. */
+  function skipAndMove(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (!gating) return;
+    const move = gating;
+    const reason = gateReasonRef.current?.value.trim() ?? "";
+    if (reason.length < 3) {
+      setGateError("Say briefly why the questionnaire is being skipped, e.g. “Internal transfer”.");
+      gateReasonRef.current?.focus();
+      return;
+    }
+    startTransition(async () => {
+      const r = await waiveQuestionnaire({ applicationId: move.id, reason });
+      if (!r.ok) {
+        setGateError(r.error);
+        return;
+      }
+      setGating(null);
+      proceed(move);
+    });
+  }
+
+  function proceed(move: Move) {
     const targetKind = stageById.get(move.to)?.kind;
     if (targetKind === "rejected") setRejecting(move);
     else if (targetKind === "interview") {
@@ -119,7 +187,9 @@ export function Board({ jobId, stages, cards, members, canMove, scored, mustHave
         applicationId: move.id, fromStageId: move.from, toStageId: move.to, reason,
       });
       if (!result.ok) {
-        setToast({ tone: "error", text: result.error });
+        // Someone else's view was out of date (e.g. the questionnaire was just reopened): offer the choice now.
+        if (result.code === "needs_questionnaire" && !isUndo) openGate(move);
+        else setToast({ tone: "error", text: result.error });
         return;
       }
       const to = target?.name ?? "the new stage";
@@ -152,6 +222,11 @@ export function Board({ jobId, stages, cards, members, canMove, scored, mustHave
       applyMove(move);
       const moved = await moveApplication({ applicationId: move.id, fromStageId: move.from, toStageId: move.to });
       if (!moved.ok) {
+        if (moved.code === "needs_questionnaire") {
+          setScheduling(null);
+          openGate(move);
+          return;
+        }
         setScheduleError(moved.error);
         return;
       }
@@ -363,6 +438,47 @@ export function Board({ jobId, stages, cards, members, canMove, scored, mustHave
         </>
       )}
 
+      <dialog ref={gateDialogRef} onClose={() => { setGating(null); setGateError(null); }}
+        aria-labelledby="gate-dialog-title" aria-describedby="gate-dialog-desc"
+        className="mx-4 my-auto w-[calc(100%-2rem)] max-w-md rounded-3xl border border-line bg-surface p-0 text-ink shadow-pop backdrop:bg-black/40 sm:mx-auto">
+        {(() => {
+          const card = optimistic.find((c) => c.id === gating?.id);
+          const to = gating ? stageById.get(gating.to)?.name ?? "the next stage" : "";
+          const state = card?.psy;
+          return (
+            <form onSubmit={skipAndMove} noValidate className="space-y-4 p-5 sm:p-6">
+              <h2 id="gate-dialog-title" className="text-lg font-semibold leading-snug">
+                {card?.name ?? "This candidate"} hasn&apos;t finished the questionnaire
+              </h2>
+              <p id="gate-dialog-desc" className="text-sm leading-relaxed text-ink-muted">
+                {state === "sent" || state === "in_progress" || state === "overdue"
+                  ? `Their psychometric questionnaire is ${STATUS_LABEL[state].toLowerCase()}. `
+                  : "This job asks candidates to answer a psychometric questionnaire at the Assessment stage, and none has been submitted yet. "}
+                They need to submit it before moving to {to}. You can wait, or skip it for this candidate.
+              </p>
+              <div>
+                <label htmlFor="gate-reason" className="mb-1.5 block text-sm font-medium">Reason for skipping</label>
+                <textarea id="gate-reason" ref={gateReasonRef} rows={3} maxLength={500} required
+                  aria-invalid={gateError ? true : undefined} aria-describedby={gateError ? "gate-hint gate-error" : "gate-hint"}
+                  className="block w-full rounded-xl border border-line bg-surface px-3 py-2 text-base outline-offset-2 focus-visible:outline-2 focus-visible:outline-accent aria-[invalid=true]:border-red-700 sm:text-sm" />
+                <p id="gate-hint" className="mt-1 text-xs text-ink-muted">Saved in the audit log, e.g. &ldquo;Internal transfer, assessed last year&rdquo;.</p>
+                {gateError && <p id="gate-error" role="alert" className="mt-1.5 text-sm text-red-700">{gateError}</p>}
+              </div>
+              <div className="flex flex-wrap justify-end gap-2 pt-1">
+                <button type="button" onClick={() => setGating(null)}
+                  className="min-h-11 cursor-pointer rounded-full border border-line bg-surface px-5 text-sm font-medium transition-colors hover:bg-surface-muted">
+                  Keep in current stage
+                </button>
+                <button type="submit" disabled={pending}
+                  className="min-h-11 cursor-pointer rounded-full bg-ink px-5 text-sm font-medium text-ink-inverse transition-opacity disabled:opacity-50">
+                  {pending ? "Saving…" : `Skip and move to ${to}`}
+                </button>
+              </div>
+            </form>
+          );
+        })()}
+      </dialog>
+
       <dialog ref={dialogRef} onClose={() => setRejecting(null)}
         aria-labelledby="reject-dialog-title" aria-describedby="reject-dialog-desc"
         className="mx-4 my-auto w-[calc(100%-2rem)] max-w-md rounded-3xl border border-line bg-surface p-0 text-ink shadow-pop backdrop:bg-black/40 sm:mx-auto">
@@ -487,8 +603,13 @@ function Card({ card, stages, canMove, pending, dragging, onMove, onDragStart, o
         {card.daysInStage === 0 ? "In stage since today" : `In stage ${card.daysInStage} ${card.daysInStage === 1 ? "day" : "days"}`}
         <span className="font-normal text-ink-muted"> · applied {card.applied}</span>
       </p>
-      {(card.missing !== null || card.cv === "pending" || card.cv === "empty") && (
+      {(card.missing !== null || card.cv === "pending" || card.cv === "empty" || (card.psy && card.psy !== "cancelled")) && (
         <p className="mt-2 flex flex-wrap gap-1.5">
+          {card.psy && card.psy !== "cancelled" && (
+            <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${PSY_TONE[card.psy]}`}>
+              Questionnaire: {STATUS_LABEL[card.psy].toLowerCase()}
+            </span>
+          )}
           {card.missing !== null && (card.missing.length === 0
             ? <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-semibold text-emerald-900 dark:bg-emerald-950 dark:text-emerald-200">All must-haves met</span>
             : <span title={`Missing: ${card.missing.join(", ")}`} className="max-w-full truncate rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-900 dark:bg-amber-950 dark:text-amber-200">
