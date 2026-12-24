@@ -69,6 +69,8 @@ async function List() {
                       <><strong>{p.candidate_name}</strong> withdrew their application for <strong>{p.job_title}</strong></>
                     ) : n.kind === "data_request" ? (
                       <>A candidate confirmed a <strong>{kindLabel(p.kind ?? "")}</strong> data request. Reply within 21 days.</>
+                    ) : n.kind === "questionnaire_submitted" ? (
+                      <><strong>{p.candidate_name || "A candidate"}</strong> submitted the questionnaire for <strong>{p.job_title}</strong></>
                     ) : n.kind === "job_assigned" ? (
                       <><strong>{p.author_name ?? "A colleague"}</strong> added you to the hiring team for <strong>{p.job_title}</strong></>
                     ) : (

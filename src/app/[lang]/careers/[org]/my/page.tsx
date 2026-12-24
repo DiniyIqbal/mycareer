@@ -123,6 +123,30 @@ async function Portal({ params }: Pick<Props, "params">) {
                   </div>
                 )}
 
+                {a.questionnaire && (() => {
+                  const qn = a.questionnaire;
+                  const open = qn.status === "sent" || qn.status === "in_progress";
+                  const overdue = open && Date.parse(qn.dueAt) < Date.now();
+                  return (
+                    <div className={`mt-4 rounded-2xl p-4 text-sm ${open && !overdue ? "border border-brand bg-brand-soft/60" : "bg-surface-muted"}`}>
+                      <h3 className="font-semibold text-ink">{t.psy.cardHeading}: {lang === "ms" && qn.nameMs ? qn.nameMs : qn.name}</h3>
+                      {qn.status === "submitted" && qn.submittedAt ? (
+                        <p className="mt-1 text-ink-muted">{t.psy.submittedOn(date(qn.submittedAt))}</p>
+                      ) : overdue ? (
+                        <p className="mt-1 text-ink-muted">{t.psy.overdue}</p>
+                      ) : (
+                        <>
+                          <p className="mt-1 text-ink">{t.psy.due(date(qn.dueAt))} <span className="tabular-nums text-ink-muted">{t.psy.progress(qn.answered, qn.total)}</span></p>
+                          <Link href={careersHref(lang, org.slug, `/my/questionnaire/${qn.id}`)}
+                            className="mt-3 inline-flex min-h-11 items-center rounded-full bg-brand px-5 font-semibold text-white transition-colors hover:bg-brand-strong outline-offset-2 focus-visible:outline-2 focus-visible:outline-brand">
+                            {qn.answered > 0 ? t.psy.resume : t.psy.start}<span className="sr-only">: {a.jobTitle}</span>
+                          </Link>
+                        </>
+                      )}
+                    </div>
+                  );
+                })()}
+
                 <div className="mt-5 grid gap-4 border-t border-line pt-4 text-sm sm:grid-cols-2">
                   <div>
                     <h3 className="mb-1 font-medium">{t.portal.emailsHeading}</h3>

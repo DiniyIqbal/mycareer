@@ -1,4 +1,5 @@
 import "server-only";
+import { cleanAnswers, progress, readSnapshot } from "@/lib/psychometrics/score";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 /** How long a rejection stays hidden: HR's undo window (default rejection delay). */
@@ -16,6 +17,11 @@ export type PortalApplication = {
   resumeName: string | null;
   emails: { subject: string; sentAt: string }[];
   interviews: { scheduledAt: string; mode: string; location: string | null }[];
+  /** Psychometric questionnaire to answer (or already submitted). Skipped or cancelled ones are not shown. */
+  questionnaire: {
+    id: string; name: string; nameMs: string | null; status: string; dueAt: string; submittedAt: string | null;
+    answered: number; total: number;
+  } | null;
 };
 
 /**
@@ -38,7 +44,8 @@ export async function loadPortal(orgId: string, email: string): Promise<{
              jobs(title), pipeline_stages(kind, public_label, is_terminal),
              candidate_files(original_name),
              messages(subject, status, sent_at, template_key),
-             interviews(scheduled_at, ends_at, mode, location, status)`)
+             interviews(scheduled_at, ends_at, mode, location, status),
+             psychometric_assignments(id, status, due_at, submitted_at, snapshot, answers)`)
     .eq("org_id", orgId)
     .eq("candidate_id", candidate.id)
     .order("submitted_at", { ascending: false });
@@ -63,6 +70,12 @@ export async function loadPortal(orgId: string, email: string): Promise<{
       const rejectionPending = stage.kind === "rejected"
         && !msgs.some((m) => m.template_key === "rejected" && m.status === "sent")
         && Date.now() - Date.parse(a.stage_changed_at) < REJECTION_HOLD_MS;
+      type RawPsy = { id: string; status: string; due_at: string; submitted_at: string | null; snapshot: unknown; answers: unknown };
+      const rawPsy = a.psychometric_assignments as unknown as RawPsy | RawPsy[] | null;
+      const psy = Array.isArray(rawPsy) ? rawPsy[0] : rawPsy;
+      // Hidden while a rejection is held back (it would give the rejection away), and once skipped or closed.
+      const showPsy = psy && !rejectionPending && !["waived", "cancelled"].includes(psy.status);
+      const snap = showPsy ? readSnapshot(psy.snapshot) : null;
       return {
         id: a.id,
         jobId: a.job_id,
@@ -83,6 +96,10 @@ export async function loadPortal(orgId: string, email: string): Promise<{
           .filter((i) => i.status === "scheduled" && Date.parse(i.ends_at) >= Date.now())
           .sort((x, y) => Date.parse(x.scheduled_at) - Date.parse(y.scheduled_at))
           .map((i) => ({ scheduledAt: i.scheduled_at, mode: i.mode, location: i.location })),
+        questionnaire: showPsy && snap ? {
+          id: psy.id, name: snap.name, nameMs: snap.name_ms, status: psy.status, dueAt: psy.due_at, submittedAt: psy.submitted_at,
+          ...progress(snap.questions, cleanAnswers(snap.questions, psy.answers)),
+        } : null,
       };
     }),
   };

@@ -5,10 +5,12 @@ import type { StoredAnswer } from "@/lib/applications/validate";
 import { isHr, requireMembership } from "@/lib/auth/membership";
 import { formatDate, formatDateTime } from "@/lib/dates";
 import { memberName as displayName, type Mentionable } from "@/lib/notes/mentions";
+import { cleanAnswers, progress, readSnapshot, SCALE_LABELS, shownStatus, traitScores } from "@/lib/psychometrics/score";
 import { createClient } from "@/lib/supabase/server";
 import { sourceLabel, StageBadge } from "../stage-badge";
 import { Interviews, type InterviewView } from "./interviews";
 import { Notes, type NoteView } from "./notes";
+import { Questionnaire, type QuestionnaireView } from "./psychometric";
 import { ResumeMatch, type MatchSummary } from "./resume-match";
 import { StageSelect } from "./stage-select";
 import { hasCriteria, readCriteria, scoreText } from "@/lib/resume/scores";
@@ -27,7 +29,7 @@ type Application = {
   stage_changed_at: string;
   rejection_reason: string | null;
   resume_file_id: string | null;
-  jobs: { title: string; status: string; keywords: unknown; requirements: unknown } | null;
+  jobs: { title: string; status: string; keywords: unknown; requirements: unknown; psychometric_test_id: string | null } | null;
   pipeline_stages: { name: string; kind: string } | null;
   candidate_files: {
     id: string;
@@ -68,7 +70,7 @@ async function Candidate({ params }: Pick<Props, "params">) {
       .from("applications")
       .select(
         `id, job_id, stage_id, source, answers, submitted_at, stage_changed_at, rejection_reason, resume_file_id,
-         jobs(title, status, keywords, requirements), pipeline_stages(name, kind),
+         jobs(title, status, keywords, requirements, psychometric_test_id), pipeline_stages(name, kind),
          candidate_files(id, original_name, mime_type, size_bytes, scan_status)`,
       )
       .eq("candidate_id", candidateId)
@@ -92,7 +94,7 @@ async function Candidate({ params }: Pick<Props, "params">) {
   const apps = (appsRes.data ?? []) as unknown as Application[];
   const appIds = apps.map((a) => a.id);
   const fileIds = apps.map((a) => a.resume_file_id).filter((x): x is string => !!x);
-  const [historyRes, messagesRes, consentRes, notesRes, textsRes, interviewsRes] = await Promise.all([
+  const [historyRes, messagesRes, consentRes, notesRes, textsRes, interviewsRes, psyRes, testsRes] = await Promise.all([
     supabase
       .from("stage_history")
       .select("id, application_id, from_stage_id, to_stage_id, changed_by, reason, changed_at")
@@ -116,8 +118,13 @@ async function Candidate({ params }: Pick<Props, "params">) {
     // Resume text, with the same access rules as the file (RLS).
     supabase.from("resume_texts").select("file_id, status, body").in("file_id", fileIds),
     supabase.from("interviews").select("id, application_id, scheduled_at, mode, location, interviewer_id, status").in("application_id", appIds).order("scheduled_at", { ascending: false }),
+    // Questionnaire answers: HR, and hiring managers for their assigned jobs (RLS).
+    supabase.from("psychometric_assignments")
+      .select("id, application_id, status, test_name, snapshot, answers, sent_at, due_at, submitted_at, waived_by, waived_at, waive_reason")
+      .in("application_id", appIds),
+    supabase.from("psychometric_tests").select("id, name, questions, archived_at").eq("org_id", m.orgId).order("name"),
   ]);
-  for (const r of [historyRes, messagesRes, consentRes, notesRes, textsRes, interviewsRes]) if (r.error) throw r.error;
+  for (const r of [historyRes, messagesRes, consentRes, notesRes, textsRes, interviewsRes, psyRes, testsRes]) if (r.error) throw r.error;
   const texts = new Map((textsRes.data ?? []).map((t) => [t.file_id, t]));
   const now = new Date();
   // Derived results only; the CV lines behind them load in the audited resume view.
@@ -158,6 +165,40 @@ async function Candidate({ params }: Pick<Props, "params">) {
     }));
   const byApp = <T extends { application_id: string | null }>(rows: T[] | null, id: string) =>
     (rows ?? []).filter((r) => r.application_id === id);
+
+  const allTests = testsRes.data ?? [];
+  const liveTests = allTests
+    .filter((t) => !t.archived_at && Array.isArray(t.questions) && t.questions.length > 0)
+    .map((t) => ({ id: t.id, name: t.name }));
+  const jobTestOf = (a: Application) => {
+    const t = allTests.find((x) => x.id === a.jobs?.psychometric_test_id);
+    return t ? { id: t.id, name: t.name } : null;
+  };
+  const questionnaireView = (appId: string): QuestionnaireView | null => {
+    const p = byApp(psyRes.data, appId)[0];
+    if (!p) return null;
+    const snap = readSnapshot(p.snapshot);
+    const answers = cleanAnswers(snap.questions, p.answers);
+    const { answered, total } = progress(snap.questions, answers);
+    return {
+      id: p.id,
+      status: shownStatus(p.status, p.due_at, now.getTime()),
+      testName: p.test_name,
+      sentLabel: formatDate(p.sent_at, tz),
+      dueLabel: formatDate(p.due_at, tz),
+      submittedLabel: p.submitted_at ? formatDateTime(p.submitted_at, tz) : null,
+      waived: p.status === "waived" && p.waived_at && p.waive_reason
+        ? { by: (p.waived_by && memberName.get(p.waived_by)) || "Former member", when: formatDate(p.waived_at, tz), reason: p.waive_reason }
+        : null,
+      answered,
+      total,
+      // Results only once submitted: partial answers are the candidate's draft.
+      traits: p.status === "submitted" ? traitScores(snap.questions, answers) : [],
+      answers: p.status === "submitted"
+        ? snap.questions.map((q) => ({ text: q.text_en, trait: q.trait, reverse: q.reverse, answer: answers[q.id] ? SCALE_LABELS.en[answers[q.id] - 1] : null }))
+        : [],
+    };
+  };
 
   const stages = (stagesRes.data ?? []) as { id: string; name: string; kind: string }[];
   const flow = stages.filter((s) => s.kind !== "rejected" && s.kind !== "withdrawn");
@@ -300,6 +341,13 @@ async function Candidate({ params }: Pick<Props, "params">) {
                   <Panel id={`match-${a.id}`} title="Match with job requirements" hint="Helps you sort and compare — it is not a decision. Read the CV before you decide.">
                     <ResumeMatch applicationId={a.id} jobId={a.job_id} summary={matchSummary(a)} />
                   </Panel>
+
+                  {(jobTestOf(a) || byApp(psyRes.data, a.id).length > 0 || (isHr(m) && liveTests.length > 0)) && (
+                    <Panel id={`psy-${a.id}`} title="Psychometric questionnaire" hint="Answered at the Assessment stage, before the interview.">
+                      <Questionnaire applicationId={a.id} view={questionnaireView(a.id)} jobTest={jobTestOf(a)} tests={liveTests}
+                        canManage={isHr(m)} closed={closed} />
+                    </Panel>
+                  )}
 
                   <Panel id={`answers-${a.id}`} title="Screening answers">
                     {answers.length === 0 ? (
@@ -479,6 +527,7 @@ const TEMPLATE_LABEL: Record<string, string> = {
   interview_invite: "Interview invitation",
   offer_pending: "Offer pending",
   rejected: "Not progressing",
+  psychometric_invite: "Questionnaire invitation",
 };
 const templateLabel = (key: string | null) => (key && TEMPLATE_LABEL[key]) || "Email";
 

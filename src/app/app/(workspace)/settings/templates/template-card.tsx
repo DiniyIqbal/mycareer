@@ -2,13 +2,13 @@
 
 import { useId, useState, useTransition } from "react";
 import { renderTemplate } from "@/lib/email/render";
-import { BODY_MAX, LOCALES, SUBJECT_MAX, unknownVariables, type Locale } from "@/lib/messages/templates";
+import { BODY_MAX, LOCALES, SUBJECT_MAX, unknownVariables, type Locale, type TemplateKey } from "@/lib/messages/templates";
 import { removeTranslation, saveAutomation, saveTemplate, sendTestEmail, type TemplateResult } from "./actions";
 
 type Version = { subject: string | null; body: string } | null;
 
 export type TemplateCardProps = {
-  templateKey: "application_received" | "interview_invite" | "offer_pending" | "rejected";
+  templateKey: TemplateKey;
   label: string;
   when: string;
   automation: { active: boolean; delayHours: number } | null;

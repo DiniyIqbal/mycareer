@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { isHr, requireMembership } from "@/lib/auth/membership";
 import { formatDate } from "@/lib/dates";
+import { shownStatus } from "@/lib/psychometrics/score";
 import { memberName } from "@/lib/notes/mentions";
 import { hasCriteria, readCriteria, scoreApplications, type AppScore } from "@/lib/resume/scores";
 import { createClient } from "@/lib/supabase/server";
@@ -23,6 +24,7 @@ type Row = {
   stage_changed_at: string;
   resume_file_id: string | null;
   candidates: unknown;
+  psychometric_assignments: unknown;
 };
 
 /** Request-time data (this page is dynamic): days in stage are as of now. */
@@ -30,6 +32,9 @@ function toCards(rows: Row[], timeZone: string, scores: Map<string, AppScore>, m
   const now = Date.now();
   return rows.map((a) => {
     const c = a.candidates as { full_name: string; email: string } | null;
+    // One per application (unique); PostgREST may return it as a list.
+    const raw = a.psychometric_assignments as { status: string; due_at: string } | { status: string; due_at: string }[] | null;
+    const psy = Array.isArray(raw) ? raw[0] : raw;
     return {
       id: a.id,
       candidateId: a.candidate_id,
@@ -42,6 +47,7 @@ function toCards(rows: Row[], timeZone: string, scores: Map<string, AppScore>, m
       // Must-haves are only reported when the job sets some and the CV was scored.
       missing: mustHaves && scores.get(a.id)?.card ? scores.get(a.id)!.card!.missingMustHaves : null,
       cv: scores.get(a.id)?.state ?? "none",
+      psy: psy ? shownStatus(psy.status, psy.due_at, now) : null,
     };
   });
 }
@@ -61,11 +67,11 @@ async function Pipeline({ params }: Pick<Props, "params">) {
   const m = await requireMembership();
   const supabase = await createClient();
   const [jobRes, stagesRes, appsRes, membersRes] = await Promise.all([
-    supabase.from("jobs").select("id, title, status, location, closes_at, automations_paused, keywords, requirements").eq("id", jobId).eq("org_id", m.orgId).maybeSingle(),
+    supabase.from("jobs").select("id, title, status, location, closes_at, automations_paused, keywords, requirements, psychometric_test_id").eq("id", jobId).eq("org_id", m.orgId).maybeSingle(),
     supabase.from("pipeline_stages").select("id, name, kind").eq("org_id", m.orgId).order("position"),
     supabase
       .from("applications")
-      .select("id, candidate_id, stage_id, submitted_at, stage_changed_at, resume_file_id, candidates(full_name, email)")
+      .select("id, candidate_id, stage_id, submitted_at, stage_changed_at, resume_file_id, candidates(full_name, email), psychometric_assignments(status, due_at)")
       .eq("job_id", jobId)
       .eq("org_id", m.orgId)
       .order("stage_changed_at", { ascending: true })
@@ -119,7 +125,8 @@ async function Pipeline({ params }: Pick<Props, "params">) {
           Automatic emails are paused for this job. Moving candidates will not email them.
         </p>
       )}
-      <Board jobId={job.id} stages={stagesRes.data ?? []} cards={cards} members={members} canMove={isHr(m)} scored={hasCriteria(criteria)} mustHaves={mustHaves} />
+      <Board jobId={job.id} stages={stagesRes.data ?? []} cards={cards} members={members} canMove={isHr(m)} scored={hasCriteria(criteria)} mustHaves={mustHaves}
+        hasQuestionnaire={!!job.psychometric_test_id} />
     </main>
   );
 }

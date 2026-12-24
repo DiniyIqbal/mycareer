@@ -50,7 +50,7 @@ const [{ create_organisation: orgB }] = await as('authenticated', B, () =>
 ok(orgA && orgB, 'create_organisation works for two tenants');
 
 const stages = await one(`select kind, id from pipeline_stages where org_id=$1 order by position`, [orgA]);
-ok(stages.length === 7, `7 stages seeded (${stages.map(s => s.kind).join(',')})`);
+ok(stages.length === 8, `8 stages seeded (${stages.map(s => s.kind).join(',')})`);
 const stage = Object.fromEntries(stages.map(s => [s.kind, s.id]));
 
 // HR creates a draft job under RLS
@@ -373,9 +373,9 @@ ok((await as('service_role', null, () => one(`select public.purge_rate_limits() 
 
 // Bahasa Melayu
 const msKeys = (await one(`select key from message_templates where org_id=$1 and locale='ms' order by key`, [orgR])).map((x) => x.key);
-ok(msKeys.join() === 'application_received,interview_invite,offer_pending,rejected', 'new organisations get Malay versions of every candidate email');
+ok(msKeys.join() === 'application_received,interview_invite,offer_pending,psychometric_invite,rejected', 'new organisations get Malay versions of every candidate email');
 const msBackfill = (await one(`select count(*)::int n from message_templates where org_id=$1 and locale='ms'`, [orgA]))[0].n;
-ok(msBackfill === 4, 'existing organisations were given them too');
+ok(msBackfill === 5, 'existing organisations were given them too');
 const lang = (email) => one(`select locale from candidates where org_id=$1 and email=$2`, [orgA, email]);
 const [{ id: msNotice }] = await one(`select id from consent_notices where org_id=$1 and locale='ms'`, [orgA]);
 await as('service_role', null, () => one(
@@ -512,6 +512,140 @@ ok(await errCode(() => as('authenticated', A, () => one(`select private.run_emai
   'signed-in users cannot run the email sender');
 ok(await errCode(() => as('anon', null, () => one(`select private.run_email_sender()`))) === '42501',
   'visitors cannot run the email sender');
+
+// ---- psychometric questionnaires ----
+const pStages = Object.fromEntries((await one(`select kind, id from pipeline_stages where org_id=$1`, [orgA])).map(s => [s.kind, s.id]));
+ok(!!pStages.assessment, 'organisations have an Assessment stage');
+ok((await one(`select position from pipeline_stages where id=$1`, [pStages.assessment]))[0].position === 30, 'Assessment sits between Under review and Interview');
+ok((await one(`select locale from message_templates where org_id=$1 and key='psychometric_invite' order by locale`, [orgA])).map(r => r.locale).join() === 'en,ms',
+  'questionnaire invitation template exists in English and Malay');
+
+const QS = JSON.stringify([
+  { id: 'q1', text_en: 'I stay calm with upset patients', text_ms: null, trait: 'Composure', reverse: false },
+  { id: 'q2', text_en: 'I find routine work frustrating', text_ms: null, trait: 'Composure', reverse: true },
+]);
+const [{ id: testId }] = await as('authenticated', A, () =>
+  one(`insert into psychometric_tests(org_id,name,questions,due_days) values ($1,'Work style',$2,5) returning id`, [orgA, QS]));
+ok(!!testId, 'HR can create a questionnaire');
+ok((await as('authenticated', B, () => one(`select id from psychometric_tests`))).length === 0, 'other tenants cannot read questionnaires');
+ok(await errCode(() => as('authenticated', B, () => one(`insert into psychometric_tests(org_id,name) values ($1,'x')`, [orgA]))) === '42501',
+  'other tenants cannot create questionnaires in org A');
+ok(await errCode(() => as('anon', null, () => one(`select id from psychometric_tests`))) === '42501', 'visitors cannot read questionnaires');
+ok(await errCode(() => one(`insert into psychometric_tests(org_id,name,questions) values ($1,'x','{"a":1}')`, [orgA])) === '23514',
+  'questions must be a list');
+ok(await errCode(() => one(`insert into psychometric_tests(org_id,name,due_days) values ($1,'x',0)`, [orgA])) === '23514',
+  'due days must be 1 to 30');
+const [{ id: otherTest }] = await one(`insert into psychometric_tests(org_id,name,questions) values ($1,'Other co test',$2) returning id`, [orgB, QS]);
+ok(await errCode(() => one(`update jobs set psychometric_test_id=$1 where id=$2`, [otherTest, jobId])) === '23503',
+  'a job cannot use another tenant\'s questionnaire');
+await as('authenticated', A, () => one(`update jobs set psychometric_test_id=$1 where id=$2`, [testId, jobId]));
+ok((await one(`select psychometric_test_id from jobs where id=$1`, [jobId]))[0].psychometric_test_id === testId, 'HR can pick a questionnaire for a job');
+ok((await as('anon', null, () => one(`select id from jobs`))).length >= 1 &&
+  await errCode(() => as('anon', null, () => one(`select psychometric_test_id from jobs`))) === '42501',
+  'visitors cannot see which questionnaire a job uses');
+
+const [{ id: pCand }] = await one(`insert into candidates(org_id,email,full_name) values ($1,'psy@mail.test','Psy') returning id`, [orgA]);
+const [{ id: pApp }] = await one(`insert into applications(org_id,job_id,candidate_id,stage_id) values ($1,$2,$3,$4) returning id`,
+  [orgA, jobId, pCand, pStages.new]);
+const moveTo = (kind, uid = A) => as('authenticated', uid, () => one(`update applications set stage_id=$1 where id=$2 returning id`, [pStages[kind], pApp]));
+
+ok(await errCode(() => moveTo('interview')) === 'MC412', 'gate: cannot move to Interview before the questionnaire');
+ok(await errCode(() => moveTo('offer')) === 'MC412', 'gate: cannot skip ahead to Offer either');
+await moveTo('assessment');
+let pa = await one(`select id, status, test_name, due_at > now() + interval '4 days' and due_at < now() + interval '6 days' as due_ok,
+  jsonb_array_length(snapshot->'questions') n, sent_by from psychometric_assignments where application_id=$1`, [pApp]);
+ok(pa.length === 1 && pa[0].status === 'sent' && pa[0].due_ok && pa[0].n === 2 && pa[0].sent_by === A,
+  'moving to Assessment sends the job\'s questionnaire with a due date and a snapshot of the questions');
+ok((await one(`select status from messages where application_id=$1 and template_key='psychometric_invite'`, [pApp])).map(r => r.status).join() === 'queued',
+  'moving to Assessment queues the invitation email');
+await one(`update psychometric_tests set questions='[]' where id=$1`, [testId]);
+ok((await one(`select jsonb_array_length(snapshot->'questions') n from psychometric_assignments where id=$1`, [pa[0].id]))[0].n === 2,
+  'editing the questionnaire later does not change one already sent');
+await one(`update psychometric_tests set questions=$2 where id=$1`, [testId, QS]);
+ok(await errCode(() => moveTo('interview')) === 'MC412', 'gate: an open questionnaire still blocks Interview');
+
+ok((await as('authenticated', A, () => one(`select id from psychometric_assignments`))).length === 1, 'HR reads questionnaire results');
+ok((await as('authenticated', B, () => one(`select id from psychometric_assignments`))).length === 0, 'other tenants cannot read questionnaire results');
+ok(await errCode(() => as('anon', null, () => one(`select id from psychometric_assignments`))) === '42501', 'visitors cannot read questionnaire results');
+ok(await errCode(() => as('authenticated', A, () => one(`update psychometric_assignments set status='submitted', submitted_at=now() where id=$1`, [pa[0].id]))) === '42501',
+  'HR cannot write answers or mark a questionnaire submitted directly');
+await one(`insert into members(org_id,user_id,role,email) values ($1,$2,'hiring_manager','hm@acme.test')`, [orgA, HM]);
+await one(`insert into job_assignments(org_id,job_id,user_id) values ($1,$2,$3)`, [orgA, jobId, HM]);
+ok((await as('authenticated', HM, () => one(`select id from psychometric_assignments`))).length === 1, 'assigned hiring managers read questionnaire results');
+ok(await errCode(() => as('authenticated', HM, () => one(`select public.waive_psychometric($1,'not my call')`, [pApp]))) === '42501',
+  'hiring managers cannot skip a questionnaire');
+ok(await errCode(() => as('authenticated', B, () => one(`select public.extend_psychometric($1,3)`, [pa[0].id]))) === '42501',
+  'other tenants cannot extend a questionnaire');
+
+await as('authenticated', A, () => one(`select public.extend_psychometric($1,10,true)`, [pa[0].id]));
+ok((await one(`select due_at > now() + interval '9 days' v from psychometric_assignments where id=$1`, [pa[0].id]))[0].v, 'HR can extend the due date');
+ok((await one(`select count(*)::int n from messages where application_id=$1 and template_key='psychometric_invite'`, [pApp]))[0].n === 2,
+  'extending with a reminder emails the candidate again');
+ok(await errCode(() => as('authenticated', A, () => one(`select public.extend_psychometric($1,40)`, [pa[0].id]))) === '22023', 'extensions are 1 to 30 days');
+ok(await errCode(() => as('authenticated', A, () => one(`select public.send_psychometric($1)`, [pApp]))) === 'MC409',
+  'cannot send a second questionnaire while one is open');
+
+// Candidate answers and submits (the server does this with the service role).
+await one(`update psychometric_assignments set answers='{"q1":4,"q2":2}', status='submitted', submitted_at=now() where id=$1`, [pa[0].id]);
+await moveTo('interview');
+ok((await one(`select k.kind from applications a join pipeline_stages k on k.id=a.stage_id where a.id=$1`, [pApp]))[0].kind === 'interview',
+  'gate: a submitted questionnaire lets the candidate move to Interview');
+await moveTo('assessment');
+ok((await one(`select status from psychometric_assignments where application_id=$1`, [pApp]))[0].status === 'submitted',
+  'moving back to Assessment keeps the submitted answers (no resend)');
+await moveTo('offer');
+ok(await errCode(() => as('authenticated', A, () => one(`select public.waive_psychometric($1,'skip it')`, [pApp]))) === 'MC409',
+  'a submitted questionnaire cannot be skipped');
+
+// Skipping with a reason
+const [{ id: wCand }] = await one(`insert into candidates(org_id,email,full_name) values ($1,'skip@mail.test','Skip') returning id`, [orgA]);
+const [{ id: wApp }] = await one(`insert into applications(org_id,job_id,candidate_id,stage_id) values ($1,$2,$3,$4) returning id`,
+  [orgA, jobId, wCand, pStages.assessment]);
+ok(await errCode(() => as('authenticated', A, () => one(`select public.waive_psychometric($1,'  ')`, [wApp]))) === '22023', 'skipping needs a reason');
+await as('authenticated', A, () => one(`select public.waive_psychometric($1,'Internal transfer, assessed last year')`, [wApp]));
+ok((await one(`select status, waive_reason, waived_by from psychometric_assignments where application_id=$1`, [wApp]))
+  .every(r => r.status === 'waived' && r.waive_reason === 'Internal transfer, assessed last year' && r.waived_by === A), 'HR can skip a questionnaire with a reason');
+ok((await one(`select metadata->>'reason' r from audit_log where action='psychometric.waive' and entity_id=$1`, [wApp]))[0]?.r === 'Internal transfer, assessed last year',
+  'skipping is recorded in the audit log');
+await as('authenticated', A, () => one(`update applications set stage_id=$1 where id=$2`, [pStages.interview, wApp]));
+ok((await one(`select stage_id from applications where id=$1`, [wApp]))[0].stage_id === pStages.interview, 'gate: a skipped questionnaire lets the candidate move on');
+
+// Rejection closes an open questionnaire and cancels its waiting invitation
+const [{ id: rCand }] = await one(`insert into candidates(org_id,email,full_name) values ($1,'rej@mail.test','Rej') returning id`, [orgA]);
+const [{ id: rApp }] = await one(`insert into applications(org_id,job_id,candidate_id,stage_id) values ($1,$2,$3,$4) returning id`,
+  [orgA, jobId, rCand, pStages.new]);
+await as('authenticated', A, () => one(`update applications set stage_id=$1 where id=$2`, [pStages.assessment, rApp]));
+await as('authenticated', A, () => one(`update applications set stage_id=$1 where id=$2`, [pStages.rejected, rApp]));
+ok((await one(`select status from psychometric_assignments where application_id=$1`, [rApp]))[0].status === 'cancelled', 'rejection closes an open questionnaire');
+ok((await one(`select status from messages where application_id=$1 and template_key='psychometric_invite'`, [rApp]))[0].status === 'cancelled',
+  'rejection cancels an invitation still waiting to go out');
+await as('authenticated', A, () => one(`update applications set stage_id=$1 where id=$2`, [pStages.assessment, rApp]));
+ok((await one(`select status from psychometric_assignments where application_id=$1`, [rApp]))[0].status === 'sent', 'moving back to Assessment reopens it');
+
+// Paused emails: questionnaire still opens, no email
+await one(`update jobs set automations_paused=true where id=$1`, [jobId]);
+const [{ id: qCand }] = await one(`insert into candidates(org_id,email,full_name) values ($1,'quiet@mail.test','Quiet') returning id`, [orgA]);
+const [{ id: qApp }] = await one(`insert into applications(org_id,job_id,candidate_id,stage_id) values ($1,$2,$3,$4) returning id`,
+  [orgA, jobId, qCand, pStages.new]);
+await as('authenticated', A, () => one(`update applications set stage_id=$1 where id=$2`, [pStages.assessment, qApp]));
+ok((await one(`select 1 from psychometric_assignments where application_id=$1`, [qApp])).length === 1 &&
+  (await one(`select 1 from messages where application_id=$1 and template_key='psychometric_invite'`, [qApp])).length === 0,
+  'paused emails: the questionnaire opens without an email');
+await one(`update jobs set automations_paused=false where id=$1`, [jobId]);
+
+// No questionnaire on the job: no gate
+await one(`update jobs set psychometric_test_id=null where id=$1`, [jobId]);
+const [{ id: nCand }] = await one(`insert into candidates(org_id,email,full_name) values ($1,'none@mail.test','None') returning id`, [orgA]);
+const [{ id: nApp }] = await one(`insert into applications(org_id,job_id,candidate_id,stage_id) values ($1,$2,$3,$4) returning id`,
+  [orgA, jobId, nCand, pStages.new]);
+await as('authenticated', A, () => one(`update applications set stage_id=$1 where id=$2`, [pStages.interview, nApp]));
+ok((await one(`select stage_id from applications where id=$1`, [nApp]))[0].stage_id === pStages.interview, 'jobs without a questionnaire have no gate');
+
+await one(`delete from psychometric_tests where id=$1`, [testId]);
+ok((await one(`select test_id, test_name from psychometric_assignments where application_id=$1`, [pApp]))[0].test_name === 'Work style',
+  'deleting a questionnaire keeps answers already given');
+await one(`delete from applications where id=$1`, [pApp]);
+ok((await one(`select 1 from psychometric_assignments where application_id=$1`, [pApp])).length === 0, 'deleting an application deletes its answers');
 
 console.log(failures ? `\n${failures} FAILED` : '\nALL PASSED');
 process.exit(failures ? 1 : 0);
